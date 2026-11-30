@@ -1,0 +1,33 @@
+{
+  "_not": "Süre kuralları. 'olay' alanı, kuralın başlangıç tarihini aldığı olaydır. 'kaydir': son gün tatile denk gelirse ilk iş gününe kaydırılır. 'en_erken': son gün değil, en erken tarih. Kurallar kullanıcı tarafından düzenlenebilir.",
+  "kurallar": [
+    {"kod": "sgk_ayrilis", "ad": "SGK işten ayrılış bildirgesi son günü", "olay": "sona_erme",
+     "tur": "gun", "miktar": 10, "kaydir": true, "dayanak": "5510 s.K. m.9; SSİY",
+     "sekiller": "*"},
+    {"kod": "ise_iade", "ad": "İşe iade için arabulucuya başvuru son günü", "olay": "fesih_tebligi",
+     "tur": "ay", "miktar": 1, "kaydir": true, "dayanak": "İş K. m.20; 7036 s.K. m.3",
+     "sekiller": ["isveren_bildirimli", "isveren_hakli"]},
+    {"kod": "ibra_en_erken", "ad": "İbra sözleşmesi için en erken tarih", "olay": "sona_erme",
+     "tur": "ay", "miktar": 1, "kaydir": false, "en_erken": true, "dayanak": "TBK m.420/2",
+     "sekiller": "*"},
+    {"kod": "hakli_fesih_6_is_gunu", "ad": "Haklı fesih hakkının kullanılması (6 iş günü)", "olay": "ogrenme",
+     "tur": "is_gunu", "miktar": 6, "kaydir": false, "dayanak": "İş K. m.26/1",
+     "sekiller": ["isveren_hakli", "isci_hakli"]},
+    {"kod": "hakli_fesih_1_yil", "ad": "Haklı fesih – fiilden itibaren 1 yıl", "olay": "fiil",
+     "tur": "yil", "miktar": 1, "kaydir": false, "dayanak": "İş K. m.26/1",
+     "sekiller": ["isveren_hakli", "isci_hakli"]},
+    {"kod": "savunma", "ad": "Savunma son günü", "olay": "savunma_daveti_tebligi",
+     "tur": "gun", "miktar_ayar": "savunma_suresi_gun", "kaydir": true, "dayanak": "İş K. m.19/2",
+     "sekiller": ["isveren_bildirimli", "isveren_hakli"]},
+    {"kod": "zamanasimi_alacak", "ad": "Kıdem, ihbar, izin, ücret alacakları zamanaşımı", "olay": "sona_erme",
+     "tur": "yil", "miktar": 5, "kaydir": false, "dayanak": "İş K. ek m.3; 1475 s.K. m.14 (7036 s.K. m.15)",
+     "sekiller": "*"},
+    {"kod": "saklama_ozluk", "ad": "Özlük ve SGK belgelerinin saklama süresi sonu", "olay": "sona_erme",
+     "tur": "yil", "miktar": 10, "kaydir": false, "dayanak": "5510 s.K. m.86; TBK m.146",
+     "sekiller": "*"}
+  ],
+  "odeme_kurallari": [
+    {"kod": "muhsgk", "ad": "MUHSGK beyan ve ödeme son günü", "tur": "izleyen_ay_gunu", "miktar": 26,
+     "kaydir": true, "dayanak": "GVK m.98/A; 5510 m.86"}
+  ]
+}

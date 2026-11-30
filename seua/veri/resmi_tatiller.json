@@ -1,0 +1,25 @@
+{
+  "_not": "2394 s. Kanun. Dinî bayram tarihleri her yıl Diyanet takvimine göre elle girilmelidir. yarim_gun=1 olan arife günleri süre hesabında iş günü sayılır (K-07).",
+  "sabit": [
+    ["01-01", "Yılbaşı"],
+    ["04-23", "Ulusal Egemenlik ve Çocuk Bayramı"],
+    ["05-01", "Emek ve Dayanışma Günü"],
+    ["05-19", "Atatürk'ü Anma, Gençlik ve Spor Bayramı"],
+    ["07-15", "Demokrasi ve Millî Birlik Günü"],
+    ["08-30", "Zafer Bayramı"],
+    ["10-28", "Cumhuriyet Bayramı arifesi", 1],
+    ["10-29", "Cumhuriyet Bayramı"]
+  ],
+  "sabit_yillar": [2023, 2024, 2025, 2026, 2027, 2028],
+  "dini": [
+    ["2026-03-19", "Ramazan Bayramı arifesi", 1],
+    ["2026-03-20", "Ramazan Bayramı 1. gün"],
+    ["2026-03-21", "Ramazan Bayramı 2. gün"],
+    ["2026-03-22", "Ramazan Bayramı 3. gün"],
+    ["2026-05-26", "Kurban Bayramı arifesi", 1],
+    ["2026-05-27", "Kurban Bayramı 1. gün"],
+    ["2026-05-28", "Kurban Bayramı 2. gün"],
+    ["2026-05-29", "Kurban Bayramı 3. gün"],
+    ["2026-05-30", "Kurban Bayramı 4. gün"]
+  ]
+}

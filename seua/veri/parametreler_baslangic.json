@@ -1,0 +1,50 @@
+{
+  "_not": "Başlangıç değerleri ikincil kaynaklardan derlenmiştir (dogrulandi=false). Uygulamada 'Parametreler' ekranından resmî kaynakla doğrulanıp işaretlenmelidir.",
+  "parametreler": [
+    {"ad": "kidem_tavani", "deger": "46655.43", "baslangic": "2025-01-01", "bitis": "2025-06-30", "donem": "alti_aylik",
+     "kaynak": "Hazine ve Maliye Bakanlığı mali ve sosyal haklar genelgesi (2025/1. dönem)", "kaynak_url": "https://www.alomaliye.com/kidem-tazminati-tavani/"},
+    {"ad": "kidem_tavani", "deger": "53919.68", "baslangic": "2025-07-01", "bitis": "2025-12-31", "donem": "alti_aylik",
+     "kaynak": "Hazine ve Maliye Bakanlığı mali ve sosyal haklar genelgesi (2025/2. dönem)", "kaynak_url": "https://www.alomaliye.com/kidem-tazminati-tavani/"},
+    {"ad": "kidem_tavani", "deger": "64948.77", "baslangic": "2026-01-01", "bitis": "2026-06-30", "donem": "alti_aylik",
+     "kaynak": "Hazine ve Maliye Bakanlığı mali ve sosyal haklar genelgesi (2026/1. dönem)", "kaynak_url": "https://www.alomaliye.com/kidem-tazminati-tavani/"},
+    {"ad": "kidem_tavani", "deger": "73729.87", "baslangic": "2026-07-01", "bitis": "2026-12-31", "donem": "alti_aylik",
+     "kaynak": "Hazine ve Maliye Bakanlığı mali ve sosyal haklar genelgesi (2026/2. dönem, Temmuz 2026)", "kaynak_url": "https://www.parasut.com/blog/kidem-tazminati-tavani-2025-01-07-31-12"},
+
+    {"ad": "damga_vergisi_ucret_orani", "deger": "0.00759", "baslangic": "2020-01-01", "donem": "sabit",
+     "kaynak": "488 s. Damga Vergisi Kanunu (1) sayılı tablo IV-1-b (binde 7,59)", "kaynak_url": "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=488&MevzuatTur=1&MevzuatTertip=5"},
+
+    {"ad": "gv_tarifesi_ucret", "tur": "tarife", "baslangic": "2025-01-01", "bitis": "2025-12-31", "donem": "yillik",
+     "deger": [["158000", "0.15"], ["330000", "0.20"], ["1200000", "0.27"], ["4300000", "0.35"], [null, "0.40"]],
+     "kaynak": "GVK m.103, 2025 yılı ücret tarifesi", "kaynak_url": "https://www.pwc.com.tr/gelir-vergisi-tarifesi"},
+    {"ad": "gv_tarifesi_ucret", "tur": "tarife", "baslangic": "2026-01-01", "bitis": "2026-12-31", "donem": "yillik",
+     "deger": [["190000", "0.15"], ["400000", "0.20"], ["1500000", "0.27"], ["5300000", "0.35"], [null, "0.40"]],
+     "kaynak": "GVK m.103; Gelir Vergisi Genel Tebliği, RG 31.12.2025/33124 (5. Mük.)", "kaynak_url": "https://www.alomaliye.com/2025/12/31/2026-yili-vergi-dilimleri/"},
+
+    {"ad": "asgari_ucret_brut_aylik", "deger": "26005.50", "baslangic": "2025-01-01", "bitis": "2025-12-31", "donem": "yillik",
+     "kaynak": "Asgari Ücret Tespit Komisyonu kararı (2025)", "kaynak_url": "https://www.alomaliye.com/asgari-ucret/"},
+    {"ad": "asgari_ucret_brut_aylik", "deger": "33030.00", "baslangic": "2026-01-01", "bitis": "2026-12-31", "donem": "yillik",
+     "kaynak": "Asgari Ücret Tespit Komisyonu kararı (2026)", "kaynak_url": "https://www.alomaliye.com/2025/12/23/2026-yili-asgari-ucreti-2026-yili-asgari-ucret-bilgilendirme/"},
+    {"ad": "asgari_ucret_net_aylik", "deger": "28075.50", "baslangic": "2026-01-01", "bitis": "2026-12-31", "donem": "yillik",
+     "kaynak": "Asgari Ücret Tespit Komisyonu kararı (2026)", "kaynak_url": "https://www.alomaliye.com/2025/12/23/2026-yili-asgari-ucreti-2026-yili-asgari-ucret-bilgilendirme/"},
+    {"ad": "sgk_pek_ust_sinir_aylik", "deger": "297270.00", "baslangic": "2026-01-01", "bitis": "2026-12-31", "donem": "yillik",
+     "kaynak": "5510 m.82; 7566 s.K. m.24 (asgari ücretin 9 katı)", "kaynak_url": "https://www.alomaliye.com/sgk-taban-tavan-matrahi/"},
+
+    {"ad": "sgk_isci_payi_orani", "deger": "0.14", "baslangic": "2020-01-01", "donem": "sabit",
+     "kaynak": "5510 m.81 (MYÖ %9 + GSS %5)", "kaynak_url": "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=5510&MevzuatTur=1&MevzuatTertip=5"},
+    {"ad": "issizlik_isci_payi_orani", "deger": "0.01", "baslangic": "2020-01-01", "donem": "sabit",
+     "kaynak": "4447 m.49", "kaynak_url": "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=4447&MevzuatTur=1&MevzuatTertip=5"},
+
+    {"ad": "ipc_is_k_102_a", "deger": "2734", "baslangic": "2026-01-01", "bitis": "2026-12-31", "donem": "yillik",
+     "aciklama": "İş K. m.32, m.39 ihlali – her işçi ve her ay için. Kaynaklar arasında 2.735 TL farkı var.",
+     "kaynak": "İş K. m.102/a, %25,49 yeniden değerleme (2026)", "kaynak_url": "https://www.edenred.com.tr/4857-is-kanunu-kapsaminda-uygulanan-idari-para-cezasi-tutarlari-2026"},
+    {"ad": "ipc_is_k_102_b", "deger": "9943", "baslangic": "2026-01-01", "bitis": "2026-12-31", "donem": "yillik",
+     "aciklama": "İş K. m.37 (ücret hesap pusulası), m.38 (ücret kesintisi), m.52. Kaynaklar arasında 9.944/9.945 TL farkı var.",
+     "kaynak": "İş K. m.102/b, %25,49 yeniden değerleme (2026)", "kaynak_url": "https://www.edenred.com.tr/4857-is-kanunu-kapsaminda-uygulanan-idari-para-cezasi-tutarlari-2026"},
+    {"ad": "ipc_is_k_102_c", "deger": "4815", "baslangic": "2026-01-01", "bitis": "2026-12-31", "donem": "yillik",
+     "aciklama": "İş K. m.41 fazla çalışma ihlali – her işçi için.",
+     "kaynak": "İş K. m.102/c, %25,49 yeniden değerleme (2026)", "kaynak_url": "https://www.edenred.com.tr/4857-is-kanunu-kapsaminda-uygulanan-idari-para-cezasi-tutarlari-2026"},
+    {"ad": "ipc_is_k_101", "deger": "37749", "baslangic": "2026-01-01", "bitis": "2026-12-31", "donem": "yillik",
+     "aciklama": "İş K. m.30 engelli/eski hükümlü çalıştırmama – eksik kişi başına, her ay. Kaynaklarda 37.748 TL de geçiyor.",
+     "kaynak": "İş K. m.101, %25,49 yeniden değerleme (2026)", "kaynak_url": "https://www.edenred.com.tr/4857-is-kanunu-kapsaminda-uygulanan-idari-para-cezasi-tutarlari-2026"}
+  ]
+}

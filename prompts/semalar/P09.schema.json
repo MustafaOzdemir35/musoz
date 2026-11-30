@@ -1,0 +1,193 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "seua/P09",
+  "title": "P09 yanıt özeti",
+  "description": "P09 modülü (GEÇİCİ şema – prompt seti gelince güncellenecek).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "modul",
+    "kalinti_kontrolu",
+    "bulgular",
+    "sureler",
+    "eksik_belgeler"
+  ],
+  "properties": {
+    "modul": {
+      "const": "P09"
+    },
+    "kalinti_kontrolu": {
+      "enum": [
+        "temiz"
+      ],
+      "description": "Kalıntı bulunduysa JSON verilmez, yalnızca tablo verilir."
+    },
+    "ozet": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "bulgular": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "baslik",
+          "aciklama",
+          "onem"
+        ],
+        "properties": {
+          "baslik": {
+            "type": "string"
+          },
+          "aciklama": {
+            "type": "string"
+          },
+          "onem": {
+            "enum": [
+              "yuksek",
+              "orta",
+              "dusuk"
+            ]
+          },
+          "dayanak": {
+            "type": "string",
+            "description": "Kanun maddesi / Yargıtay kararı"
+          },
+          "kaynak": {
+            "type": "string",
+            "description": "Belge adı ve sayfa"
+          }
+        }
+      }
+    },
+    "sureler": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ad",
+          "son_gun"
+        ],
+        "properties": {
+          "ad": {
+            "type": "string"
+          },
+          "son_gun": {
+            "type": "string",
+            "pattern": "^(\\d{2}\\.\\d{2}\\.\\d{4}|\\d{4}-\\d{2}-\\d{2})$"
+          },
+          "dayanak": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "eksik_belgeler": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "belge"
+        ],
+        "properties": {
+          "belge": {
+            "type": "string"
+          },
+          "gerekce": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "hesap_kalemleri": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kod",
+          "tutar"
+        ],
+        "properties": {
+          "kod": {
+            "enum": [
+              "hizmet_gun",
+              "kidem_esas_aylik",
+              "kidem_brut",
+              "kidem_damga",
+              "kidem_net",
+              "ihbar_gunluk",
+              "ihbar_gun",
+              "ihbar_brut",
+              "ihbar_gv",
+              "ihbar_damga",
+              "ihbar_net",
+              "izin_gun",
+              "izin_brut",
+              "izin_sgk",
+              "izin_issizlik",
+              "izin_gv",
+              "izin_damga",
+              "izin_net",
+              "ek_odeme",
+              "anlasma_toplam",
+              "diger"
+            ]
+          },
+          "tutar": {
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "aciklama": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "sonraki_modul": {
+      "type": "string",
+      "pattern": "^(P(0[1-9]|1[0-4]))?$"
+    },
+    "taksitler": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sira",
+          "tutar"
+        ],
+        "properties": {
+          "sira": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "vade": {
+            "type": "string",
+            "pattern": "^(\\d{2}\\.\\d{2}\\.\\d{4}|\\d{4}-\\d{2}-\\d{2})$"
+          },
+          "tutar": {
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "kalem_paylari": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "number",
+                "string"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}
