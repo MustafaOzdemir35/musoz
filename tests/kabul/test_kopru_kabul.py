@@ -4,6 +4,7 @@ from decimal import Decimal as D
 
 import pytest
 
+from seua.cekirdek.tarih import GunSayimi
 from seua.hesap.kidem import KidemGirdisi, kidem_hesapla
 from seua.kopru.paket import PaketIstegi
 from seua.kopru.pano import PanoKoprusu
@@ -52,7 +53,7 @@ def paket(kopru):
 
 @pytest.fixture
 def motor(param):
-    return kidem_hesapla(KidemGirdisi(date(2023, 10, 14), date(2026, 8, 7), D("73729.87")), param).kalemler
+    return kidem_hesapla(KidemGirdisi(date(2023, 10, 14), date(2026, 8, 7), D("73729.87"), GunSayimi.FARK), param).kalemler
 
 
 def test_gecerli_json_ayristirilir_ve_fark_raporlanir(kopru, paket, motor):

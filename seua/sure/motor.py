@@ -82,7 +82,7 @@ class SureMotoru:
                 continue
             miktar = k.get("miktar")
             if miktar is None:
-                miktar = ayarlar.get(k["miktar_ayar"])
+                miktar = ayarlar.get(k["miktar_ayar"], k.get("varsayilan"))
                 if miktar is None:
                     uyarilar.append(f"'{k['ad']}' için süre (gün) dosya ayarlarında tanımlı değil.")
                     continue

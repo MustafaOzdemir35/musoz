@@ -27,9 +27,9 @@ def test_tl_bicimi():
     assert yuvarla(D("0.005")) == D("0.01")
 
 
-def test_baslangic_dahil_secenegi():
-    assert gun_sayisi(date(2023, 10, 14), date(2026, 8, 7), GunSayimi.BASLANGIC_DAHIL) == 1029
-    assert str(yil_ay_gun(date(2023, 10, 14), date(2026, 8, 7), GunSayimi.BASLANGIC_DAHIL)) == "2 yıl 9 ay 25 gün"
+def test_tarih_farki_secenegi():
+    assert gun_sayisi(date(2023, 10, 14), date(2026, 8, 7), GunSayimi.FARK) == 1028
+    assert str(yil_ay_gun(date(2023, 10, 14), date(2026, 8, 7), GunSayimi.FARK)) == "2 yıl 9 ay 24 gün"
 
 
 def test_ay_ekle_ay_sonu():

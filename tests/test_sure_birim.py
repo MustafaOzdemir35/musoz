@@ -35,13 +35,14 @@ def test_ise_iade_yalniz_isveren_feshinde(takvim):
     assert next(x for x in s if x.kural == "ise_iade").son_gun == date(2026, 9, 7)
 
 
-def test_savunma_suresi_ayardan(takvim):
+def test_savunma_varsayilan_3_is_gunu(takvim):
     m = SureMotoru(takvim)
-    _, u = m.olustur("isveren_hakli", {"sona_erme": date(2026, 8, 7), "savunma_daveti_tebligi": date(2026, 8, 3)})
-    assert any("Savunma" in x for x in u)
-    s, _ = m.olustur("isveren_hakli", {"sona_erme": date(2026, 8, 7), "savunma_daveti_tebligi": date(2026, 8, 3)},
-                     ayarlar={"savunma_suresi_gun": 3})
-    assert next(x for x in s if x.kural == "savunma").son_gun == date(2026, 8, 6)
+    # 06.08.2026 Perşembe tebliğ → 07 Cum, 08 Cmt, 10 Pzt (09 Pazar)
+    s, _ = m.olustur("isveren_hakli", {"sona_erme": date(2026, 8, 20), "savunma_daveti_tebligi": date(2026, 8, 6)})
+    assert next(x for x in s if x.kural == "savunma").son_gun == date(2026, 8, 10)
+    s, _ = m.olustur("isveren_hakli", {"sona_erme": date(2026, 8, 20), "savunma_daveti_tebligi": date(2026, 8, 6)},
+                     ayarlar={"savunma_suresi_is_gunu": 2})
+    assert next(x for x in s if x.kural == "savunma").son_gun == date(2026, 8, 8)
 
 
 def test_muhsgk_izleyen_ay_26(takvim):

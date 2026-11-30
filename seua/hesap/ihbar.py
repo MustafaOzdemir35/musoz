@@ -6,7 +6,7 @@ from datetime import date
 from decimal import Decimal
 
 from seua.cekirdek.para import D, tl, yuvarla
-from seua.cekirdek.tarih import GunSayimi, YilAyGun, tr_tarih, yil_ay_gun
+from seua.cekirdek.tarih import VARSAYILAN_GUN_SAYIMI, GunSayimi, YilAyGun, tr_tarih, yil_ay_gun
 from seua.hesap.parametreler import ParametreDeposu
 from seua.hesap.sonuc import HesapSonucu
 from seua.hesap.vergi import damga_vergisi, gelir_vergisi, istisna_dus
@@ -29,7 +29,7 @@ class IhbarGirdisi:
     giris: date
     cikis: date
     aylik_giydirilmis_brut: Decimal
-    gun_sayimi: GunSayimi = GunSayimi.FARK
+    gun_sayimi: GunSayimi = VARSAYILAN_GUN_SAYIMI
     girilen_gun: int | None = None          # kullanıcı farklı gün girerse karşılaştırılır
     onceki_kumulatif_gv_matrahi: Decimal = Decimal(0)
     gv_istisnasi: Decimal = Decimal(0)      # asgari ücret GV istisnası (K-06, AÇIK)

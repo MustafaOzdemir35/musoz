@@ -6,7 +6,7 @@ from datetime import date
 from decimal import Decimal
 
 from seua.cekirdek.para import D, tl, yuvarla
-from seua.cekirdek.tarih import GunSayimi, gun_sayisi, tr_tarih, yil_ay_gun
+from seua.cekirdek.tarih import VARSAYILAN_GUN_SAYIMI, GunSayimi, gun_sayisi, tr_tarih, yil_ay_gun
 from seua.hesap.parametreler import ParametreDeposu
 from seua.hesap.sonuc import HesapSonucu
 from seua.hesap.vergi import damga_vergisi
@@ -17,7 +17,7 @@ class KidemGirdisi:
     giris: date
     cikis: date
     aylik_giydirilmis_brut: Decimal     # giydirilmiş aylık brüt ücret (K-02)
-    gun_sayimi: GunSayimi = GunSayimi.FARK
+    gun_sayimi: GunSayimi = VARSAYILAN_GUN_SAYIMI
     dusulecek_gun: int = 0              # ör. ücretsiz izin, hizmete sayılmayan süreler
     olay_tarihi: date | None = None     # tavan için esas tarih; boşsa çıkış tarihi
 

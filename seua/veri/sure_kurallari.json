@@ -17,7 +17,7 @@
      "tur": "yil", "miktar": 1, "kaydir": false, "dayanak": "İş K. m.26/1",
      "sekiller": ["isveren_hakli", "isci_hakli"]},
     {"kod": "savunma", "ad": "Savunma son günü", "olay": "savunma_daveti_tebligi",
-     "tur": "gun", "miktar_ayar": "savunma_suresi_gun", "kaydir": true, "dayanak": "İş K. m.19/2",
+     "tur": "is_gunu", "miktar_ayar": "savunma_suresi_is_gunu", "varsayilan": 3, "kaydir": true, "dayanak": "İş K. m.19/2",
      "sekiller": ["isveren_bildirimli", "isveren_hakli"]},
     {"kod": "zamanasimi_alacak", "ad": "Kıdem, ihbar, izin, ücret alacakları zamanaşımı", "olay": "sona_erme",
      "tur": "yil", "miktar": 5, "kaydir": false, "dayanak": "İş K. ek m.3; 1475 s.K. m.14 (7036 s.K. m.15)",

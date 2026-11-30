@@ -14,6 +14,10 @@ class GunSayimi(str, Enum):
     BASLANGIC_DAHIL = "baslangic_dahil"  # giriş ve çıkış günü dahil (+1)
 
 
+# Kullanıcı kararı (K-01): varsayılan sayım başlangıç dahil.
+VARSAYILAN_GUN_SAYIMI = GunSayimi.BASLANGIC_DAHIL
+
+
 @dataclass(frozen=True)
 class YilAyGun:
     yil: int
@@ -52,11 +56,11 @@ def _bitis(baslangic: date, bitis: date, yontem: GunSayimi) -> date:
     return bitis + timedelta(days=1) if yontem == GunSayimi.BASLANGIC_DAHIL else bitis
 
 
-def gun_sayisi(baslangic: date, bitis: date, yontem: GunSayimi = GunSayimi.FARK) -> int:
+def gun_sayisi(baslangic: date, bitis: date, yontem: GunSayimi = VARSAYILAN_GUN_SAYIMI) -> int:
     return (_bitis(baslangic, bitis, yontem) - baslangic).days
 
 
-def yil_ay_gun(baslangic: date, bitis: date, yontem: GunSayimi = GunSayimi.FARK) -> YilAyGun:
+def yil_ay_gun(baslangic: date, bitis: date, yontem: GunSayimi = VARSAYILAN_GUN_SAYIMI) -> YilAyGun:
     son = _bitis(baslangic, bitis, yontem)
     yil = son.year - baslangic.year
     ay = son.month - baslangic.month
