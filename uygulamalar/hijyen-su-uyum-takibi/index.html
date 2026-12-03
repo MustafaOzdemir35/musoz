@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b5d63">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Hijyen ve Su Uyum Takibi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: resmî, sakin, denetim dosyası gibi; sonuç önce.
+   IDEA: okulun uyum klasörü — sekmeli bir dosya, her sekmede imzalı kayıtlar.
+   PICTURE: dört alanın (yemek, kantin, su, havuz) durum şeridi; büyük sayılar, yığılmış çubuklar.
+   COLOUR and TYPE: beyaz zemin, mürekkep #14161a, derin camgöbeği #0b5d63; durum renkleri kırmızı/amber. Libre Caslon + Inter.
+   LAYOUT: başlık + durum şeridi üstte, sekmeler, altında tablo/kartlar; 600px altında tek sütun. */
+:root{color-scheme:light dark;--hero:light-dark(#0b5d63,#0a3a3f);--heroAcc:#9fe6dc;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e8eef0);--mut:light-dark(#5b636b,#9aa7ad);--line:light-dark(#dfe3e6,#24333a);--soft:light-dark(#f3f6f7,#132024);--acc:light-dark(#0b5d63,#5cc3c9);--accbg:light-dark(#e4f1f2,#10313a);--late:light-dark(#b42318,#ff7a6e);--latebg:light-dark(#fdecea,#3a1714);--open:light-dark(#9a6200,#f2b84b);--openbg:light-dark(#fff4dc,#33270d);--ok:light-dark(#1f6f3a,#6fd39a);--okbg:light-dark(#e6f4ea,#11301d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,4.4vw,46px)}h2{font-size:clamp(24px,3vw,32px);margin-bottom:6px}
+.lede{color:var(--mut);max-width:70ch;margin:10px 0 0}
+small,.mut{color:var(--mut)}.sm{font-size:13px}
+.hero{background:var(--hero);color:#fff;padding:clamp(28px,4vw,56px) max(5vw,16px) clamp(22px,3vw,36px);position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-12vw;top:-30%;width:60vw;height:160%;background:radial-gradient(closest-side,rgba(255,255,255,.10),transparent);pointer-events:none}
+.hero .wrap{position:relative;z-index:1}
+.hgrid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(20px,4vw,56px);align-items:center}
+.hero h1{font-size:clamp(34px,5.2vw,60px);line-height:1.03;color:#fff;max-width:21ch}
+.hero h1 em{font-style:italic;color:var(--heroAcc)}
+.status{font-size:clamp(17px,1.8vw,20px);margin:16px 0 0;color:rgba(255,255,255,.92);max-width:52ch}
+.status b{color:#fff}
+.hbtn{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:22px}
+.hero button{border-color:rgba(255,255,255,.35);background:transparent;color:#fff}
+.hero button.pri{background:#fff;border-color:#fff;color:#0b4a4f}
+.hero button:focus-visible{outline-color:#fff}
+.mode{font-size:13px;color:rgba(255,255,255,.75);display:inline-flex;gap:7px;align-items:center}
+.mode i{width:8px;height:8px;border-radius:50%;background:var(--heroAcc);display:inline-block}
+.ring{width:clamp(170px,20vw,230px);aspect-ratio:1;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .c{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring .c b{font-family:"Libre Caslon Text",serif;font-weight:400;font-size:clamp(40px,5vw,58px);line-height:1}
+.ring .c span{font-size:13px;color:rgba(255,255,255,.8);max-width:11ch;margin:4px auto 0}
+.strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:clamp(22px,3vw,34px)}
+.area{display:block;width:100%;min-height:0;border-radius:6px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);padding:14px 16px;cursor:pointer;text-align:left;color:#fff;font:inherit}
+.area:hover{background:rgba(255,255,255,.12)}.area.on{background:#fff;color:#0b4a4f}.area.on .sm{color:#3d5f62}
+.area b{font-size:15px;font-weight:600;display:block}
+.area .sm{color:rgba(255,255,255,.78)}
+.big{font-family:"Libre Caslon Text",serif;font-size:clamp(28px,3.4vw,40px);line-height:1;margin:8px 0 2px;white-space:nowrap}
+.big small{font-size:.45em;opacity:.7;color:inherit}
+.bar{display:flex;height:6px;background:rgba(255,255,255,.18);margin:10px 0 6px;overflow:hidden;border-radius:3px}
+.area.on .bar{background:#e4eeef}
+.bar i{display:block;height:100%}
+.bar .k{background:#7ee0a8}.bar .o{background:#f2b84b}.bar .l{background:#ff7a6e}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .scroll{display:flex;gap:2px;max-width:1240px;margin:0 auto;padding:0 max(5vw,16px)}
+nav a{flex:none;padding:13px 14px;color:var(--mut);text-decoration:none;font-weight:500;border-bottom:3px solid transparent;min-height:44px}
+nav a.on{color:var(--ink);border-color:var(--acc)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;font-weight:600;color:var(--mut);border-bottom:1px solid var(--ink);padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:10px;vertical-align:top}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
+.pill{display:inline-block;padding:2px 9px;font-size:13px;font-weight:600;border-radius:99px;white-space:nowrap}
+.p-done{background:var(--okbg);color:var(--ok)}.p-open{background:var(--openbg);color:var(--open)}.p-late{background:var(--latebg);color:var(--late)}.p-na{background:var(--soft);color:var(--mut)}
+.tag{font-size:13px;color:var(--mut);white-space:nowrap}.tag.y{color:var(--acc);font-weight:600}
+button,.btn,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+button,.btn{min-height:44px;padding:8px 16px;border:1px solid var(--line);background:var(--bg);cursor:pointer;border-radius:4px;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+button.pri{background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#062226);font-weight:600}
+button.sm,.btn.sm{white-space:nowrap;min-height:36px;padding:4px 12px;font-size:14px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.5;cursor:not-allowed}
+input,select,textarea{border:1px solid var(--line);background:var(--bg);padding:9px 10px;border-radius:4px;min-height:44px;width:100%}
+input[type=checkbox],input[type=radio]{width:20px;height:20px;min-height:0;accent-color:var(--acc);flex:none;margin:0}
+label{display:block;font-size:14px;font-weight:500;margin-bottom:4px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.row>*{flex:1 1 160px}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+.filters>*{flex:1 1 170px;max-width:280px}
+.card{border:1px solid var(--line);padding:14px 16px;margin-bottom:10px;border-radius:4px}
+.card.bad{border-color:var(--late)}
+.ch{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;align-items:baseline}
+.vals{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin:6px 0}
+.vals span{white-space:nowrap}.vals .x{color:var(--late);font-weight:600}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.thumbs img{width:84px;height:84px;object-fit:cover;border:1px solid var(--line);cursor:zoom-in;display:block}
+.fchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);padding:4px 10px;font-size:13px;color:var(--ink);text-decoration:none;max-width:260px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border-radius:4px;min-height:36px}
+.chk{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
+.chk .body{flex:1}
+.chk input[type=text]{margin-top:6px;min-height:38px;font-size:15px}
+.grp{font-family:"Libre Caslon Text",serif;font-size:20px;margin:26px 0 4px}
+.steps{display:grid;gap:6px;margin:10px 0}
+.steps label{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:15px;margin:0}
+.empty{padding:28px;text-align:center;color:var(--mut);border:1px dashed var(--line)}
+.ov{position:fixed;inset:0;background:rgba(5,12,14,.55);display:none;align-items:flex-start;justify-content:center;z-index:20;overflow-y:auto;padding:4vh 12px}
+.ov.on{display:flex}
+.modal{background:var(--bg);width:min(640px,100%);padding:22px;border-radius:6px;display:grid;gap:14px}
+.modal h3{margin:0;font-family:"Libre Caslon Text",serif;font-weight:400;font-size:24px}
+.radios{display:flex;gap:16px;flex-wrap:wrap}.radios label{display:flex;gap:8px;align-items:center;font-weight:400;margin:0;min-height:44px}
+.drop{border:2px dashed var(--line);padding:16px;text-align:center;border-radius:6px;color:var(--mut)}
+.drop.hot{border-color:var(--acc);background:var(--accbg)}
+.lb img{max-width:100%;max-height:82vh;display:block;margin:auto}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:4px;display:none;z-index:30;max-width:90vw}
+.note{font-size:13px;color:var(--mut);margin-top:6px}
+.legal{border-left:3px solid var(--acc);padding-left:12px}
+.phone{width:min(760px,100%)}
+.pgrid{display:grid;grid-template-columns:200px minmax(0,1fr);gap:22px;align-items:start}
+.qrbox{text-align:center}.qrbox .qr{width:200px;height:200px;display:block;background:#fff;padding:6px;border:1px solid var(--line);border-radius:6px}
+.seg{display:flex;margin:16px 0 4px;border:1px solid var(--line);border-radius:6px;overflow:hidden;width:max-content}
+.seg button{border:0;border-radius:0;min-height:40px}.seg button.on{background:var(--acc);color:light-dark(#fff,#062226);font-weight:600}
+.steps2{padding-left:22px;margin:10px 0 0}.steps2 li{margin:0 0 10px;padding-left:4px}.steps2 b{font-weight:600}
+.warn{background:var(--openbg);border-left:4px solid var(--open);padding:10px 12px;font-size:15px}
+details summary{cursor:pointer;min-height:36px;font-weight:600;font-size:15px}details ul{padding-left:20px}details li{margin-bottom:8px}
+@media(max-width:600px){.pgrid{grid-template-columns:minmax(0,1fr)}.qrbox{display:none}}
+.mob{display:none;margin-top:4px}.fab{display:none}.cam{display:none!important}
+@media(hover:none) and (pointer:coarse){.cam{display:inline-flex!important}}
+@media(max-width:600px){
+ .hero::after{display:none}.ring{display:none}.pct{display:inline!important}.hero h1{font-size:32px}.status{font-size:16px;margin-top:12px}.hbtn{margin-top:16px}
+ .strip{gap:8px}.area{padding:12px}.big{font-size:28px}
+ nav a{padding:12px 10px;font-size:15px}
+ .tasks tr{display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:12px 0!important}
+ .tasks td{padding:0!important}.tasks td::before{display:none!important}
+ .tasks td.st{grid-column:1}.tasks td.ac{grid-column:2;grid-row:1}.tasks td.nm{grid-column:1/-1}.tasks td.fr{display:none!important}
+ .tasks .mob{display:block}
+ .fab{display:inline-flex;position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:15;border-radius:28px;min-height:52px;padding:0 22px;box-shadow:0 6px 20px rgba(0,0,0,.25);font-size:17px}
+ main.band{padding-bottom:96px}
+ #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+ .ov{padding:0}.modal{min-height:100dvh;border-radius:0;width:100%;padding:18px 16px 0;align-content:start}
+ .acts{position:sticky;bottom:0;background:var(--bg);padding:12px 0 calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);margin:0 -16px;padding-inline:16px}
+ .acts>*{flex:1 1 0!important}
+ .drop{padding:12px}
+}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .5s ease}}
+@media(max-width:800px){.strip{grid-template-columns:repeat(2,minmax(0,1fr))}.hgrid{grid-template-columns:minmax(0,1fr)}.ring{justify-self:start;width:170px}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.filters>*{max-width:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+  <div class="hgrid">
+    <div>
+      <h1>Gıda, Su ve Havuz Hijyeni <em>Uyum Yönetim Sistemi</em></h1>
+      <p class="status" id="headline">Yemekhane, kantin, su ve havuz kayıtları yükleniyor…</p>
+      <div class="hbtn">
+        <button class="pri" id="newRec" type="button">+ Kayıt ekle</button>
+        <button id="openSet" type="button">Ayarlar</button>
+        <button id="openPhone" type="button">Telefona kur</button>
+        <span class="mode" id="mode"></span>
+      </div>
+    </div>
+    <div class="ring" id="ring" aria-hidden="true"></div>
+  </div>
+  <div class="strip" id="strip"></div>
+</div></header>
+<nav><div class="scroll" id="tabs">
+  <a href="#panel">Takvim</a><a href="#kayitlar">Kayıtlar ve kanıtlar</a><a href="#denetim">Aylık denetim listesi</a><a href="#dof">Uygunsuzluk (DÖF)</a><a href="#belgeler">Belge arşivi</a><a href="#mevzuat">Mevzuat ve teyit</a>
+</div></nav>
+<main class="band"><div class="wrap" id="view"></div></main>
+
+<div class="ov" id="ov"><form class="modal" id="recForm" novalidate></form></div>
+<div class="ov" id="ovPhone"><div class="modal phone">
+  <h3>Programı telefona kurun</h3>
+  <div class="warn" id="pWarn" hidden></div>
+  <div class="pgrid">
+    <div class="qrbox" id="qrBox"><svg class="qr" role="img" aria-label="Program bağlantısının QR kodu" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 37 37" class="segno"><path fill="#fff" d="M0 0h37v37h-37z"/><path class="qrline" stroke="#0b2f33" d="M2 2.5h7m3 0h1m2 0h2m2 0h5m1 0h1m2 0h7m-33 1h1m5 0h1m3 0h2m1 0h3m1 0h1m3 0h2m1 0h1m1 0h1m5 0h1m-33 1h1m1 0h3m1 0h1m1 0h3m2 0h1m1 0h1m1 0h2m1 0h2m4 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m1 0h1m3 0h1m1 0h1m3 0h1m1 0h1m3 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h4m3 0h1m1 0h2m2 0h2m3 0h1m1 0h3m1 0h1m-33 1h1m5 0h1m1 0h1m1 0h2m1 0h1m1 0h2m1 0h1m1 0h3m3 0h1m5 0h1m-33 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-25 1h1m2 0h1m3 0h1m5 0h2m1 0h1m-25 1h1m1 0h5m2 0h2m1 0h2m1 0h1m1 0h1m2 0h1m2 0h2m1 0h5m-31 1h3m4 0h1m2 0h1m3 0h1m1 0h1m1 0h3m2 0h1m2 0h2m1 0h3m-32 1h4m1 0h2m2 0h2m1 0h1m2 0h1m2 0h1m2 0h1m3 0h1m2 0h1m1 0h2m-32 1h1m2 0h1m3 0h2m2 0h1m2 0h3m2 0h1m1 0h1m3 0h2m1 0h4m-27 1h5m2 0h1m2 0h1m2 0h1m3 0h1m4 0h3m-25 1h1m1 0h2m2 0h2m1 0h3m3 0h1m1 0h5m2 0h4m-33 1h2m2 0h3m1 0h1m3 0h1m1 0h1m2 0h1m1 0h1m2 0h1m2 0h2m2 0h3m-32 1h1m1 0h1m1 0h2m4 0h3m3 0h1m1 0h4m2 0h4m1 0h2m-31 1h3m2 0h2m1 0h3m2 0h1m3 0h1m1 0h2m1 0h2m1 0h1m1 0h4m1 0h1m-31 1h1m1 0h1m2 0h2m2 0h1m1 0h1m1 0h7m1 0h1m2 0h2m1 0h3m-32 1h1m1 0h2m1 0h2m4 0h2m1 0h4m2 0h1m1 0h1m3 0h3m1 0h2m-29 1h1m3 0h2m3 0h3m1 0h3m2 0h1m2 0h2m1 0h6m-31 1h2m1 0h4m1 0h3m1 0h1m1 0h1m4 0h2m6 0h1m1 0h1m-32 1h3m1 0h1m5 0h1m3 0h2m2 0h1m2 0h1m1 0h1m1 0h2m2 0h2m1 0h1m-33 1h1m2 0h1m1 0h5m1 0h6m1 0h1m2 0h1m8 0h2m-32 1h1m2 0h1m3 0h1m3 0h1m3 0h1m5 0h3m1 0h3m1 0h3m-32 1h1m1 0h1m1 0h5m1 0h1m2 0h1m1 0h1m1 0h1m4 0h1m1 0h5m1 0h1m-23 1h1m1 0h1m7 0h3m3 0h1m3 0h1m1 0h3m-33 1h7m3 0h6m2 0h1m1 0h1m2 0h2m1 0h1m1 0h1m1 0h1m-31 1h1m5 0h1m1 0h3m2 0h1m1 0h2m2 0h6m3 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h1m2 0h1m2 0h2m2 0h1m1 0h6m-30 1h1m1 0h3m1 0h1m1 0h2m1 0h6m7 0h2m2 0h1m2 0h2m-33 1h1m1 0h3m1 0h1m1 0h2m3 0h2m2 0h2m1 0h2m1 0h1m2 0h2m1 0h1m-30 1h1m5 0h1m3 0h1m1 0h1m3 0h1m4 0h4m1 0h1m1 0h1m1 0h1m-31 1h7m1 0h5m1 0h1m1 0h2m5 0h3m1 0h1m1 0h1m1 0h1"/></svg>
+<p class="sm">Telefonun kamerasıyla okutun; bağlantı tarayıcıda açılır.</p></div>
+    <div>
+      <label for="pLink">Program bağlantısı</label>
+      <div class="row" style="flex-wrap:nowrap"><input id="pLink" readonly value="https://claude.ai/artifact/Dh227QUTK1Qg99Wy9TxvKa"><button type="button" id="pCopy" style="flex:none">Kopyala</button></div>
+      <div class="seg" role="tablist"><button type="button" role="tab" data-os="android">Android</button><button type="button" role="tab" data-os="ios">iPhone</button></div>
+      <ol class="steps2" id="pSteps"></ol>
+    </div>
+  </div>
+  <details class="sm"><summary>Ana ekrana ekle seçeneği çıkmıyorsa</summary><ul id="pFix"></ul></details>
+  <div class="row acts" style="justify-content:flex-end"><button type="button" class="pri" id="pClose" style="flex:none">Tamam</button></div>
+</div></div>
+<div class="ov" id="ovSet"><form class="modal" id="setForm" novalidate></form></div>
+<div class="ov lb" id="lb"><div style="width:100%"><img id="lbImg" alt=""><p style="text-align:center"><button type="button" id="lbClose">Kapat</button></p></div></div>
+<button class="pri fab" id="fab" type="button" aria-label="Kayıt ekle">+ Kayıt</button>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const AREAS=[{k:'yemek',n:'Yemekhane'},{k:'kantin',n:'Kantin'},{k:'su',n:'İçme-kullanma suyu'},{k:'havuz',n:'Yüzme havuzu'}];
+const AN=Object.fromEntries(AREAS.map(a=>[a.k,a.n]));
+const FREQ={ogun:'Her öğün',gun:'Her gün',gun3:'Günde en az 3 kez',hafta:'Haftalık',ay:'Aylık',donem:'Dönemde bir',alti:'Altı ayda bir',yil:'Yılda bir',olay:'Olay bazlı',ise:'İşe girişte'};
+const TASKS=[
+ {id:'numune',n:'Her çeşitten en az 250 gr numune, soğukta 72 saat',a:['yemek'],t:'Yasal',f:'ogun',r:'Mutfak şefi / yemek firması',d:'2020/8 Genelge Ek-1, Genel Kurallar 5',fl:[{k:'cesit',l:'Saklanan çeşitler',tx:1},{k:'imha',l:'İmha tarihi',dt:1}]},
+ {id:'sicaklik',n:'Sıcak-soğuk zincir sıcaklık kaydı',a:['yemek'],t:'Yasal',f:'gun',r:'Mutfak şefi',d:'Kantin Hijyen Yön. m. 19, 23, 24',fl:[{k:'sicak',l:'Sıcak tutma',u:'°C',gt:63},{k:'soguk',l:'Soğuk muhafaza',u:'°C',lt:4},{k:'merkez',l:'Et merkez sıcaklığı',u:'°C',ge:72}]},
+ {id:'havuzolcum',n:'Havuz sıcaklık, pH, klor ölçümü ve pano ilanı',a:['havuz'],t:'Yasal',f:'gun3',r:'Havuz sorumlusu',d:'Havuz Yön. m. 5/2, m. 5/4, Ek-4',c:'havuz',fl:[{k:'ph',l:'pH',lim:'ph'},{k:'fcl',l:'Serbest klor',u:'mg/L',lim:'fcl'},{k:'bcl',l:'Bağlı klor',u:'mg/L',lim:'bcl'},{k:'temp',l:'Su sıcaklığı',u:'°C',lim:'temp'},{k:'pano',l:'Panoya asıldı',cb:1}]},
+ {id:'suklor',n:'Depodan beslenen hatta serbest klor ölçümü',a:['su'],t:'Öneri',f:'hafta',r:'Teknik birim',d:'İnsani Tüketim Amaçlı Sular Yön. m. 10 (0,2–0,5 mg/L)',fl:[{k:'nokta',l:'Ölçüm noktası',tx:1},{k:'cl',l:'Serbest klor',u:'mg/L',min:0.2,max:0.5}]},
+ {id:'komisyon',n:'Komisyon denetimi (kılavuz formları)',a:['yemek','kantin'],t:'Yasal',f:'ay',r:'İşveren vekili, İSG Kurulu',d:'2020/8 Genelge A/1'},
+ {id:'yemekanaliz',n:'Bir sıcak yemek çeşidinin mikrobiyolojik analizi',a:['yemek'],t:'Öneri',f:'ay',r:'İdari işler / yemek firması',d:'Mikrobiyolojik Kriterler Yön. m. 5–6; Şartname 9.4',fl:[{k:'cesit',l:'Analiz edilen çeşit',tx:1},{k:'lab',l:'Laboratuvar',tx:1}]},
+ {id:'havuzmikro',n:'Havuz mikrobiyolojik analizi (yoğun dönemde ayda 2)',a:['havuz'],t:'Yasal',f:'ay',r:'Mesul müdür (takip eder, bedeli öder)',d:'Havuz Yön. m. 5/2, Ek-3, m. 6',c:'havuz',fl:[{k:'kod',l:'Numune kodu (Ek-6)',tx:1}]},
+ {id:'havuzdenetim',n:'İl Sağlık Müdürlüğü havuz denetimi',a:['havuz'],t:'Yasal',f:'ay',r:'Mesul müdür',d:'Havuz Yön. m. 12',c:'havuz'},
+ {id:'hasere',n:'Haşere kontrolü ve ilaçlama kaydı',a:['yemek','kantin'],t:'Yasal',f:'ay',r:'İlaçlama firması / idari işler',d:'Kantin Hijyen Yön. m. 25 (aylık sıklık öneri)'},
+ {id:'suanaliz',n:'Depo çıkışı ve mutfak musluğu su analizi (Eylül, Şubat)',a:['su'],t:'Öneri',f:'donem',r:'Teknik birim',d:'İnsani Tüketim Amaçlı Sular Yön. Ek-1',fl:[{k:'nokta',l:'Numune noktaları',tx:1},{k:'lab',l:'Laboratuvar',tx:1}]},
+ {id:'kantinanaliz',n:'Kantin ambalajsız ürün analizi',a:['kantin'],t:'Öneri',f:'donem',r:'İdari işler',d:'Mikrobiyolojik Kriterler Yön. m. 5–6',fl:[{k:'urun',l:'Ürün',tx:1}]},
+ {id:'swab',n:'Yüzey ve el swabı',a:['yemek','kantin'],t:'Öneri',f:'donem',r:'İdari işler',d:'Kurum standardı'},
+ {id:'egitim',n:'Personel hijyen eğitimi ve kaydı',a:['yemek','kantin'],t:'Yasal',f:'donem',r:'İşletmeci',d:'Kantin Hijyen Yön. m. 14–15 ("düzenli")'},
+ {id:'kantinresmi',n:'Tarım ve Orman kantin resmî kontrolü',a:['kantin'],t:'Resmî',f:'donem',r:'Hazırlıklı olunur',d:'Tarım ve Orman resmî kontrol'},
+ {id:'depo',n:'Su deposu temizlik ve dezenfeksiyonu, ardından analiz (Ağustos, Ocak)',a:['su'],t:'Öneri',f:'alti',r:'Teknik birim / yetkili firma',d:'Kantin Hijyen Yön. m. 11; uygulama önerisi'},
+ {id:'havuzbosalt',n:'Havuz suyunun boşaltılıp genel temizliği',a:['havuz'],t:'Yasal',f:'yil',r:'İşletici',d:'Havuz Yön. m. 8',c:'havuz'},
+ {id:'kuyu',n:'Kuyu suyu tam parametre analizi',a:['su'],t:'Öneri',f:'yil',r:'Teknik birim',d:'İnsani Tüketim Amaçlı Sular Yön. Ek-1',c:'kuyu'},
+ {id:'kayitkontrol',n:'Gıda işletme kayıt belgesi bilgilerinin kontrolü',a:['yemek','kantin'],t:'Yasal',f:'yil',r:'İdari işler',d:'Kayıt ve Onay Yön. m. 5–6'},
+ {id:'olaysu',n:'Kesinti, tesisat müdahalesi veya şikâyet sonrası su analizi',a:['su'],t:'Öneri',f:'olay',r:'Teknik birim',d:'Kurum standardı',fl:[{k:'olay',l:'Olay',tx:1}]},
+ {id:'muayene',n:'Mutfak ve kantin personeli sağlık muayenesi',a:['yemek','kantin'],t:'Yasal',f:'ise',r:'İnsan kaynakları / işyeri hekimi',d:'Kantin Hijyen Yön. m. 14',fl:[{k:'kisi',l:'Personel',tx:1}]}
+];
+const TK=Object.fromEntries(TASKS.map(t=>[t.id,t]));
+const CHECKS=[
+ ['Yemekhane ve kantin',['Gıda işletme kayıt belgesi güncel ve görünür yerde','Son ayın komisyon denetim formu imzalı ve dosyada','Son 72 saatin numuneleri etiketli (çeşit, tarih, saat) ve soğutucuda','Son mikrobiyolojik analiz raporu dosyada, sonuç uygun','Sıcaklık, temizlik ve ilaçlama kayıtları güncel','Personel sağlık muayenesi ve hijyen eğitim belgeleri tam','Buz makinesi ve mutfak su deposu temizlik kaydı güncel']],
+ ['İçme-kullanma suyu',['Depo hacmi Yönerge m. 13\'e uygun (kişi başı 5 / 15 / 20 L)','Son depo temizlik tutanağı altı aydan eski değil','Bu dönemin su analiz raporu dosyada, sonuç uygun','Tesisat şeması güncel; depo by-pass durumu belgeli']],
+ ['Yüzme havuzu',['Bugünkü ölçümler (açılış öncesi ve 4 saatlik aralıklar) defterde ve panoda','Son mikrobiyolojik sonuç panoda ilan edilmiş','Son 12 ayın laboratuvar raporları dosyada','Mesul müdür, havuz sorumlusu ve cankurtaran belgeleri geçerli','Kimyasallar ruhsatlı, depoda ve KKD yeterli','Son genel temizlik tarihi bir yıldan eski değil']]
+];
+const STEPS=['Kullanımı durdurun (havuz kapatılır / ambalajlı suya geçilir / parti servisten çekilir)','Kayda geçirin: rapor, saat ve karar tutanakla okul müdürüne ve uyum birimine','Kaynağı bulun (dezenfeksiyon-filtrasyon / depo-tesisat-şebeke / 72 saatlik numuneler ve sıcaklık kayıtları)','Düzeltin ve tekrar örnekleyin; kullanım yeni numune uygun çıkınca açılır','Gerekirse bildirin: toplu ishal, kusma, ateşte İl Sağlık Müdürlüğü; numuneler muhafaza','Kapatın: kök neden ve düzeltici faaliyet DÖF formuna; gerekirse risk değerlendirmesi güncellenir'];
+const DOCS=[
+ ['kayitbelge','Gıda işletme kayıt belgesi','Yemek, kantin','Faaliyet süresince; değişiklikte yenilenir','Kayıt ve Onay Yön.'],
+ ['komisyonform','Aylık komisyon denetim formları','Yemek, kantin','En az 2 eğitim yılı (öneri)','2020/8 Genelge'],
+ ['numunecizelge','Numune saklama çizelgesi','Yemek','En az 1 yıl (öneri)','2020/8 Genelge Ek-1'],
+ ['gidaanaliz','Gıda mikrobiyolojik analiz raporları','Yemek, kantin','En az 2 yıl (öneri)','Mikrobiyolojik Kriterler Yön. m. 6'],
+ ['sicaklikkayit','Sıcaklık, temizlik-dezenfeksiyon ve ilaçlama kayıtları','Yemek, kantin','En az 1 yıl (öneri)','Kantin Hijyen Yön. m. 23–26'],
+ ['malkabul','Mal kabul kayıtları, fatura ve irsaliyeler','Yemek, kantin','Vergi mevzuatı süresince','Kantin Hijyen Yön. m. 29'],
+ ['personelbelge','Personel sağlık muayenesi ve hijyen eğitim belgeleri','Yemek, kantin','Ayrılıştan sonra da özlük dosyasında','Kantin Hijyen Yön. m. 14–15'],
+ ['suanalizrapor','Su analiz raporları','Su','En az 2 yıl (öneri)','—'],
+ ['depotutanak','Depo temizlik-dezenfeksiyon tutanakları','Su','En az 2 yıl (öneri)','Kantin Hijyen Yön. m. 11'],
+ ['tesisat','Tesisat şeması (depo ve by-pass hatları)','Su','Güncel tutulur','Standartlar Yönergesi m. 13'],
+ ['havuzdefter','Havuz günlük ölçüm defteri','Havuz','En az 1 yıl (öneri)','Havuz Yön. Ek-4'],
+ ['havuzlab','Havuz laboratuvar raporları','Havuz','1 yıl (yasal asgari)','Havuz Yön. m. 6'],
+ ['havuzform','Havuz suyu numune alma formu nüshası','Havuz','1 yıl (öneri)','Havuz Yön. m. 6, Ek-6'],
+ ['havuzpersonel','Mesul müdür, havuz sorumlusu ve cankurtaran belgeleri','Havuz','Güncel tutulur','Havuz Yön. m. 8'],
+ ['temizhavuz','Temiz Havuz Sertifikası','Havuz','Güncel yıl','Havuz Yön. m. 12']
+];
+const LAWS=[
+ ['Yemek, kantin','Okul Kantinlerine Dair Özel Hijyen Kuralları Yönetmeliği','05.02.2013 / 28550','Tarım ve Orman İl/İlçe Müd.','Bağlayıcı'],
+ ['Yemek, kantin','MEB 2020/8 Genelgesi ve Denetim Uygulama Kılavuzu','25.08.2020','MEB, okul komisyonu','Bağlayıcı'],
+ ['Yemek, kantin','TGK Mikrobiyolojik Kriterler Yönetmeliği','13.02.2025 / 32812','Tarım ve Orman','Bağlayıcı (gıda işletmecisi)'],
+ ['Yemek, kantin','Gıda Hijyeni Yönetmeliği','17.12.2011 / 28145','Tarım ve Orman','Bağlayıcı'],
+ ['Yemek, kantin','Gıda İşletmelerinin Kayıt ve Onay İşlemlerine Dair Yönetmelik','17.12.2011 / 28145','Tarım ve Orman İlçe Müd.','Bağlayıcı (işletme kaydı)'],
+ ['Yemek','MEB 2025–2026 Taşımalı Eğitim Yemek Hizmet Alımı Teknik Şartnamesi','Ocak 2026','MEB DHGM','Sözleşmeye eklenirse bağlar'],
+ ['İçme suyu','Özel Öğretim Kurumları Standartlar Yönergesi, m. 13','26.03.2025','MEB ÖOÖKGM','Bağlayıcı (depo zorunluluğu)'],
+ ['İçme suyu','İnsani Tüketim Amaçlı Sular Hakkında Yönetmelik','17.02.2005 / 25730','Sağlık Bakanlığı, İl Sağlık Müd.','Bağlayıcı'],
+ ['Havuz','Yüzme Havuzlarının Tabi Olacağı Sağlık Esasları Hakkında Yönetmelik','06.03.2011 / 27866','İl Sağlık Müd.','Ticari kullanımda bağlayıcı'],
+ ['Tümü','6331 sayılı İSG Kanunu','30.06.2012 / 28339','ÇSGB','Risk değerlendirmesi, İSG Kurulu'],
+ ['Tümü','1593 sayılı Umumi Hıfzıssıhha Kanunu','1930','Sağlık Bakanlığı','Genel sağlık denetimi']
+];
+const TEYIT=['Havuzun ticari amaçlı sayılıp sayılmadığı ve Yüzme Suyu Takip Sistemine kaydı (İl Sağlık Müdürlüğü)','Kampüs şebeke bölgesinin resmî izleme programı ve okulun numune noktası olup olmadığı (İl Sağlık Müdürlüğü)','Kampüslerde suyun depodan geçip geçmediği (teknik birim, tesisat şeması)','Gıda işletme kayıt belgesinin kimin adına olduğu: okul, kiracı, yemek firması (Tarım ve Orman İlçe Müdürlüğü)','2020/8 Genelgesinin B bölümünün tam metni','Okul Sağlığı Programı Uygulama Kılavuzunun su numunesine ilişkin bölümü','Depo temizliği için Adana İl Sağlık Müdürlüğü veya ASKİ\'nin yazılı önerisi'];
+
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const fmt=ms=>{const d=new Date(ms);return pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'+d.getFullYear()+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
+const fmtD=ms=>{const d=new Date(ms);return pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'+d.getFullYear()};
+const MONTHS=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',3800)};
+const fsz=b=>b>1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
+
+let db=null,assets=null,user=null,uid=null,canEditAll=false;
+let RECS=[],DOFS=[],DOCST={},CHK={},SET={havuz:true,kuyu:false,baslangic:ymd(new Date()),lim:{}},TEY={};
+let areaF='',ready=false;
+
+/* ---------- dönem hesapları ---------- */
+function monday(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x}
+function donemOf(d){const m=d.getMonth()+1,y=d.getFullYear();if(m>=9)return{k:y+'-1',s:new Date(y,8,1),e:new Date(y+1,1,1)};if(m===1)return{k:(y-1)+'-1',s:new Date(y-1,8,1),e:new Date(y,1,1)};if(m<=6)return{k:(y-1)+'-2',s:new Date(y,1,1),e:new Date(y,6,1)};return{k:(y-1)+'-yaz',s:new Date(y,6,1),e:new Date(y,8,1),yaz:1}}
+function period(f,d){
+ if(f==='ogun'||f==='gun'||f==='gun3'){const s=new Date(d.getFullYear(),d.getMonth(),d.getDate());const e=new Date(s);e.setDate(e.getDate()+1);const p=new Date(s);p.setDate(p.getDate()-1);return{s,e,ps:p}}
+ if(f==='hafta'){const s=monday(d),e=new Date(s),p=new Date(s);e.setDate(e.getDate()+7);p.setDate(p.getDate()-7);return{s,e,ps:p}}
+ if(f==='ay'){const s=new Date(d.getFullYear(),d.getMonth(),1);return{s,e:new Date(d.getFullYear(),d.getMonth()+1,1),ps:new Date(d.getFullYear(),d.getMonth()-1,1)}}
+ if(f==='donem'){const c=donemOf(d);let p=donemOf(new Date(c.s.getTime()-864e5));if(p.yaz)p=donemOf(new Date(p.s.getTime()-864e5));return{s:c.s,e:c.e,ps:p.s,pe:p.e,yaz:c.yaz}}
+ return null;
+}
+function status(t){
+ const now=new Date(),rs=RECS.filter(r=>r.task===t.id),last=rs.length?Math.max(...rs.map(r=>r.at)):null;
+ const start=new Date(SET.baslangic||ymd(now)).getTime();
+ const out={last,n:rs.length};
+ if(t.c&&!SET[t.c])return{...out,st:'na',lab:'Uygulanmıyor'};
+ if(t.f==='olay'||t.f==='ise')return{...out,st:'na',lab:rs.length?rs.length+' kayıt':'Gerektiğinde'};
+ if(t.f==='alti'||t.f==='yil'){const W=t.f==='alti'?183:365,age=last?(now-last)/864e5:null;
+  if(last&&age<=W-30)return{...out,st:'done',lab:'Güncel'};
+  if(last&&age<=W)return{...out,st:'open',lab:'Süresi yaklaşıyor'};
+  if(!last&&(now-start)/864e5<W)return{...out,st:'open',lab:'Bekliyor'};
+  return{...out,st:'late',lab:'Gecikti'}}
+ const p=period(t.f,now),inCur=rs.filter(r=>r.at>=p.s&&r.at<p.e).length;
+ if(p.yaz&&!inCur)return{...out,st:'na',lab:'Yaz tatili'};
+ const need=t.f==='gun3'?3:1;
+ if(inCur>=need)return{...out,st:'done',lab:t.f==='gun3'?inCur+'/3 tamam':'Tamam'};
+ const prevEnd=p.pe||p.s,inPrev=rs.filter(r=>r.at>=p.ps&&r.at<prevEnd).length;
+ const daily=['ogun','gun','gun3'].includes(t.f);
+ if(!daily&&!inPrev&&p.ps.getTime()>=start-1)return{...out,st:'late',lab:'Önceki dönem eksik'};
+ return{...out,st:'open',lab:t.f==='gun3'?inCur+'/3':'Bekliyor'};
+}
+const PL={done:'p-done',open:'p-open',late:'p-late',na:'p-na'};
+
+/* ---------- üst şerit ---------- */
+function renderStrip(){
+ const all=TASKS.map(t=>({t,s:status(t)})).filter(x=>x.s.st!=='na'),late=all.filter(x=>x.s.st==='late').length,open=all.filter(x=>x.s.st==='open').length,done=all.filter(x=>x.s.st==='done').length,tot=all.length||1,dofOpen=DOFS.filter(d=>!d.closed).length;
+ const H=$('#headline');
+ if(!ready)H.textContent='Yemekhane, kantin, su ve havuz kayıtları yükleniyor…';
+ else{const parts=[];parts.push(late?`<b>${late} iş gecikmiş</b>`:'<b>Gecikme yok</b>');if(open)parts.push(`${open} iş bu dönem bekliyor`);if(dofOpen)parts.push(`<b>${dofOpen} açık uygunsuzluk</b> kapanmayı bekliyor`);if(!late&&!open&&!dofOpen)parts.push('bu dönemin bütün işleri kayıt altında');H.innerHTML=parts.join(' · ')+'.'+`<span class="pct" style="display:none"> Tamamlanan: <b>%${Math.round(done/tot*100)}</b></span>`}
+ const R=80,C=2*Math.PI*R,seg=(n,off,col)=>n?`<circle cx="100" cy="100" r="${R}" fill="none" stroke="${col}" stroke-width="16" stroke-dasharray="${n/tot*C} ${C}" stroke-dashoffset="${-off/tot*C}"/>`:'';
+ $('#ring').innerHTML=`<svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="${R}" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="16"/>${seg(done,0,'#7ee0a8')}${seg(open,done,'#f2b84b')}${seg(late,done+open,'#ff7a6e')}</svg><div class="c"><b>%${Math.round(done/tot*100)}</b><span>bu dönemin işleri tamam</span></div>`;
+ $('#mode').innerHTML=db?(SHARED?'<i></i>Ortak kayıt: yetkili herkes görür':'<i></i>Kayıtlar bu cihazda saklanıyor'):'';
+ $('#strip').innerHTML=AREAS.map(a=>{const xs=all.filter(x=>x.t.a.includes(a.k)),k=xs.filter(x=>x.s.st==='done').length,o=xs.filter(x=>x.s.st==='open').length,l=xs.filter(x=>x.s.st==='late').length,n=xs.length||1,dd=DOFS.filter(d=>!d.closed&&(TK[d.task]?.a||[]).includes(a.k)).length;
+  return `<button class="area ${areaF===a.k?'on':''}" data-area="${a.k}" type="button" aria-pressed="${areaF===a.k}"><b>${a.n}</b><div class="big">${k}<small> / ${xs.length}</small></div><div class="bar"><i class="k" style="width:${k/n*100}%"></i><i class="o" style="width:${o/n*100}%"></i><i class="l" style="width:${l/n*100}%"></i></div><span class="sm">${xs.length?(l?l+' gecikmiş · ':'')+o+' bekliyor':'Uygulanmıyor'}${dd?' · '+dd+' DÖF':''}</span></button>`}).join('');
+}
+/* ---------- görünümler ---------- */
+const VIEWS={panel:vPanel,kayitlar:vRecs,denetim:vCheck,dof:vDof,belgeler:vDocs,mevzuat:vLaw};
+let recFilter={task:'',res:'',q:''},chkMonth=ymd(new Date()).slice(0,7);
+function render(){
+ renderStrip();
+ const h=(location.hash||'#panel').slice(1),v=VIEWS[h]?h:'panel';
+ document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
+ VIEWS[v]();names();
+}
+function vPanel(){
+ const ts=TASKS.filter(t=>!areaF||t.a.includes(areaF)),ord={late:0,open:1,done:2,na:3};
+ const rows=ts.map(t=>({t,s:status(t)})).sort((a,b)=>ord[a.s.st]-ord[b.s.st]);
+ $('#view').innerHTML=`<h2>${areaF?esc(AN[areaF])+' takvimi':'Birleşik takip takvimi'}</h2><p class="lede">Durum, rehberdeki sıklığa ve bugünün tarihine göre hesaplanır. Satıra tıklayınca o işin kayıtları açılır. ${areaF?'<a href="#panel" data-clear>Tüm alanları göster</a>':''}</p>
+ <table class="stack tasks" style="margin-top:18px"><thead><tr><th>Durum</th><th>İş</th><th>Sıklık</th><th>Tip</th><th>Sorumlu</th><th>Son kayıt</th><th></th></tr></thead><tbody>
+ ${rows.map(({t,s})=>`<tr class="click" data-go="${t.id}"><td class="st"><span class="pill ${PL[s.st]}">${esc(s.lab)}</span></td><td class="nm"><b style="font-weight:600">${esc(t.n)}</b><div class="sm mut">${t.a.map(x=>AN[x]).join(', ')} · ${esc(t.d)}</div><div class="mob sm">${FREQ[t.f]} · <span class="tag ${t.t==='Yasal'?'y':''}">${t.t}</span> · ${esc(t.r)}${s.last?' · Son: '+fmt(s.last):''}</div></td><td class="fr">${FREQ[t.f]}</td><td class="fr"><span class="tag ${t.t==='Yasal'?'y':''}">${t.t}</span></td><td class="sm fr">${esc(t.r)}</td><td class="sm fr">${s.last?fmt(s.last):'—'}</td><td class="ac"><button class="sm" type="button" data-add="${t.id}">+ Kayıt</button></td></tr>`).join('')}
+ </tbody></table>
+ <p class="note">"Önceki dönem eksik": takip başlangıcından (${esc(SET.baslangic||'')}) sonra bir önceki ay, hafta veya dönemde kayıt yok. Takip başlangıcını Ayarlar'dan değiştirebilirsiniz.</p>`;
+}
+function fileHtml(fs){if(!fs||!fs.length)return'';return`<div class="thumbs">${fs.map(f=>{const u=furl(f);return String(f.type||'').startsWith('image/')?`<img src="${u}" alt="${esc(f.name)}" data-lb="${u}" loading="lazy">`:`<a class="fchip" href="${u}" target="_blank" rel="noopener">📄 ${esc(f.name)} <span class="mut">${f.size?fsz(f.size):''}</span></a>`}).join('')}</div>`}
+function valsHtml(t,v){if(!t||!t.fl||!v)return'';return`<div class="vals">${t.fl.filter(f=>v[f.k]!==undefined&&v[f.k]!=='').map(f=>{const x=f.cb?'':badVal(f,v[f.k]);return`<span class="${x?'x':''}">${esc(f.l)}: ${f.cb?(v[f.k]?'Evet':'Hayır'):esc(f.dt?fmtD(new Date(v[f.k]).getTime()):v[f.k])}${f.u?' '+f.u:''}${x?' ('+x+')':''}</span>`}).join('')}</div>`}
+function badVal(f,raw){if(f.tx||f.dt||f.cb)return'';const n=parseFloat(String(raw).replace(',','.'));if(isNaN(n))return'';
+ let mn=f.min,mx=f.max;if(f.lim){const L=SET.lim?.[f.lim]||[];mn=L[0];mx=L[1]}
+ if(f.gt!==undefined&&!(n>f.gt))return'en az '+f.gt+' üzeri olmalı';if(f.lt!==undefined&&!(n<f.lt))return f.lt+' altı olmalı';if(f.ge!==undefined&&n<f.ge)return'en az '+f.ge;
+ if(mn!==undefined&&mn!==''&&mn!==null&&n<+mn)return'alt sınır '+mn;if(mx!==undefined&&mx!==''&&mx!==null&&n>+mx)return'üst sınır '+mx;return''}
+const RES={uygun:['Uygun','p-done'],uygunsuz:['Uygunsuz','p-late'],bilgi:['Bilgi / yapıldı','p-na']};
+function vRecs(){
+ const f=recFilter,q=f.q.toLocaleLowerCase('tr');
+ const rs=RECS.filter(r=>(!f.task||r.task===f.task)&&(!f.res||r.res===f.res)&&(!areaF||(TK[r.task]?.a||[]).includes(areaF))&&(!q||(TK[r.task]?.n+' '+(r.note||'')+' '+JSON.stringify(r.v||{})).toLocaleLowerCase('tr').includes(q)));
+ $('#view').innerHTML=`<h2>Kayıtlar ve kanıtlar</h2><p class="lede">Her kayıt; tarih, sonuç, ölçüm değerleri, açıklama ve eklenen rapor ile fotoğraflarla birlikte saklanır. ${RECS.length} kayıt, ${RECS.reduce((s,r)=>s+(r.files||[]).length,0)} dosya.</p>
+ <div class="filters"><div><label for="fT">İş</label><select id="fT"><option value="">Tümü</option>${TASKS.map(t=>`<option value="${t.id}" ${f.task===t.id?'selected':''}>${esc(t.n)}</option>`).join('')}</select></div>
+ <div><label for="fR">Sonuç</label><select id="fR"><option value="">Tümü</option>${Object.entries(RES).map(([k,v])=>`<option value="${k}" ${f.res===k?'selected':''}>${v[0]}</option>`).join('')}</select></div>
+ <div><label for="fQ">Ara</label><input id="fQ" type="search" value="${esc(f.q)}" placeholder="Not, çeşit, laboratuvar…"></div></div>
+ ${rs.length?rs.map(r=>{const t=TK[r.task],R=RES[r.res]||RES.bilgi;return`<div class="card ${r.res==='uygunsuz'?'bad':''}"><div class="ch"><div><span class="pill ${R[1]}">${R[0]}</span> <b style="font-weight:600">${esc(t?t.n:r.task)}</b></div><span class="sm mut">${fmt(r.at)} · <span data-uid="${esc(r.by||'')}"></span></span></div>${valsHtml(t,r.v)}${r.note?`<div style="white-space:pre-wrap;margin-top:4px">${esc(r.note)}</div>`:''}${fileHtml(r.files)}${canDel(r)?`<div style="margin-top:8px"><button class="sm" type="button" data-delrec="${esc(r._id)}">Sil</button></div>`:''}</div>`}).join(''):`<div class="empty">${RECS.length?'Bu filtreye uyan kayıt yok.':'Henüz kayıt yok. Üstteki "Kayıt ekle" ile ilk kaydı ve kanıt dosyalarını yükleyin.'}</div>`}`;
+ $('#fT').onchange=e=>{recFilter.task=e.target.value;render()};$('#fR').onchange=e=>{recFilter.res=e.target.value;render()};
+ $('#fQ').oninput=e=>{recFilter.q=e.target.value;clearTimeout(vRecs.h);vRecs.h=setTimeout(()=>{render();const i=$('#fQ');i.focus();i.setSelectionRange(i.value.length,i.value.length)},300)};
+}
+const canDel=r=>canEditAll||(uid&&r.by===uid);
+function vCheck(){
+ const c=CHK[chkMonth]||{},items=c.items||{},[y,m]=chkMonth.split('-').map(Number);let done=0,tot=0;
+ CHECKS.forEach(([g,xs],gi)=>xs.forEach((x,i)=>{if(gi===2&&!SET.havuz)return;tot++;if(items[gi+'_'+i]?.ok)done++}));
+ $('#view').innerHTML=`<div class="ch"><div><h2>Aylık denetim listesi</h2><p class="lede">Komisyon denetiminden önce işaretlenir. Her maddeye kanıt fotoğrafı veya belge eklenebilir.</p></div>
+ <div style="width:220px"><label for="mSel">Ay</label><input type="month" id="mSel" value="${chkMonth}"></div></div>
+ <p><b>${MONTHS[m-1]} ${y}:</b> ${done} / ${tot} madde işaretli.</p>
+ ${CHECKS.map(([g,xs],gi)=>gi===2&&!SET.havuz?'':`<div class="grp">${g}</div>${xs.map((x,i)=>{const k=gi+'_'+i,it=items[k]||{};return`<div class="chk"><input type="checkbox" id="c${k}" data-ck="${k}" ${it.ok?'checked':''}><div class="body"><label for="c${k}" style="font-weight:500;font-size:16px;margin:0">${esc(x)}</label>${it.ok&&it.ts?`<div class="sm mut">İşaretleyen: <span data-uid="${esc(it.by||'')}"></span> · ${fmt(it.ts)}</div>`:''}<input type="text" data-cn="${k}" value="${esc(it.note||'')}" placeholder="Not (isteğe bağlı)" aria-label="Not">${fileHtml(it.files)}${assets?`<label class="btn sm" style="margin-top:6px;display:inline-flex;width:auto">Kanıt ekle<input type="file" hidden multiple accept="image/*,application/pdf" data-cf="${k}"></label> <label class="btn sm cam" style="margin-top:6px;display:inline-flex;width:auto">Fotoğraf çek<input type="file" hidden accept="image/*" capture="environment" data-cf="${k}"></label>`:''}</div></div>`}).join('')}`).join('')}`;
+ $('#mSel').onchange=e=>{if(e.target.value){chkMonth=e.target.value;watchChk();render()}};
+}
+function vDof(){
+ const ds=DOFS.filter(d=>!areaF||(TK[d.task]?.a||[]).includes(areaF)).sort((a,b)=>(a.closed-b.closed)||(b.at-a.at));
+ $('#view').innerHTML=`<h2>Uygunsuzluk yönetimi (DÖF)</h2><p class="lede">"Uygunsuz" sonuçlu her kayıt burada bir DÖF açar. Rehberdeki altı adım işaretlenir; son adım işaretlenince kapatılabilir.</p>
+ ${ds.length?ds.map(d=>{const t=TK[d.task],st=d.steps||[];return`<div class="card ${d.closed?'':'bad'}"><div class="ch"><div><span class="pill ${d.closed?'p-done':'p-late'}">${d.closed?'Kapandı':'Açık'}</span> <b style="font-weight:600">${esc(t?t.n:d.task)}</b></div><span class="sm mut">Açılış ${fmt(d.at)}${d.closedAt?' · Kapanış '+fmt(d.closedAt):''}</span></div>${d.summary?`<p class="sm" style="margin:6px 0">${esc(d.summary)}</p>`:''}
+ <div class="steps">${STEPS.map((s,i)=>`<label><input type="checkbox" data-ds="${esc(d._id)}" data-i="${i}" ${st[i]?'checked':''} ${d.closed?'disabled':''}> <span>${i+1}. ${esc(s)}</span></label>`).join('')}</div>
+ <label for="dn${esc(d._id)}">Kök neden ve düzeltici faaliyet</label><textarea id="dn${esc(d._id)}" rows="3" data-dn="${esc(d._id)}" ${d.closed?'disabled':''}>${esc(d.note||'')}</textarea>${fileHtml(d.files)}
+ <div class="row" style="margin-top:8px;justify-content:flex-start">${assets&&!d.closed?`<label class="btn sm" style="flex:none;margin:0">Tutanak / tekrar analiz ekle<input type="file" hidden multiple accept="image/*,application/pdf" data-df="${esc(d._id)}"></label><label class="btn sm cam" style="flex:none;margin:0">Fotoğraf çek<input type="file" hidden accept="image/*" capture="environment" data-df="${esc(d._id)}"></label>`:''}${!d.closed?`<button class="sm pri" style="flex:none" type="button" data-dclose="${esc(d._id)}" ${st[5]?'':'disabled'}>DÖF'ü kapat</button>`:''}</div></div>`}).join(''):'<div class="empty">Açık veya kapanmış uygunsuzluk yok.</div>'}`;
+}
+function vDocs(){
+ $('#view').innerHTML=`<h2>Belge arşivi</h2><p class="lede">Rehberdeki saklanacak belgeler. Her satıra güncel belge veya taranmış kopya yüklenir; son yükleme tarihi görünür. Mevzuatta açık süre yalnızca havuz raporları içindir (1 yıl).</p>
+ <table class="stack" style="margin-top:16px"><thead><tr><th>Belge</th><th>Alan</th><th>Saklama</th><th>Dayanak</th><th>Dosyalar</th></tr></thead><tbody>
+ ${DOCS.map(([k,n,a,s,d])=>{const x=DOCST[k]||{},fs=x.files||[];return`<tr><td><b style="font-weight:600">${esc(n)}</b></td><td class="sm">${a}</td><td class="sm">${s}</td><td class="sm">${d}</td><td>${fs.length?`<span class="sm mut">${fs.length} dosya · son ${fmtD(x.ts)}</span>`:'<span class="pill p-open">Yüklenmedi</span>'}${fileHtml(fs)}${assets?`<label class="btn sm" style="margin-top:6px;width:auto;display:inline-flex">Yükle<input type="file" hidden multiple accept="image/*,application/pdf" data-docf="${k}"></label>`:''}</td></tr>`}).join('')}
+ </tbody></table>`;
+}
+function vLaw(){
+ const n=TEYIT.filter((x,i)=>TEY[i]).length;
+ $('#view').innerHTML=`<h2>Mevzuat haritası</h2><p class="lede legal">Mevzuat 25 Kasım 2026 itibarıyla taranmıştır. Resmî izleme takvimi Adana İl Sağlık Müdürlüğü ile, gıda işletmesi kaydı Tarım ve Orman İl Müdürlüğü ile teyit edilmelidir. Bu program hukuki görüş yerine geçmez.</p>
+ <div class="scroll" style="margin-top:16px"><table class="stack"><thead><tr><th>Alan</th><th>Metin</th><th>RG / tarih</th><th>Yetkili kurum</th><th>Özel okul için</th></tr></thead><tbody>${LAWS.map(r=>`<tr>${r.map((c,i)=>`<td class="${i?'sm':''}">${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+ <div class="grp" style="margin-top:34px">Teyit edilmesi gerekenler · ${n} / ${TEYIT.length}</div>
+ ${TEYIT.map((x,i)=>`<div class="chk"><input type="checkbox" id="t${i}" data-tey="${i}" ${TEY[i]?'checked':''}><label for="t${i}" style="font-weight:400;font-size:16px;margin:0">${esc(x)}</label></div>`).join('')}`;
+}
+
+/* ---------- adlar ---------- */
+async function names(){if(!user)return;const els=[...document.querySelectorAll('[data-uid]')],ids=[...new Set(els.map(e=>e.dataset.uid).filter(Boolean))];if(!ids.length)return;
+ try{const ps=await user.profiles(ids);els.forEach(e=>{const p=ps?.[e.dataset.uid];e.textContent=(p&&p.name)||'Bir kullanıcı'})}catch(e){}}
+
+/* ---------- yükleme ---------- */
+async function uploadFiles(list){
+ if(!assets){toast('Dosya yükleme yetkiniz yok.');return[]}
+ const out=[];for(const f of list){if(f.size>20*1048576){toast(f.name+' 20 MB sınırını aşıyor.');continue}
+  try{const r=await assets.upload(f);out.push({id:r.id,name:f.name,type:r.contentType||f.type,size:r.sizeBytes||f.size})}catch(e){toast(f.name+' yüklenemedi: '+(e?.message||'hata'))}}
+ return out;
+}
+const queues={};
+function serial(key,fn){const p=(queues[key]||Promise.resolve()).then(fn,fn);queues[key]=p.catch(()=>{});return p}
+const fail=e=>toast(e?.code==='quota_exceeded'?'Depolama sınırı doldu; eski kayıtları silin.':'Kaydedilemedi: '+(e?.message||e?.code||'hata'));
+
+/* ---------- kayıt formu ---------- */
+let pending=[];
+function openRec(taskId){
+ if(!db){toast('Kaydetmek için oturum açık ve yetkili olmalısınız.');return}
+ pending=[];const now=new Date(),loc=ymd(now)+'T'+pad(now.getHours())+':'+pad(now.getMinutes());
+ const tasks=TASKS.filter(t=>!t.c||SET[t.c]);taskId=taskId&&TK[taskId]?taskId:(recFilter.task||tasks[0].id);
+ $('#recForm').innerHTML=`<h3>Yeni kayıt</h3>
+ <div><label for="rT">İş</label><select id="rT">${tasks.map(t=>`<option value="${t.id}" ${t.id===taskId?'selected':''}>${esc(t.n)}</option>`).join('')}</select><div class="note" id="rD"></div></div>
+ <div class="row"><div><label for="rAt">Tarih ve saat</label><input type="datetime-local" id="rAt" value="${loc}"></div></div>
+ <div id="rF" class="row"></div>
+ <div><label>Sonuç</label><div class="radios">${Object.entries(RES).map(([k,v])=>`<label><input type="radio" name="res" value="${k}" ${k==='uygun'?'checked':''}> ${v[0]}</label>`).join('')}</div><div class="note" id="rW"></div></div>
+ <div><label for="rN">Açıklama</label><textarea id="rN" rows="3" placeholder="Laboratuvar, rapor no, yapılan işlem…"></textarea></div>
+ <div>${assets?`<label>Rapor ve kanıt fotoğrafları</label><div class="drop" id="drop">Dosyaları buraya bırakın veya <label class="btn sm" style="display:inline-flex;margin:4px">dosya seçin<input type="file" id="rFiles" hidden multiple accept="image/*,application/pdf"></label><label class="btn sm pri cam" style="display:inline-flex;margin:4px">Fotoğraf çek<input type="file" id="rCam" hidden accept="image/*" capture="environment"></label><div class="sm">Fotoğraf veya PDF, dosya başına en çok 20 MB</div></div><div id="rList" class="thumbs"></div>`:'<p class="note">Dosya yükleme yetkiniz yok; kayıt dosyasız kaydedilir.</p>'}</div>
+ <div class="row acts" style="justify-content:flex-end"><button type="button" id="rCancel" style="flex:none">Vazgeç</button><button class="pri" type="submit" id="rSave" style="flex:none">Kaydet</button></div>`;
+ const setFields=()=>{const t=TK[$('#rT').value];$('#rD').textContent=FREQ[t.f]+' · '+t.t+' · '+t.d+' · Sorumlu: '+t.r;
+  $('#rF').innerHTML=(t.fl||[]).map(f=>f.cb?`<div style="flex:1 1 100%"><label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" data-v="${f.k}"> ${esc(f.l)}</label></div>`:`<div><label for="v_${f.k}">${esc(f.l)}${f.u?' ('+f.u+')':''}</label><input id="v_${f.k}" data-v="${f.k}" ${f.dt?'type="date"':f.tx?'type="text"':'type="text" inputmode="decimal"'}></div>`).join('');checkVals()};
+ const checkVals=()=>{const t=TK[$('#rT').value],bad=[];(t.fl||[]).forEach(f=>{const el=document.querySelector(`#rF [data-v="${f.k}"]`);if(!el||f.cb)return;const x=el.value&&badVal(f,el.value);if(x)bad.push(f.l+': '+x)});
+  $('#rW').textContent=bad.length?'Sınır dışı: '+bad.join('; ')+'. Sonuç "Uygunsuz" olarak işaretlendi.':'';if(bad.length)document.querySelector('input[name=res][value=uygunsuz]').checked=true};
+ $('#rT').onchange=setFields;$('#rF').oninput=checkVals;setFields();
+ const showList=()=>{$('#rList').innerHTML=pending.map((f,i)=>`<span class="fchip">${esc(f.name)} <span class="mut">${fsz(f.size)}</span> <button type="button" class="sm" style="min-height:28px;padding:0 8px" data-rm="${i}" aria-label="Kaldır">×</button></span>`).join('')};
+ if(assets){const add=fl=>{pending.push(...[...fl].filter(f=>/^image\/|pdf$/.test(f.type)));showList()};$('#rFiles').onchange=$('#rCam').onchange=e=>{add(e.target.files);e.target.value=''};
+  const d=$('#drop');d.ondragover=e=>{e.preventDefault();d.classList.add('hot')};d.ondragleave=()=>d.classList.remove('hot');d.ondrop=e=>{e.preventDefault();d.classList.remove('hot');add(e.dataTransfer.files)};
+  $('#rList').onclick=e=>{const b=e.target.closest('[data-rm]');if(b){pending.splice(+b.dataset.rm,1);showList()}}}
+ $('#rCancel').onclick=()=>$('#ov').classList.remove('on');
+ $('#ov').classList.add('on');$('#rT').focus();
+}
+$('#recForm').onsubmit=async e=>{e.preventDefault();const btn=$('#rSave');btn.disabled=true;btn.textContent='Kaydediliyor…';
+ try{const task=$('#rT').value,t=TK[task],v={};document.querySelectorAll('#rF [data-v]').forEach(el=>{v[el.dataset.v]=el.type==='checkbox'?el.checked:el.value.trim()});
+  const at=new Date($('#rAt').value).getTime()||Date.now(),res=document.querySelector('input[name=res]:checked').value,note=$('#rN').value.trim();
+  const files=await uploadFiles(pending);
+  const ref=db.collection('records').doc();await ref.set({task,at,res,v,note,files,by:uid||'',ts:Date.now()});
+  if(res==='uygunsuz'){const sm=[note,(t.fl||[]).map(f=>v[f.k]&&!f.cb?f.l+' '+v[f.k]:'').filter(Boolean).join(', ')].filter(Boolean).join(' — ');
+   await db.collection('dof').doc().set({task,rec:ref.id,at,summary:sm.slice(0,600),steps:[false,false,false,false,false,false],note:'',files:[],closed:false,by:uid||''});toast('Kayıt eklendi ve DÖF açıldı.')}else toast('Kayıt eklendi.');
+  $('#ov').classList.remove('on');
+ }catch(err){fail(err)}finally{btn.disabled=false;btn.textContent='Kaydet'}};
+
+/* ---------- ayarlar ---------- */
+function openSet(){
+ const L=SET.lim||{},lim=(k,l,u)=>`<div><label>${l}${u?' ('+u+')':''}</label><div class="row"><input data-lm="${k}" data-j="0" inputmode="decimal" placeholder="alt" value="${esc(L[k]?.[0]??'')}" aria-label="${l} alt sınır"><input data-lm="${k}" data-j="1" inputmode="decimal" placeholder="üst" value="${esc(L[k]?.[1]??'')}" aria-label="${l} üst sınır"></div></div>`;
+ $('#setForm').innerHTML=`<h3>Ayarlar</h3>
+ <label style="display:flex;gap:10px;align-items:center;font-weight:400;font-size:16px"><input type="checkbox" id="sH" ${SET.havuz?'checked':''}> Okulda yüzme havuzu var ve kullanılıyor</label>
+ <label style="display:flex;gap:10px;align-items:center;font-weight:400;font-size:16px"><input type="checkbox" id="sK" ${SET.kuyu?'checked':''}> Kuyu veya kaynak suyu kullanılıyor</label>
+ <div><label for="sB">Takip başlangıcı</label><input type="date" id="sB" value="${esc(SET.baslangic||'')}"><div class="note">Bu tarihten önceki dönemler "gecikti" sayılmaz.</div></div>
+ <div><b style="font-weight:600">Havuz ölçüm sınırları</b><div class="note">Rehberde sayısal sınır verilmemiştir; Havuz Yönetmeliği Ek-4 değerlerini buraya girin. Boş bırakılan sınır kontrol edilmez.</div></div>
+ <div class="row">${lim('ph','pH','')}${lim('fcl','Serbest klor','mg/L')}</div><div class="row">${lim('bcl','Bağlı klor','mg/L')}${lim('temp','Su sıcaklığı','°C')}</div>
+ <div class="row acts" style="justify-content:flex-end"><button type="button" id="sC" style="flex:none">Vazgeç</button><button class="pri" type="submit" style="flex:none">Kaydet</button></div>`;
+ $('#sC').onclick=()=>$('#ovSet').classList.remove('on');$('#ovSet').classList.add('on');
+}
+$('#setForm').onsubmit=e=>{e.preventDefault();if(!db){toast('Kaydetmek için oturum açın.');return}
+ const lim={};document.querySelectorAll('[data-lm]').forEach(el=>{const k=el.dataset.lm;lim[k]=lim[k]||['',''];lim[k][+el.dataset.j]=el.value.trim().replace(',','.')});
+ const s={havuz:$('#sH').checked,kuyu:$('#sK').checked,baslangic:$('#sB').value||ymd(new Date()),lim};
+ serial('set',()=>db.doc('settings/main').set(s)).then(()=>{toast('Ayarlar kaydedildi.');$('#ovSet').classList.remove('on')},fail)};
+
+/* ---------- olaylar ---------- */
+document.addEventListener('click',e=>{
+ const g=e.target.closest('[data-go]'),ad=e.target.closest('[data-add]'),ar=e.target.closest('[data-area]'),lbI=e.target.closest('[data-lb]');
+ if(ad){e.stopPropagation();openRec(ad.dataset.add);return}
+ if(lbI){$('#lbImg').src=lbI.dataset.lb;$('#lbImg').alt=lbI.alt;$('#lb').classList.add('on');return}
+ if(e.target.closest('[data-clear]')){areaF='';render();return}
+ if(g){recFilter={task:g.dataset.go,res:'',q:''};location.hash='#kayitlar';return}
+ if(ar){areaF=areaF===ar.dataset.area?'':ar.dataset.area;render();return}
+ const dr=e.target.closest('[data-delrec]');if(dr){const id=dr.dataset.delrec;if(dr.dataset.sure){db.collection('records').doc(id).delete().then(()=>toast('Kayıt silindi.'),fail)}else{dr.dataset.sure=1;dr.textContent='Silmeyi onayla';setTimeout(()=>{if(dr.isConnected){delete dr.dataset.sure;dr.textContent='Sil'}},4000)}return}
+ const dc=e.target.closest('[data-dclose]');if(dc){const d=DOFS.find(x=>x._id===dc.dataset.dclose);if(d)serial('dof'+d._id,()=>db.collection('dof').doc(d._id).update({closed:true,closedAt:Date.now()})).then(()=>toast('DÖF kapatıldı.'),fail);return}
+ if(e.target.id==='lb'||e.target.id==='lbClose')$('#lb').classList.remove('on');
+ if(e.target.classList?.contains('ov'))e.target.classList.remove('on');
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.ov.on').forEach(o=>o.classList.remove('on'))});
+function chkSave(k,patch){const cur=CHK[chkMonth]||{items:{}},items=JSON.parse(JSON.stringify(cur.items||{}));items[k]={...(items[k]||{}),...patch};const m=chkMonth;
+ CHK[m]={items};return serial('chk'+m,()=>db.doc('checks/'+m).set({items})).catch(fail)}
+document.addEventListener('change',async e=>{
+ const el=e.target;if(!db&&(el.dataset.ck||el.dataset.cn||el.dataset.tey||el.dataset.ds||el.dataset.dn||el.dataset.docf||el.dataset.cf||el.dataset.df)){toast('Kaydetmek için oturum açın.');render();return}
+ if(el.dataset.ck){await chkSave(el.dataset.ck,{ok:el.checked,by:uid||'',ts:Date.now()});render()}
+ else if(el.dataset.cn!==undefined&&el.dataset.cn){chkSave(el.dataset.cn,{note:el.value})}
+ else if(el.dataset.cf){const fs=await uploadFiles(el.files);if(fs.length){const k=el.dataset.cf,old=(CHK[chkMonth]?.items?.[k]?.files)||[];await chkSave(k,{files:[...old,...fs]});render();toast('Kanıt eklendi.')}}
+ else if(el.dataset.tey){const t={...TEY,[el.dataset.tey]:el.checked};TEY=t;serial('tey',()=>db.doc('settings/teyit').set({items:t})).catch(fail);render()}
+ else if(el.dataset.ds){const d=DOFS.find(x=>x._id===el.dataset.ds);if(!d)return;const st=[...(d.steps||[])];st[+el.dataset.i]=el.checked;serial('dof'+d._id,()=>db.collection('dof').doc(d._id).update({steps:st})).catch(fail)}
+ else if(el.dataset.dn){const id=el.dataset.dn;serial('dof'+id,()=>db.collection('dof').doc(id).update({note:el.value})).then(()=>toast('Not kaydedildi.'),fail)}
+ else if(el.dataset.df){const d=DOFS.find(x=>x._id===el.dataset.df),fs=await uploadFiles(el.files);if(d&&fs.length)serial('dof'+d._id,()=>db.collection('dof').doc(d._id).update({files:[...(d.files||[]),...fs]})).then(()=>toast('Dosya eklendi.'),fail)}
+ else if(el.dataset.docf){const k=el.dataset.docf,fs=await uploadFiles(el.files);if(fs.length){const old=DOCST[k]?.files||[];serial('doc'+k,()=>db.doc('docs/'+k).set({files:[...old,...fs],ts:Date.now(),by:uid||''})).then(()=>toast('Belge yüklendi.'),fail)}}
+});
+
+/* ---------- telefona kur ---------- */
+const UA=navigator.userAgent||'',IS_IOS=/iPhone|iPad|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),IS_AND=/Android/.test(UA),INAPP=/WhatsApp|FBAN|FBAV|Instagram|; wv\)|Claude/i.test(UA);
+const PSTEPS={
+ android:['Bağlantıyı <b>Chrome</b> uygulamasında açın: QR kodu okutun ya da bağlantıyı kopyalayıp Chrome\'un adres çubuğuna yapıştırın. WhatsApp içindeki bağlantıya dokunarak açmayın.','İstenirse <b>claude.ai</b> hesabınızla giriş yapın; program açılmalı.','Sağ üstteki <b>⋮</b> menüsüne dokunun.','<b>Ana ekrana ekle</b> seçin. Bazı telefonlarda <b>Uygulamayı yükle</b> veya <b>Yükle</b> yazar; görmüyorsanız menüyü aşağı kaydırın.','<b>Ekle</b> deyin; telefon sorarsa <b>Otomatik olarak ekle</b>. Simge ana ekranda belirir.'],
+ ios:['Bağlantıyı <b>Safari</b>\'de açın: QR kodu kamerayla okutun ya da bağlantıyı kopyalayıp Safari\'ye yapıştırın.','İstenirse <b>claude.ai</b> hesabınızla giriş yapın; program açılmalı.','Alttaki <b>paylaş</b> simgesine (yukarı oklu kare) dokunun.','Listeyi kaydırıp <b>Ana Ekrana Ekle</b> seçin.','Sağ üstte <b>Ekle</b> deyin. Simge ana ekranda belirir.']};
+const PFIX={
+ android:['<b>Bağlantı Claude uygulamasında açılıyorsa:</b> Ayarlar › Uygulamalar › Claude › <b>Varsayılan olarak aç</b> › "Desteklenen bağlantıları aç" seçeneğini kapatın, sonra bağlantıyı Chrome\'a yapıştırarak yeniden açın.','<b>Samsung Internet kullanıyorsanız:</b> alttaki ☰ menüsü › <b>Sayfayı ekle</b> › <b>Ana ekran</b>.','<b>Chrome gizli sekmedeyse</b> seçenek çıkmaz; normal sekmede açın.','<b>Hiçbiri olmazsa:</b> Chrome\'da ⋮ › ☆ ile yer işareti ekleyin ya da bağlantıyı WhatsApp\'ta kendinize gönderip mesajı sabitleyin.'],
+ ios:['<b>Chrome kullanıyorsanız:</b> iOS 16.4 ve sonrasında Chrome\'un paylaş menüsünde de "Ana Ekrana Ekle" vardır; yoksa Safari\'yi kullanın.','<b>Bağlantı Claude uygulamasında açılıyorsa:</b> bağlantıyı kopyalayıp Safari\'nin adres çubuğuna yapıştırın.','<b>Hiçbiri olmazsa:</b> Safari\'de yer işareti ekleyin ya da bağlantıyı WhatsApp\'ta kendinize gönderip mesajı sabitleyin.']};
+let pOS=IS_IOS?'ios':'android';
+function drawPhone(){document.querySelectorAll('[data-os]').forEach(b=>{const on=b.dataset.os===pOS;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
+ $('#pSteps').innerHTML=PSTEPS[pOS].map(x=>`<li>${x}</li>`).join('');$('#pFix').innerHTML=PFIX[pOS].map(x=>`<li>${x}</li>`).join('');}
+function openPhone(){const w=$('#pWarn');
+ if(INAPP&&(IS_AND||IS_IOS)){w.hidden=false;w.innerHTML='Bu sayfa şu an bir uygulamanın (WhatsApp, Claude vb.) içinde açılmış görünüyor. Bu ekranda "Ana ekrana ekle" çıkmaz. Önce <b>Kopyala</b> ile bağlantıyı alın ve '+(IS_IOS?'Safari':'Chrome')+'\'de açın.'}else w.hidden=true;
+ drawPhone();$('#ovPhone').classList.add('on');$('#pCopy').focus()}
+document.querySelectorAll('[data-os]').forEach(b=>b.onclick=()=>{pOS=b.dataset.os;drawPhone()});
+$('#pCopy').onclick=async()=>{const i=$('#pLink');try{await navigator.clipboard.writeText(i.value);toast('Bağlantı kopyalandı.')}catch(e){i.focus();i.select();toast('Bağlantı seçildi; basılı tutup Kopyala deyin.')}};
+$('#pLink').onfocus=e=>e.target.select();
+$('#pClose').onclick=()=>$('#ovPhone').classList.remove('on');
+$('#openPhone').onclick=openPhone;
+if(location.hash==='#telefon')setTimeout(openPhone);
+$('#newRec').onclick=$('#fab').onclick=()=>openRec(recFilter.task);$('#openSet').onclick=openSet;
+window.addEventListener('hashchange',render);
+
+/* ---------- veri: ortak (claude.ai) veya bu cihaz ---------- */
+let SHARED=false;
+function localDB(){
+ const KEY='uyum-takip-db';let data={};try{data=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+ const subs=new Set(),save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){toast('Tarayıcı depolama alanı dolu.')}};
+ const snapD=(p)=>({id:p.split('/').pop(),exists:p in data,data:()=>data[p],metadata:{fromCache:false,hasPendingWrites:false}});
+ const emit=()=>subs.forEach(f=>f());
+ const docRef=p=>({id:p.split('/').pop(),path:p,get:async()=>snapD(p),
+  set:async d=>{data[p]=JSON.parse(JSON.stringify(d));save();emit()},
+  update:async d=>{if(!(p in data))throw{code:'invalid_argument',message:'Kayıt bulunamadı'};data[p]={...data[p],...JSON.parse(JSON.stringify(d))};save();emit()},
+  delete:async()=>{delete data[p];save();emit()},
+  onSnapshot:next=>{const f=()=>next(snapD(p));subs.add(f);setTimeout(f);return()=>subs.delete(f)}});
+ const query=(c,ob,dir,lim)=>({orderBy:(f,d)=>query(c,f,d||'asc',lim),limit:n=>query(c,ob,dir,n),where:()=>query(c,ob,dir,lim),
+  doc:id=>docRef(c+'/'+(id||('L'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)))),
+  onSnapshot:next=>{const f=()=>{let ks=Object.keys(data).filter(k=>k.startsWith(c+'/')&&k.split('/').length===c.split('/').length+1);let ds=ks.map(snapD);if(ob)ds.sort((x,y)=>((x.data()[ob]??0)-(y.data()[ob]??0))*(dir==='desc'?-1:1));if(lim)ds=ds.slice(0,lim);next({docs:ds,size:ds.length,empty:!ds.length,metadata:{fromCache:false}})};subs.add(f);setTimeout(f);return()=>subs.delete(f)}});
+ return{doc:docRef,collection:c=>query(c)};
+}
+function idb(){return new Promise((res,rej)=>{try{const r=indexedDB.open('uyum-takip-files',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
+function localAssets(){return{upload:async file=>{const id='L'+Date.now().toString(36)+Math.random().toString(36).slice(2,8),d=await idb();await new Promise((res,rej)=>{const t=d.transaction('f','readwrite');t.objectStore('f').put(file,id);t.oncomplete=res;t.onerror=()=>rej(t.error)});OBJ[id]=URL.createObjectURL(file);return{id,contentType:file.type,sizeBytes:file.size}}}}
+const OBJ={},LOADING=new Set();
+function furl(f){const id=String(f.id||'');if(!id.startsWith('L'))return'/_blob/'+encodeURIComponent(id);if(OBJ[id])return OBJ[id];
+ if(!LOADING.has(id)){LOADING.add(id);idb().then(d=>{const r=d.transaction('f').objectStore('f').get(id);r.onsuccess=()=>{if(r.result){OBJ[id]=URL.createObjectURL(r.result);render()}}}).catch(()=>{})}
+ return'data:image/gif;base64,R0lGODlhAQABAAAAACw=';}
+let chkUnsub=null;
+function watchChk(){if(!db)return;if(chkUnsub)chkUnsub();const m=chkMonth;chkUnsub=db.doc('checks/'+m).onSnapshot(s=>{CHK[m]=s.exists?s.data():{items:{}};render()},()=>{})}
+render();
+(async()=>{
+ const C=window.claude,[d,a,u]=C?await Promise.all([C.use('db'),C.use('assets'),C.use('user')]):[null,null,null];
+ db=d;assets=a;user=u;
+ if(user){try{uid=await user.id();canEditAll=!!(await user.canEdit())}catch(e){}}
+ SHARED=!!db;
+ if(!db){db=localDB();assets=localAssets();user=null}
+ db.collection('records').orderBy('at','desc').limit(1000).onSnapshot(s=>{RECS=s.docs.map(x=>({...x.data(),_id:x.id}));ready=true;render()},e=>{ready=true;toast('Kayıtlar okunamadı ('+(e?.code||'hata')+').');render()});
+ db.collection('dof').limit(1000).onSnapshot(s=>{DOFS=s.docs.map(x=>({...x.data(),_id:x.id}));render()},()=>{});
+ db.collection('docs').onSnapshot(s=>{DOCST={};s.docs.forEach(x=>DOCST[x.id]=x.data());render()},()=>{});
+ db.doc('settings/main').onSnapshot(s=>{if(s.exists)SET={...SET,...s.data()};render()},()=>{});
+ db.doc('settings/teyit').onSnapshot(s=>{TEY=s.exists?(s.data().items||{}):{};render()},()=>{});
+ watchChk();
+})();
+}
+</script>
+</body>
+</html>

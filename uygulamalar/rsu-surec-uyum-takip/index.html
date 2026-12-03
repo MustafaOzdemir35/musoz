@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RSU Süreç ve Uyum Takip</title>
+<style>
+:root{
+  --bg:#f4f4f1; --surface:#fcfcfb; --surface2:#f0efea; --ink:#0b0b0b; --ink2:#4a4a46; --muted:#77766f;
+  --line:rgba(11,11,11,.12); --accent:#1f3a5f; --accent2:#2e75b6; --accentSoft:#e6eef7;
+  --good:#0ca30c; --warn:#fab219; --serious:#ec835a; --crit:#d03b3b; --goodText:#006300; --critText:#a32626;
+  --shadow:0 1px 2px rgba(0,0,0,.06),0 2px 8px rgba(0,0,0,.04);
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#121211;--surface:#1a1a19;--surface2:#232321;--ink:#f0efec;--ink2:#c6c5bf;--muted:#94938c;
+  --line:rgba(255,255,255,.12);--accent:#9cc3ef;--accent2:#6ea8e0;--accentSoft:#1f2a38;--goodText:#0ca30c;--critText:#f07a7a;
+  --shadow:none}
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.top{display:flex;align-items:center;gap:12px;padding:10px 18px;flex-wrap:wrap}
+.brand{font-weight:700;font-size:16px;color:var(--accent)}
+.brand small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+.mode{margin-left:auto;font-size:12px;color:var(--ink2);padding:3px 10px;border:1px solid var(--line);border-radius:99px}
+nav{display:flex;gap:2px;padding:0 12px;overflow-x:auto}
+nav a{padding:9px 12px;color:var(--ink2);text-decoration:none;border-bottom:2px solid transparent;white-space:nowrap;font-weight:500}
+nav a.on{color:var(--accent);border-bottom-color:var(--accent2)}
+main{max-width:1280px;margin:0 auto;padding:18px}
+h1{font-size:20px;margin:0 0 4px}
+h2{font-size:16px;margin:22px 0 8px}
+.sub{color:var(--muted);margin:0 0 14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;box-shadow:var(--shadow)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer;text-align:left;color:inherit;font:inherit}
+.tile:hover{border-color:var(--accent2)}
+.tile .lbl{font-size:12px;color:var(--ink2)}
+.tile .val{font-size:30px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+.tile .hint{font-size:12px;color:var(--muted)}
+.tile.bad{border-left:4px solid var(--crit)} .tile.ok{border-left:4px solid var(--good)} .tile.mid{border-left:4px solid var(--warn)}
+table{width:100%;border-collapse:collapse;background:var(--surface)}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--ink2);font-weight:600;background:var(--surface2);position:sticky;top:0}
+tr.click{cursor:pointer} tr.click:hover td{background:var(--accentSoft)}
+.tw{border:1px solid var(--line);border-radius:10px;overflow:auto;max-height:70vh}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap;border:1px solid var(--line);background:var(--surface2);color:var(--ink)}
+.pill .dot{width:9px;height:9px;border-radius:50%;flex:none}
+.st-gecti .dot,.st-kritik .dot{background:var(--crit)} .st-yuksek .dot{background:var(--serious)} .st-orta .dot{background:var(--warn)}
+.st-bilgi .dot{background:var(--accent2)} .st-normal .dot,.st-ok .dot{background:var(--good)} .st-kapali .dot{background:var(--muted)}
+.st-gecti{border-color:var(--crit);color:var(--critText)}
+.gates{display:flex;gap:3px}
+.gates i{width:12px;height:8px;border-radius:2px;background:var(--surface2);border:1px solid var(--line)}
+.gates i.d{background:var(--accent2);border-color:var(--accent2)}
+.gates i.c{background:var(--accent);border-color:var(--accent);outline:2px solid var(--accentSoft)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:7px 9px}
+textarea{width:100%;min-height:60px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent2);outline-offset:0}
+button{font:inherit;cursor:pointer;border-radius:7px;padding:7px 13px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+button.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+@media (prefers-color-scheme:dark){button.pri{color:#0b0b0b}}
+button.dang{color:var(--critText);border-color:var(--crit)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.note{background:var(--accentSoft);border-left:4px solid var(--accent2);padding:9px 12px;border-radius:6px;margin:10px 0;font-size:13px}
+.warnbox{background:rgba(208,59,59,.08);border-left:4px solid var(--crit);padding:9px 12px;border-radius:6px;margin:8px 0;font-size:13px}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px 14px}
+@media (max-width:760px){.grid2,.grid3{grid-template-columns:1fr}}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--ink2);font-weight:600}
+label.f input,label.f select,label.f textarea{font-weight:400;font-size:14px}
+.full{grid-column:1/-1}
+.chk{display:flex;flex-wrap:wrap;gap:6px 14px}
+.chk label{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--ink)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:4vh 12px;z-index:20;overflow:auto}
+.dlg{background:var(--surface);border-radius:12px;width:min(920px,100%);box-shadow:0 10px 40px rgba(0,0,0,.3);border:1px solid var(--line)}
+.dlg header{position:static;display:flex;align-items:center;padding:12px 16px;gap:10px;border-radius:12px 12px 0 0}
+.dlg header h3{margin:0;font-size:16px;flex:1}
+.dlg .body{padding:14px 16px}
+.dlg footer{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--line);flex-wrap:wrap}
+.sec{border:1px solid var(--line);border-radius:9px;padding:12px;margin:10px 0}
+.sec h4{margin:0 0 8px;font-size:13px;color:var(--accent)}
+.gatelist{display:flex;flex-direction:column;gap:6px}
+.gate{display:grid;grid-template-columns:34px 1fr;gap:8px;align-items:start;padding:8px;border-radius:8px;border:1px solid var(--line)}
+.gate.cur{border-color:var(--accent2);background:var(--accentSoft)}
+.gate.done{opacity:.85}
+.gate .n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--surface2);border:1px solid var(--line)}
+.gate.done .n{background:var(--accent2);color:#fff;border-color:var(--accent2)}
+.gate.cur .n{background:var(--accent);color:#fff;border-color:var(--accent)}
+.gate .t{font-weight:600} .gate .d{font-size:12px;color:var(--ink2)}
+.log{font-size:12px;color:var(--ink2);max-height:140px;overflow:auto}
+.kart{margin-bottom:10px}
+.kart summary{cursor:pointer;font-weight:600;padding:4px 0}
+.kart dl{display:grid;grid-template-columns:170px 1fr;gap:6px 12px;margin:8px 0 0}
+.kart dt{color:var(--ink2);font-size:12px;font-weight:600} .kart dd{margin:0}
+@media (max-width:760px){.kart dl{grid-template-columns:1fr}}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--surface);padding:9px 16px;border-radius:8px;z-index:30;font-size:13px}
+.muted{color:var(--muted)} .small{font-size:12px}
+pre.agenda{white-space:pre-wrap;background:var(--surface2);padding:12px;border-radius:8px;border:1px solid var(--line);font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;max-height:50vh;overflow:auto}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div class="brand">Resmî Süreç ve Uyum Takip<small>İş kaydı · kontrol kapıları · süre alarmı · aksiyon ve kapanış</small></div>
+    <span class="mode" id="mode">Yükleniyor…</span>
+  </div>
+  <nav id="nav">
+    <a href="#panel" data-v="panel">Gösterge paneli</a>
+    <a href="#isler" data-v="isler">İşler</a>
+    <a href="#sureler" data-v="sureler">Süre ekranı</a>
+    <a href="#aksiyonlar" data-v="aksiyonlar">Bulgu ve aksiyonlar</a>
+    <a href="#toplanti" data-v="toplanti">Aylık uyum toplantısı</a>
+    <a href="#kartlar" data-v="kartlar">Süreç kartları</a>
+    <a href="#veri" data-v="veri">Veri ve ayarlar</a>
+  </nav>
+</header>
+<main id="main"></main>
+<div id="modalRoot"></div>
+
+<script>
+"use strict";
+/* ====================== SABİT REFERANS VERİLERİ (rapordan) ====================== */
+const SURECLER = [
+ {no:1,ad:"Mevzuat ve resmî kaynak değişikliği yönetimi",rol:"Birincil süreç sahibi",duzen:"Günlük/haftalık tarama; değişiklikte olay bazlı",kritik:false,
+  sinir:"Birim hukuki görüşün yerine geçmez; resmî kaynak, kurum uygulaması ve uzman görüşleri arasında süreci kurar.",
+  kanit:"Kaynak nüshası, etki analizi, geçici talimat, aksiyon listesi, bilgilendirme/eğitim kaydı ve uygulama doğrulaması.",
+  esk:"Yürürlük yakınsa, mevcut uygulama aykırıysa veya izin/ruhsat, çocuk güvenliği, personel ya da ağır yaptırım etkisi varsa aynı gün Grup Başkanı ve üst yönetim."},
+ {no:2,ad:"Resmî yazışma, tebligat ve süre yönetimi",rol:"Birincil süreç sahibi",duzen:"Sürekli; süreli evrakta aynı gün",kritik:false,
+  sinir:"İlgili birim içeriği üretir; birim resmî dil, süre, yetki, dosya ve teslim zincirini güvenceye alır.",
+  kanit:"Gelen/giden evrak kaydı, görev ve süre planı, onaylı yazı, ek listesi, gönderim/teslim kanıtı, sonuç ve kapanış kaydı.",
+  esk:"Dış süre 3 iş gününden azsa, tebligat tarihi tartışmalıysa, savunma/yaptırım riski varsa yönetim ve hukuk bilgilendirilir."},
+ {no:3,ad:"Kurum izni, ruhsat, devir, nakil, dönüşüm ve kapanış",rol:"Birincil süreç sahibi ve proje koordinatörü",duzen:"Talep/değişiklik bazlı; ana dosya yılda en az bir kez",kritik:true,
+  sinir:"Teknik raporu uzman, hukuki yorumu avukat, yatırım kararını yönetim verir; birim parçaları tek proje takviminde birleştirir.",
+  kanit:"Yönetim kararı, başvuru kontrol listesi, teknik raporlar, resmî başvuru ve eksik yazıları, izin/ruhsat, geçiş planı ve kapanış tutanağı.",
+  esk:"Bina hakkı/rapor geçerliliği belirsizse, öğrenci/personel etkileniyorsa veya izin iptali riski varsa başvuru durdurulur; üst yönetim ve hukuk."},
+ {no:4,ad:"Yerleşim planı, kontenjan, tadilat ve fiilî kullanım uyumu",rol:"Ortak süreç sahibi; resmî boyutun sahibi",duzen:"Dönem başı/sonu; her tadilat ve kullanım değişikliğinde",kritik:false,
+  sinir:"Birim teknik uygunluk raporu vermez; resmî izin gereğini, kayıt tutarlılığını ve kapanış zincirini yönetir.",
+  kanit:"Değişiklik talep formu, onaylı plan, ölçüm ve saha tutanağı, fotoğraflar, teknik/İSG görüşü, başvuru/onay ve kapanış kontrolü.",
+  esk:"Onaysız kullanım, kapasite aşımı, kaçış/yangın riski veya plan-fiilî fark varsa geçici kullanım tedbiri aynı gün karara bağlanır."},
+ {no:5,ad:"Eğitim personeli atama, çalışma izni, değişiklik ve ayrılış",rol:"Ortak ana süreç sahibi (İK ile)",duzen:"Her personel hareketinde; aylık MEB-İK-SGK mutabakatı",kritik:true,
+  sinir:"Akademik ihtiyaç okul yönetimine, sözleşme/özlük İK'ya, resmî izin ve kayıt koordinasyonu birime aittir.",
+  kanit:"Personel işlem takip formu, diploma/denklik kontrolü, sözleşme, MEB başvuru/onayı, SGK/bordro teyidi, fiilî başlama ve erişim kapanış kaydı.",
+  esk:"Onaysız çalışma ihtimali, belge/alan çelişkisi, tartışmalı adli kayıt, toplu çıkarma veya yanlış SGK kodu varsa üst yönetim ve hukuk."},
+ {no:6,ad:"Yabancı personel izin ve kritik tarih yönetimi",rol:"Ortak ana süreç sahibi (İK ile); özel kontrol katmanı",duzen:"Haftalık 90/60/30/15 gün ekranı; her değişiklikte",kritik:true,
+  sinir:"Birim izin sonucunu garanti etmez; sınıflandırma, belge, süre, başvuru ve fiilî başlatmama kontrolünü yönetir.",
+  kanit:"Kritik tarih formu, doğrulanmış belge listesi, izin ve MEB başvuru kayıtları, SGK teyidi, süre alarmı ve kapanış dosyası.",
+  esk:"İzin bitimine 30 günden az kaldığı hâlde dosya eksikse veya sonuç beklenirken çalışma planlanıyorsa aynı hafta Grup Başkanı ve yönetim."},
+ {no:7,ad:"Öğrenci kayıt, ücret, burs, nakil ve resmî eğitim kayıtları",rol:"Kontrol ve resmî süreç koordinasyonu",duzen:"Kayıt dönemi; aylık örneklem; dönem başı/sonu",kritik:false,
+  sinir:"Pedagojik karar akademik birime; izin, kayıt, süre, belge ve denetim yönü birime aittir.",
+  kanit:"Yönetim/komisyon kararı, ücret ilanı, sözleşme, burs/indirim kaydı, iade hesabı, e-Okul ekranı, veli bildirimi ve kapanış kontrolü.",
+  esk:"Toplu iade, yanıltıcı ilan, velayet ihtilafı, arama/el koyma, çocuk güvenliği veya yüksek etkili şikâyette karar öncesi yönetim ve hukuk."},
+ {no:8,ad:"İş hukuku, SGK, bordro ve özlük uyum kontrolü",rol:"İkinci hat uyum kontrolü; kritik dosyada ortak koordinasyon",duzen:"Aylık mutabakat; işe giriş/ayrılış ve fesihte olay bazlı",kritik:true,
+  sinir:"Bordroyu İK/mali işler üretir, kararı yönetim verir, görüşü avukat sunar; birim çapraz tutarlılığı kontrol eder.",
+  kanit:"Aylık mutabakat tablosu, istisna listesi, fesih ön kontrolü, hukuk görüşü, SGK/bordro düzeltme kaydı ve kapanış kanıtı.",
+  esk:"Toplu çıkış, tartışmalı fesih, ayrımcılık iddiası veya SGK kodu tereddüdü yazılı hukuk görüşü olmadan sonuçlandırılmaz."},
+ {no:9,ad:"İSG, acil durum, tatbikat ve yüklenici çalışma izni",rol:"Koordinasyon ve ikinci hat izleme",duzen:"Aylık; olay/değişiklikte; yıllık tatbikat planı",kritik:false,
+  sinir:"Teknik risk değerlendirmesini İSG profesyonelleri yapar; birim süre, karar, koordinasyon, kanıt ve yönetim takibini yürütür.",
+  kanit:"Risk değerlendirmesi, yıllık plan, iş izin formu, periyodik kontrol, tatbikat raporu, kaza/ramak kala ve aksiyon kapanışı.",
+  esk:"Can/çocuk güvenliği riski, ciddi kaza, kapalı kaçış yolu veya yüksek riskli izinsiz iş aynı gün durdurma/geçici tedbir kararına alınır."},
+ {no:10,ad:"Çocuk güvenliği, uygunluk ve olay yönetimi",rol:"Kurumsal sistem koordinasyonu; vaka ekibinde kontrollü rol",duzen:"Sürekli; olayda aynı gün; aylık eğilim analizi",kritik:true,
+  sinir:"Birim soruşturma makamı veya psikolojik değerlendirme birimi değildir; güvenli süreç, sınırlı kayıt ve kapanış zincirini kurar.",
+  kanit:"Uygunluk kaydı, olay ilk bildirim formu, tedbir ve kronoloji, sınırlı delil erişim kaydı, hukuk/uzman görüşü ve kapanış değerlendirmesi.",
+  esk:"Acil tehlike, istismar/ihmal şüphesi, kayıp çocuk, ciddi şiddet veya çalıştırma yasağı tereddüdü aynı gün üst yönetim ve uzman ekip."},
+ {no:11,ad:"KVKK, bilgi güvenliği, kamera, foto-video ve sosyal medya",rol:"Koordinasyon ve süreç sahipliği güvencesi",duzen:"Üç aylık gözden geçirme; değişiklik ve olay bazlı",kritik:true,
+  sinir:"BT teknik güvenliği, süreç sahibi kullanımı, hukuk değerlendirmeyi yürütür; birim ortak kayıt, süre ve aksiyon koordinasyonunu sağlar.",
+  kanit:"Veri envanteri, etki değerlendirmesi, aydınlatma/rıza metni, erişim listesi-log, başvuru/ihlal dosyası, imha ve yetki kapanış kanıtı.",
+  esk:"Aktif sızıntı, ses/biyometrik veri, yurt dışı aktarım, çocuk görüntüsü paylaşımı veya süreli başvuru aynı gün KVKK-BT-hukuk ekibine."},
+ {no:12,ad:"Alt işveren, dış hizmet, ziyaretçi ve kampüs erişimi",rol:"Kontrol standardı sahibi; satın alma ve güvenlikle ortak",duzen:"Sözleşme öncesi; kişi değişikliğinde; aylık liste kontrolü",kritik:false,
+  sinir:"Satın alma ticari süreci, güvenlik giriş-çıkışı, teknik birim kabulü yürütür; birim uygunluk standardını ve kanıt zincirini kurar.",
+  kanit:"Sözleşme ön kontrolü, kişi/araç listesi, kampüs kabul formu, oryantasyon, kart/anahtar/hesap kaydı, iş izni ve kapanış tutanağı.",
+  esk:"Bildirimsiz personel, çocukla kontrolsüz temas, yetkisiz erişim veya kimliği doğrulanamayan kişi sahaya alınmaz."},
+ {no:13,ad:"Servis, öğrenci teslim zinciri, yemekhane ve özel riskli alanlar",rol:"Süreç güvencesi ve çapraz uyum kontrolü",duzen:"Dönem başı; aylık örneklem; olay ve değişiklikte",kritik:false,
+  sinir:"Operasyon hizmet sahibi birimdedir; birim risk katmanlarının birlikte ele alınmasını, süreyi, kaydı ve aksiyonu güvenceye alır.",
+  kanit:"Hizmet sözleşmesi ve listeler, teslim/servis kaydı, gıda/alerji prosedürü, periyodik kontrol, olay formu ve saha kapanışı.",
+  esk:"Kayıp/yanlış teslim, ciddi alerji-gıda olayı, kritik ekipman güvenliği veya izinsiz servis personeli aynı gün üst yönetime."},
+ {no:14,ad:"Şikâyet, olay, kriz ve dijital delil yönetimi",rol:"Merkezî kayıt ve koordinasyon sahibi",duzen:"Olay bazlı; aylık eğilim ve tekrar analizi",kritik:false,
+  sinir:"Birim her şikâyeti kendisi incelemez; kayıt, bağımsız incelemeci, uzman ekip, süre, iletişim ve kapanış bütünlüğünü yönetir.",
+  kanit:"Vaka kaydı, ilk tedbir, delil muhafaza ve erişim kaydı, kronoloji/beyanlar, karar ve iletişim metni, düzeltici faaliyet ve kapanış raporu.",
+  esk:"Kritik güvenlik, kamu makamı, aktif veri sızıntısı, toplu veli etkisi veya basın riskinde kriz lideri ve üst yönetim aynı gün."},
+ {no:15,ad:"Denetim, savunma, yaptırım ve tekerrür yönetimi",rol:"Birincil süreç sahibi (hukukla ortak)",duzen:"Denetim/yaptırım bazlı; hazır dosya sürekli güncel",kritik:true,
+  sinir:"Hukuki savunma avukata, olgusal belge süreç sahibine aittir; birim denetim odası, süre, dosya ve aksiyon zincirini yönetir.",
+  kanit:"Hazır dosya, talep-teslim çizelgesi, tutanak/şerh, savunma ve ekleri, tebligat, hukuk görüşü, itiraz/ödeme kaydı, yaptırım sicili.",
+  esk:"İzin/ruhsat iptali, tekerrür, yüksek ceza, kısa savunma süresi veya birden fazla okulu etkileyen fiil aynı gün üst yönetime."},
+ {no:16,ad:"İç denetim, risk, aksiyon ve yönetim raporlama",rol:"Birincil sistem sahibi",duzen:"Aylık uyum toplantısı; risk bazlı yıllık denetim",kritik:false,
+  sinir:"Birim kusur arayan iç polis değil; boşluğu görünür kılan, aksiyonu doğrulayan güvence fonksiyonudur.",
+  kanit:"Yıllık denetim planı, çalışma kâğıtları, bulgu ve aksiyon listesi, toplantı tutanağı, süre ekranı, kapanış doğrulaması ve yönetim raporu.",
+  esk:"Risk sınıfı tablosuna göre: kritik aynı gün, yüksek en geç bir iş günü."},
+ {no:17,ad:"Belge, versiyon, erişim, saklama ve yapay zekâ destekli çalışma",rol:"Kurumsal standart ve kontrol sahibi",duzen:"Sürekli; erişim yılda en az iki kez; sürüm değişikliğinde",kritik:false,
+  sinir:"Yapay zekâ kaynak veya karar makamı değildir; birim onu sınırlı, doğrulanabilir ve kayıtlı bir yardımcı araç olarak yönetir.",
+  kanit:"Belge envanteri, sürüm/onay kaydı, erişim listesi, saklama-imha kaydı, yapay zekâ iş talimatı, doğrulama kontrolü ve çıktı geçmişi.",
+  esk:"Yanlış sürümle işlem, yetkisiz hassas erişim, delilin silinme riski veya yapay zekâ çıktısına dayalı yüksek riskli kararda işlem durdurulur."}
+];
+const KAPILAR = [
+ {ad:"Tetikleyici ve kayıt",kontrol:"Talep, yazı, olay, tarih, değişiklik veya yönetim kararı tek kayıt numarasıyla açılır.",kanit:"Talep/evrak/vaka kaydı"},
+ {ad:"Sınıflandırma",kontrol:"Süreç türü, kurum kodu, kişi grubu, dış merci ve aciliyet belirlenir.",kanit:"Ön değerlendirme notu"},
+ {ad:"Çapraz risk taraması",kontrol:"MEB, çocuk güvenliği, İSG, iş-SGK, KVKK, bina, sözleşme, mali sonuç ve yaptırım etkisi işaretlenir.",kanit:"Risk ve kapsam alanları"},
+ {ad:"Süre ve görev planı",kontrol:"Dış süre, iç hedef, alarm düzeni, ana/yedek sorumlu ve karar mercii atanır.",kanit:"Süreç kartı"},
+ {ad:"Belge ve olgu toplama",kontrol:"Belgeyi üreten birim, güncellik, yetki, tarih, adres ve tutarlılığı sağlar.",kanit:"Belge kontrol listesi"},
+ {ad:"İkinci kontrol ve görüş",kontrol:"Kritik dosya farklı kişi tarafından okunur; belirsizlik yazılı görüşe çevrilir.",kanit:"Kontrol/görüş kaydı"},
+ {ad:"Onay ve işlem",kontrol:"Yetkili imza alınır; doğru kanal ve süreyle gönderim veya uygulama yapılır.",kanit:"Başvuru/teslim/uygulama kanıtı"},
+ {ad:"Sonuç ve entegrasyon",kontrol:"Resmî sonuç MEB/SGK/iç sistem, sözleşme, saha ve birimlere yansıtılır.",kanit:"Ekran/saha/tebliğ kaydı"},
+ {ad:"Kapanış ve öğrenme",kontrol:"Dosya bütünlüğü, artık risk, tekrar kontrol tarihi ve yaygınlaştırma doğrulanır.",kanit:"Kapanış formu"}
+];
+const KATMANLAR = ["MEB/izin","Çocuk güvenliği","İSG","İş ve SGK","KVKK/bilgi","Bina/ruhsat","Sözleşme/mali","Süre/yaptırım","Kanıt/kapanış"];
+const KAPANIS = [
+ ["sonuc","Resmî/kurum içi kararın sonucu alındı ve yetkili kişi tarafından görüldü"],
+ ["sistem","Sonuç fiilî uygulamaya ve bilgi sistemlerine doğru tarih ve içerikle yansıtıldı"],
+ ["bilgi","İlgili birim ve kişiler bilgilendirildi; erişim, sözleşme, kayıt veya saha değişikliği tamamlandı"],
+ ["kanit","Kapanış kanıtı dosyada; artık risk, tekrar kontrol tarihi veya uyuşmazlık işaretlendi"]
+];
+const RISK = {
+ kritik:{ad:"Kritik",tedbirGun:0,kapanisGun:15,esk:"Aynı gün"},
+ yuksek:{ad:"Yüksek",tedbirGun:1,kapanisGun:30,esk:"En geç 1 iş günü"},
+ orta:{ad:"Orta",tedbirGun:7,kapanisGun:60,esk:"Haftalık durum toplantısı"},
+ dusuk:{ad:"Düşük",tedbirGun:null,kapanisGun:90,esk:"Aylık uyum toplantısı"}
+};
+const KAYNAKLAR = ["Dış denetim","İç denetim","Olay","Şikâyet","Tatbikat","Saha turu","Mevzuat değişikliği","Diğer"];
+const DUZEN_AD = {uzun:"Uzun vadeli (90/60/30/15 gün)",kisa:"Kısa süreli (T-5/T-3/T-1 iş günü)",saat:"Saatle ölçülen (24/48 saat)"};
+
+/* ====================== YARDIMCILAR ====================== */
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const pad = n => String(n).padStart(2, "0");
+const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+const addDays = (iso, n) => { const d = new Date(iso + "T00:00:00"); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+function addBizDays(iso, n){ const d = new Date(iso + "T00:00:00"); let k = 0; while (k < n){ d.setDate(d.getDate()+1); const w = d.getDay(); if (w !== 0 && w !== 6) k++; } return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
+function parseDeadline(s){ if (!s) return null; const d = new Date(s.length <= 10 ? s + "T23:59:00" : s); return isNaN(d) ? null : d; }
+function fmtDate(s){ if (!s) return "—"; const d = parseDeadline(s); if (!d) return esc(s); const o = {day:"2-digit",month:"2-digit",year:"numeric"}; if (s.length > 10) Object.assign(o,{hour:"2-digit",minute:"2-digit"}); return d.toLocaleString("tr-TR", o); }
+function bizDaysBetween(from, to){ // tam iş günü sayısı (bugün hariç, son gün dahil)
+  const a = new Date(from); a.setHours(0,0,0,0); const b = new Date(to); b.setHours(0,0,0,0);
+  if (b <= a) return 0; let n = 0; const d = new Date(a);
+  while (d < b){ d.setDate(d.getDate()+1); const w = d.getDay(); if (w !== 0 && w !== 6) n++; } return n;
+}
+const surecAd = n => (SURECLER.find(s => s.no === +n) || {}).ad || "—";
+function toast(msg){ const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
+
+/* ====================== SÜRE ALARM MOTORU ====================== */
+function effDuzen(is){
+  if (is.duzen && is.duzen !== "auto") return is.duzen;
+  const d = parseDeadline(is.sonTarih); if (!d) return "uzun";
+  const bas = is.sureBaslangic ? new Date(is.sureBaslangic + "T00:00:00") : new Date();
+  return (d - bas) / 864e5 > 30 ? "uzun" : "kisa"; // toplam dış süre 30 günden uzunsa uzun vadeli
+}
+/* seviye: gecti > kritik > yuksek > orta > bilgi > normal ; skor sıralama için */
+function alarm(is){
+  if (is.durum === "kapali") return {sev:"kapali", lbl:"Kapalı", skor:-1};
+  const d = parseDeadline(is.sonTarih);
+  if (!d) return {sev:"bilgi", lbl:"Dış süre yok", skor:1};
+  const now = new Date(), ms = d - now, duz = effDuzen(is);
+  if (ms < 0){
+    const g = Math.ceil(-ms / 864e5);
+    return {sev:"gecti", lbl: duz === "saat" ? `SÜRE GEÇTİ (${Math.ceil(-ms/36e5)} saat)` : `SÜRE GEÇTİ (${g} gün)`, skor:1e6 + g, duz};
+  }
+  if (duz === "saat"){
+    const h = Math.floor(ms / 36e5);
+    const sev = h <= 24 ? "kritik" : h <= 48 ? "yuksek" : "orta";
+    return {sev, lbl:`${h} saat kaldı`, skor: 1e5 - h, duz};
+  }
+  if (duz === "kisa"){
+    const b = bizDaysBetween(now, d);
+    const sev = b <= 1 ? "kritik" : b <= 3 ? "yuksek" : b <= 5 ? "orta" : "normal";
+    const esk = b < 3 ? " · yönetim+hukuk" : "";
+    return {sev, lbl:(b === 0 ? "Son gün" : `T-${b} iş günü`) + esk, skor: 5e4 - b * 10, duz};
+  }
+  const g = Math.ceil(ms / 864e5);
+  const sev = g <= 15 ? "kritik" : g <= 30 ? "yuksek" : g <= 60 ? "orta" : g <= 90 ? "bilgi" : "normal";
+  return {sev, lbl:`${g} gün kaldı`, skor: 1e4 - g, duz};
+}
+const SEV_AD = {gecti:"Süre geçti",kritik:"Kritik",yuksek:"Yüksek",orta:"Orta",bilgi:"İzlemede",normal:"Normal",kapali:"Kapalı",ok:"Tamam"};
+const pill = (sev, txt) => `<span class="pill st-${sev}"><span class="dot"></span>${esc(txt ?? SEV_AD[sev])}</span>`;
+
+function aksDurum(a){
+  if (a.durum === "kapali") return {sev:"kapali", lbl:"Kapalı"};
+  const t = todayISO(), out = [];
+  const r = RISK[a.risk] || RISK.orta;
+  if (r.tedbirGun !== null && !a.geciciTedbir){
+    const son = r.tedbirGun === 0 ? a.acilis : (a.risk === "yuksek" ? addBizDays(a.acilis, 1) : addDays(a.acilis, r.tedbirGun));
+    if (t > son) out.push("geçici tedbir gecikti"); else out.push("geçici tedbir bekleniyor");
+  }
+  if (a.termin && t > a.termin) out.push("termin aşıldı");
+  if (a.durum === "dogrulama") out.push("bağımsız doğrulama bekliyor");
+  const gecik = out.some(x => x.includes("gecikti") || x.includes("aşıldı"));
+  return {sev: gecik ? "gecti" : (a.risk === "kritik" ? "kritik" : a.risk === "yuksek" ? "yuksek" : a.risk === "orta" ? "orta" : "normal"), lbl: out.join(" · ") || "Takipte", gecik};
+}
+
+/* ====================== VERİ DEPOSU (ortak db veya yerel) ====================== */
+const LKEY = "rsu-takip-v1";
+const Store = {
+  mode:"local", db:null, isler:new Map(), aks:new Map(), readOnly:false, loaded:false, stale:false, chains:{},
+  loadLocal(){
+    try{ const raw = localStorage.getItem(LKEY); if (raw){ const o = JSON.parse(raw);
+      (o.isler||[]).forEach(x => this.isler.set(x.id, x)); (o.aks||[]).forEach(x => this.aks.set(x.id, x)); } }catch(e){}
+    this.loaded = true;
+  },
+  saveLocal(){ try{ localStorage.setItem(LKEY, JSON.stringify({isler:[...this.isler.values()], aks:[...this.aks.values()]})); }catch(e){ toast("Tarayıcı depolaması kullanılamıyor; veriler sayfa kapanınca kaybolur."); } },
+  async connect(){
+    let db = null;
+    try{ if (window.claude && typeof window.claude.use === "function") db = await window.claude.use("db"); }catch(e){ db = null; }
+    if (!db){ setMode(); return; }
+    this.db = db; this.mode = "db"; this.isler.clear(); this.aks.clear(); this.loaded = false; setMode(); render();
+    try{ const u = await window.claude.use("user"); if (u && u.can){ const w = await u.can("data.write"); if (w === false){ this.readOnly = true; setMode(); } } }catch(e){}
+    let got = 0; const timer = setTimeout(() => { this.stale = true; setMode(); render(); }, 10000);
+    const sub = (col, map) => db.collection(col).onSnapshot(snap => {
+      map.clear(); snap.docs.forEach(d => { const v = d.data(); if (v) map.set(d.id, Object.assign({}, v, {id:d.id})); });
+      if (!snap.metadata.fromCache){ got++; if (got >= 2){ clearTimeout(timer); this.stale = false; } }
+      this.loaded = true; setMode(); render();
+    }, err => { clearTimeout(timer); this.loaded = true; this.stale = true; setMode(); render(); toast("Ortak kayda erişilemiyor: " + (err && err.code || "hata")); });
+    sub("isler", this.isler); sub("aksiyonlar", this.aks);
+  },
+  async put(kind, obj){
+    if (this.readOnly){ toast("Bu kayıtta yalnızca görüntüleme yetkiniz var."); return false; }
+    const map = kind === "isler" ? this.isler : this.aks;
+    obj.guncelleme = new Date().toISOString();
+    map.set(obj.id, obj);
+    if (this.mode !== "db"){ this.saveLocal(); render(); return true; }
+    render();
+    const key = kind + "/" + obj.id; const body = JSON.parse(JSON.stringify(obj)); delete body.id;
+    const run = () => this.db.collection(kind).doc(obj.id).set(body);
+    this.chains[key] = (this.chains[key] || Promise.resolve()).then(run).catch(async e => {
+      if (e && e.code === "unavailable"){ await new Promise(r => setTimeout(r, 800 + Math.random()*800)); return run(); }
+      throw e;
+    }).catch(e => {
+      if (e && e.code === "invalid_argument"){ this.readOnly = true; setMode(); }
+      toast("Kaydedilemedi: " + (e && (e.code === "quota_exceeded" ? "depolama sınırı doldu, eski kayıtları silin" : e.code) || "hata"));
+    });
+    return true;
+  },
+  async del(kind, id){
+    if (this.readOnly){ toast("Bu kayıtta yalnızca görüntüleme yetkiniz var."); return; }
+    const map = kind === "isler" ? this.isler : this.aks; map.delete(id);
+    if (this.mode !== "db"){ this.saveLocal(); render(); return; }
+    render();
+    try{ await this.db.collection(kind).doc(id).delete(); }catch(e){ toast("Silinemedi: " + (e && e.code || "hata")); }
+  }
+};
+function setMode(){
+  const m = $("#mode");
+  if (Store.mode === "db") m.textContent = (Store.readOnly ? "Ortak kayıt · salt okunur" : "Ortak kayıt · ekip") + (Store.stale ? " · bağlantı bekleniyor" : "");
+  else m.textContent = "Bu tarayıcıda yerel kayıt";
+}
+function nextNo(prefix, map){
+  const y = new Date().getFullYear(), re = new RegExp(`^${prefix}-${y}-(\\d+)$`); let max = 0;
+  map.forEach(x => { const m = re.exec(x.no || ""); if (m) max = Math.max(max, +m[1]); });
+  return `${prefix}-${y}-${String(max + 1).padStart(4, "0")}`;
+}
+const isList = () => [...Store.isler.values()];
+const aksList = () => [...Store.aks.values()];
+
+/* ====================== GÖRÜNÜMLER ====================== */
+let view = "panel";
+const filt = {isDurum:"acik", isSurec:"", isAra:"", aksDurum:"acik", aksRisk:"", sureDuzen:""};
+function route(){ const h = (location.hash || "#panel").slice(1); view = ["panel","isler","sureler","aksiyonlar","toplanti","kartlar","veri"].includes(h) ? h : "panel"; render(); }
+window.addEventListener("hashchange", route);
+
+function render(){
+  document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("on", a.dataset.v === view));
+  const M = $("#main");
+  if (!Store.loaded){ M.innerHTML = `<div class="empty">Kayıtlar yükleniyor…</div>`; return; }
+  const f = {panel:vPanel, isler:vIsler, sureler:vSureler, aksiyonlar:vAks, toplanti:vToplanti, kartlar:vKartlar, veri:vVeri}[view];
+  M.innerHTML = (Store.stale ? `<div class="warnbox">Ortak kayda şu an ulaşılamıyor; gösterilen veriler güncel olmayabilir.</div>` : "") + f();
+}
+
+function gatesHTML(k){ return `<span class="gates" title="Kapı ${k}/8">${KAPILAR.map((_,i)=>`<i class="${i<k?"d":i===k?"c":""}"></i>`).join("")}</span>`; }
+
+function isRow(is){
+  const a = alarm(is);
+  const uy = isUyarilar(is);
+  return `<tr class="click" data-is="${esc(is.id)}">
+    <td class="num">${esc(is.no)}</td>
+    <td><b>${esc(is.baslik)}</b><div class="small muted">${esc(is.surec)}. ${esc(surecAd(is.surec))}${is.kurum ? " · " + esc(is.kurum) : ""}</div>
+      ${uy.length ? `<div class="small" style="color:var(--critText)">⚠ ${uy.map(esc).join(" · ")}</div>` : ""}</td>
+    <td>${gatesHTML(is.kapi||0)}<div class="small muted">${is.durum==="kapali"?"Kapandı":`Kapı ${is.kapi||0}: ${esc(KAPILAR[is.kapi||0].ad)}`}</div></td>
+    <td class="num">${fmtDate(is.sonTarih)}<div class="small muted">${esc(DUZEN_AD[effDuzen(is)].split(" (")[0])}</div></td>
+    <td>${pill(a.sev, a.lbl)}</td>
+    <td>${esc(is.sorumlu||"—")}<div class="small muted">Yedek: ${esc(is.yedek||"—")}</div></td>
+  </tr>`;
+}
+function isUyarilar(is){
+  const u = []; if (is.durum === "kapali") return u;
+  if (!is.yedek) u.push("yedek sorumlu yok");
+  if (is.hukuk && !is.hukukAlindi) u.push("yazılı hukuk görüşü bekleniyor");
+  const s = SURECLER.find(x => x.no === +is.surec);
+  if ((s && s.kritik || is.hukuk) && (is.kapi||0) >= 5 && !(is.dortGoz && is.dortGoz.ad)) u.push("ikinci kontrol kaydı yok");
+  if (!(is.katmanlar||[]).length && (is.kapi||0) >= 3) u.push("çapraz risk taraması boş");
+  return u;
+}
+const isTable = rows => rows.length ? `<div class="tw"><table><thead><tr><th>No</th><th>İş</th><th>Kontrol kapısı</th><th>Dış son tarih</th><th>Süre alarmı</th><th>Sorumlu</th></tr></thead><tbody>${rows.map(isRow).join("")}</tbody></table></div>` : `<div class="empty">Kayıt yok.</div>`;
+
+function aksRow(a){
+  const d = aksDurum(a), r = RISK[a.risk] || RISK.orta;
+  return `<tr class="click" data-aks="${esc(a.id)}">
+    <td class="num">${esc(a.no)}</td>
+    <td><b>${esc(a.bulgu)}</b><div class="small muted">${esc(a.kaynak||"")}${a.surec ? " · " + esc(a.surec) + ". " + esc(surecAd(a.surec)) : ""}${a.isNo ? " · " + esc(a.isNo) : ""}</div></td>
+    <td>${pill(a.risk==="dusuk"?"normal":a.risk, r.ad)}</td>
+    <td class="num">${fmtDate(a.termin)}</td>
+    <td>${pill(d.sev, d.lbl)}</td>
+    <td>${esc(a.sorumlu||"—")}</td>
+  </tr>`;
+}
+const aksTable = rows => rows.length ? `<div class="tw"><table><thead><tr><th>No</th><th>Bulgu</th><th>Risk</th><th>Kalıcı kapanış termini</th><th>Durum</th><th>Sorumlu</th></tr></thead><tbody>${rows.map(aksRow).join("")}</tbody></table></div>` : `<div class="empty">Kayıt yok.</div>`;
+
+function metrics(){
+  const acik = isList().filter(i => i.durum !== "kapali");
+  const al = acik.map(i => [i, alarm(i)]);
+  const aA = aksList().filter(a => a.durum !== "kapali");
+  const ad = aA.map(a => [a, aksDurum(a)]);
+  return {
+    acik, al, aA, ad,
+    gecti: al.filter(([,a]) => a.sev === "gecti"),
+    kritik: al.filter(([,a]) => a.sev === "kritik"),
+    kisaSaat: al.filter(([i,a]) => (a.duz === "kisa" || a.duz === "saat") && ["kritik","yuksek"].includes(a.sev)),
+    hukuk: acik.filter(i => i.hukuk && !i.hukukAlindi),
+    yedeksiz: acik.filter(i => !i.yedek),
+    aksKY: aA.filter(a => ["kritik","yuksek"].includes(a.risk)),
+    tedbirsiz: ad.filter(([a,d]) => d.lbl.includes("geçici tedbir gecikti")),
+    terminAsan: ad.filter(([a,d]) => d.lbl.includes("termin aşıldı")),
+    dogrulama: aA.filter(a => a.durum === "dogrulama")
+  };
+}
+
+function vPanel(){
+  const m = metrics();
+  const tile = (lbl, n, hint, go, good0 = true) => `<button class="tile ${n === 0 ? (good0 ? "ok" : "") : "bad"}" data-go="${go}"><div class="lbl">${lbl}</div><div class="val">${n}</div><div class="hint">${hint}</div></button>`;
+  const onc = m.al.slice().sort((x,y) => y[1].skor - x[1].skor).slice(0, 10).map(x => x[0]);
+  const bySurec = SURECLER.map(s => ({s, n: m.acik.filter(i => +i.surec === s.no).length, g: m.al.filter(([i,a]) => +i.surec === s.no && ["gecti","kritik"].includes(a.sev)).length, ak: m.aA.filter(a => +a.surec === s.no).length})).filter(x => x.n || x.ak);
+  const bos = !Store.isler.size && !Store.aks.size;
+  return `<h1>Gösterge paneli</h1><p class="sub">Hedef: süresi geçen resmî işlem 0, geçici tedbirsiz kritik risk 0. Bir kutuya tıklayınca ilgili liste açılır.</p>
+  ${bos ? `<div class="note">Henüz kayıt yok. <a href="#isler">İşler</a> sekmesinden ilk işi açabilir ya da <a href="#veri">Veri ve ayarlar</a> sekmesinden örnek kayıtlarla uygulamayı deneyebilirsiniz.</div>` : ""}
+  <div class="tiles">
+    ${tile("Süresi geçen resmî işlem", m.gecti.length, "Hedef 0", "sureler")}
+    ${tile("Kritik alarmda iş", m.kritik.length, "≤15 gün, ≤1 iş günü veya ≤24 saat", "sureler")}
+    ${tile("Kısa süreli/saatlik acil iş", m.kisaSaat.length, "T-3 iş günü veya 48 saat altı", "sureler")}
+    ${tile("Hukuk görüşü bekleyen", m.hukuk.length, "Kırmızı çizgi konuları", "isler")}
+    ${tile("Yedek sorumlusu olmayan iş", m.yedeksiz.length, "Her işte ana + yedek sorumlu", "isler")}
+    ${tile("Açık kritik/yüksek bulgu", m.aksKY.length, "Risk sınıfı tablosuna göre", "aksiyonlar", false)}
+    ${tile("Geçici tedbiri geciken bulgu", m.tedbirsiz.length, "Hedef 0", "aksiyonlar")}
+    ${tile("Termini aşan aksiyon", m.terminAsan.length, "Kalıcı kapanış süresi geçti", "aksiyonlar")}
+    ${tile("Bağımsız doğrulama bekleyen", m.dogrulama.length, "Kanıt girildi, doğrulama yok", "aksiyonlar", false)}
+    ${tile("Açık iş toplamı", m.acik.length, `${Store.isler.size - m.acik.length} kapalı iş`, "isler", false)}
+  </div>
+  <h2>Öncelik listesi (en acil 10 iş)</h2>
+  ${isTable(onc)}
+  ${bySurec.length ? `<h2>Süreç ailesine göre açık işler ve bulgular</h2>
+  <div class="tw"><table><thead><tr><th>Süreç ailesi</th><th class="num">Açık iş</th><th class="num">Süresi geçen/kritik</th><th class="num">Açık bulgu</th></tr></thead><tbody>
+  ${bySurec.map(x => `<tr><td>${x.s.no}. ${esc(x.s.ad)}</td><td class="num">${x.n}</td><td class="num">${x.g ? pill("kritik", x.g) : "0"}</td><td class="num">${x.ak}</td></tr>`).join("")}</tbody></table></div>` : ""}`;
+}
+
+function vIsler(){
+  let r = isList();
+  if (filt.isDurum === "acik") r = r.filter(i => i.durum !== "kapali"); else if (filt.isDurum === "kapali") r = r.filter(i => i.durum === "kapali");
+  if (filt.isSurec) r = r.filter(i => +i.surec === +filt.isSurec);
+  if (filt.isAra){ const q = filt.isAra.toLocaleLowerCase("tr"); r = r.filter(i => [i.no,i.baslik,i.kurum,i.sorumlu,i.yedek,i.disMerci].join(" ").toLocaleLowerCase("tr").includes(q)); }
+  r.sort((x,y) => alarm(y).skor - alarm(x).skor);
+  return `<h1>İşler</h1><p class="sub">Her iş tek kayıt numarasıyla açılır ve 0-8 kontrol kapısından geçer. Başvurunun gönderilmesi işi kapatmaz; kapanış dört koşulun birlikte sağlanmasını ister.</p>
+  <div class="bar">
+    <button class="pri" data-act="yeniIs" ${Store.readOnly?"disabled":""}>+ Yeni iş kaydı</button>
+    <select data-f="isDurum"><option value="acik">Açık işler</option><option value="kapali">Kapalı işler</option><option value="tum">Tümü</option></select>
+    <select data-f="isSurec"><option value="">Tüm süreç aileleri</option>${SURECLER.map(s => `<option value="${s.no}">${s.no}. ${esc(s.ad)}</option>`).join("")}</select>
+    <input data-f="isAra" placeholder="Ara: no, başlık, kurum, sorumlu" value="${esc(filt.isAra)}" style="min-width:240px">
+    <span class="muted small">${r.length} kayıt</span>
+  </div>${isTable(r)}`;
+}
+
+function vSureler(){
+  let r = isList().filter(i => i.durum !== "kapali").map(i => [i, alarm(i)]);
+  if (filt.sureDuzen) r = r.filter(([i]) => effDuzen(i) === filt.sureDuzen);
+  r.sort((x,y) => y[1].skor - x[1].skor);
+  const grp = (t, sevs) => { const g = r.filter(([,a]) => sevs.includes(a.sev)).map(x => x[0]); return `<h2>${t} <span class="muted small">(${g.length})</span></h2>${isTable(g)}`; };
+  return `<h1>Merkezî süre ekranı</h1><p class="sub">Üç alarm düzeni: uzun vadeli işlerde 90/60/30/15 gün; dış süresi 30 günden kısa işlerde T-5/T-3/T-1 iş günü; saatle ölçülen işlerde (ör. veri ihlali bildirimi) 24/48 saat. "Otomatik" seçilen işlerde düzen, süreyi başlatan olay ile dış son tarih arasındaki toplam süreye göre belirlenir. İş günü hesabında resmî tatiller dikkate alınmaz.</p>
+  <div class="bar"><select data-f="sureDuzen"><option value="">Tüm alarm düzenleri</option>${Object.entries(DUZEN_AD).map(([k,v]) => `<option value="${k}">${esc(v)}</option>`).join("")}</select></div>
+  ${grp("Süresi geçen", ["gecti"])}${grp("Kritik: bugün eylem gerekir", ["kritik"])}${grp("Yüksek", ["yuksek"])}${grp("Orta / izlemede", ["orta","bilgi"])}${grp("Normal", ["normal"])}`;
+}
+
+function vAks(){
+  let r = aksList();
+  if (filt.aksDurum === "acik") r = r.filter(a => a.durum !== "kapali"); else if (filt.aksDurum === "kapali") r = r.filter(a => a.durum === "kapali");
+  if (filt.aksRisk) r = r.filter(a => a.risk === filt.aksRisk);
+  const ord = {kritik:0,yuksek:1,orta:2,dusuk:3};
+  r.sort((x,y) => (aksDurum(y).gecik?1:0) - (aksDurum(x).gecik?1:0) || ord[x.risk] - ord[y.risk] || String(x.termin).localeCompare(String(y.termin)));
+  return `<h1>Bulgu ve aksiyonlar</h1><p class="sub">Kalıcı kapanış termini risk sınıfına göre otomatik önerilir. Kapanış için kanıt ve sorumludan farklı bir kişinin bağımsız doğrulaması gerekir.</p>
+  <div class="tw" style="margin-bottom:12px"><table><thead><tr><th>Risk sınıfı</th><th>Yönetime eskalasyon</th><th>Geçici tedbir</th><th>Kalıcı kapanış</th></tr></thead><tbody>
+  ${Object.values(RISK).map(x => `<tr><td>${esc(x.ad)}</td><td>${esc(x.esk)}</td><td>${x.tedbirGun === null ? "Gerekmez" : x.tedbirGun === 0 ? "Aynı gün" : x.tedbirGun === 1 ? "En geç 1 iş günü" : x.tedbirGun + " gün içinde"}</td><td>En geç ${x.kapanisGun} gün</td></tr>`).join("")}</tbody></table></div>
+  <div class="bar">
+    <button class="pri" data-act="yeniAks" ${Store.readOnly?"disabled":""}>+ Yeni bulgu</button>
+    <select data-f="aksDurum"><option value="acik">Açık bulgular</option><option value="kapali">Kapalı bulgular</option><option value="tum">Tümü</option></select>
+    <select data-f="aksRisk"><option value="">Tüm risk sınıfları</option>${Object.entries(RISK).map(([k,v]) => `<option value="${k}">${v.ad}</option>`).join("")}</select>
+    <span class="muted small">${r.length} kayıt</span>
+  </div>${aksTable(r)}`;
+}
+
+function gundemMetni(){
+  const m = metrics(), t = new Date().toLocaleDateString("tr-TR");
+  const L = [];
+  L.push(`AYLIK UYUM TOPLANTISI GÜNDEMİ — ${t}`, "");
+  L.push("1. Süre ekranı");
+  L.push(`   Süresi geçen resmî işlem: ${m.gecti.length}`);
+  m.gecti.forEach(([i,a]) => L.push(`   - ${i.no} ${i.baslik} (${a.lbl}; sorumlu: ${i.sorumlu||"—"})`));
+  L.push(`   Kritik alarmdaki işler: ${m.kritik.length}`);
+  m.kritik.forEach(([i,a]) => L.push(`   - ${i.no} ${i.baslik} (${a.lbl}; kapı ${i.kapi||0}; sorumlu: ${i.sorumlu||"—"})`));
+  L.push("", "2. Yazılı hukuk görüşü bekleyen işler: " + m.hukuk.length);
+  m.hukuk.forEach(i => L.push(`   - ${i.no} ${i.baslik}`));
+  L.push("", "3. Açık kritik/yüksek bulgular: " + m.aksKY.length);
+  m.aksKY.forEach(a => { const d = aksDurum(a); L.push(`   - ${a.no} [${RISK[a.risk].ad}] ${a.bulgu} (termin ${fmtDate(a.termin)}; ${d.lbl}; sorumlu: ${a.sorumlu||"—"})`); });
+  L.push("", "4. Termini aşan aksiyonlar: " + m.terminAsan.length);
+  m.terminAsan.forEach(([a]) => L.push(`   - ${a.no} ${a.bulgu} (termin ${fmtDate(a.termin)}) → bir üst yönetim seviyesine`));
+  L.push("", "5. Bağımsız doğrulama bekleyen aksiyonlar: " + m.dogrulama.length);
+  m.dogrulama.forEach(a => L.push(`   - ${a.no} ${a.bulgu}`));
+  L.push("", "6. Yedek sorumlusu atanmamış işler: " + m.yedeksiz.length);
+  const tekrar = {}; aksList().forEach(a => { if (a.surec) tekrar[a.surec] = (tekrar[a.surec]||0) + 1; });
+  const tk = Object.entries(tekrar).filter(([,n]) => n >= 2).sort((a,b) => b[1]-a[1]);
+  L.push("", "7. Tekrar eden bulgu (aynı süreç ailesinde 2+ bulgu):");
+  if (!tk.length) L.push("   - Yok"); tk.forEach(([s,n]) => L.push(`   - ${s}. ${surecAd(s)}: ${n} bulgu`));
+  L.push("", "8. Kör nokta taraması: son ayda hiç kaydı olmayan ama dönemsel kontrol gerektiren süreçler gözden geçirilecek.");
+  L.push("", "9. Yönetim kararı gereken konular:", "   - ", "", "Karar ve aksiyon tutanağı: (sorumlu, termin, kanıt)");
+  return L.join("\n");
+}
+function vToplanti(){
+  return `<h1>Aylık uyum toplantısı</h1><p class="sub">Gündem, kayıtlardan anlık üretilir. Kopyalayıp tutanak şablonunuza yapıştırabilirsiniz.</p>
+  <div class="bar"><button class="pri" data-act="kopyala">Gündemi kopyala</button></div><pre class="agenda" id="gundem">${esc(gundemMetni())}</pre>`;
+}
+
+function vKartlar(){
+  return `<h1>Süreç kartları</h1><p class="sub">Rapordaki 17 süreç ailesinin özet kartları. "Dört göz" işaretli süreçlerde 5. kapıda ikinci kontrol kaydı zorunludur.</p>
+  ${SURECLER.map(s => `<details class="kart card"><summary>${s.no}. ${esc(s.ad)} ${s.kritik ? pill("yuksek","Dört göz") : ""}</summary>
+   <dl><dt>RSU rolü</dt><dd>${esc(s.rol)}</dd><dt>Kontrol düzeni</dt><dd>${esc(s.duzen)}</dd><dt>Görev sınırı</dt><dd>${esc(s.sinir)}</dd>
+   <dt>Kapanış kanıtı</dt><dd>${esc(s.kanit)}</dd><dt>Eskalasyon</dt><dd>${esc(s.esk)}</dd>
+   <dt>Açık iş / bulgu</dt><dd>${isList().filter(i => +i.surec === s.no && i.durum !== "kapali").length} iş · ${aksList().filter(a => +a.surec === s.no && a.durum !== "kapali").length} bulgu</dd></dl></details>`).join("")}
+  <h2>Kontrol kapıları</h2><div class="tw"><table><thead><tr><th>Kapı</th><th>Aşama</th><th>Zorunlu kontrol</th><th>Kapanış kanıtı</th></tr></thead><tbody>
+  ${KAPILAR.map((k,i) => `<tr><td class="num">${i}</td><td>${esc(k.ad)}</td><td>${esc(k.kontrol)}</td><td>${esc(k.kanit)}</td></tr>`).join("")}</tbody></table></div>`;
+}
+
+function vVeri(){
+  return `<h1>Veri ve ayarlar</h1>
+  <div class="note"><b>Kişisel veri uyarısı:</b> Bu araç süreç takibi içindir. Öğrenci, veli veya personel adı; adli sicil, sağlık ya da çocuk güvenliği vaka ayrıntısı girmeyin. Bunların yerine dosya numarası veya sicil kodu yazın; ayrıntı, erişimi sınırlı kurum dosyasında kalsın.</div>
+  <div class="card"><h4 style="margin-top:0">Kayıt yeri</h4>
+   <p>${Store.mode === "db" ? "Kayıtlar bu sayfanın ortak veri deposunda tutulur. Sayfayı Katkıda Bulunan (Contributor) veya Düzenleyici olarak paylaştığınız ekip üyeleri aynı kayıtları görür ve günceller; yalnızca Görüntüleyici yetkisi olanlar kayıtları göremez." : "Kayıtlar yalnızca bu tarayıcıda tutulur. Tarayıcı verisi silinirse kayıtlar kaybolur; düzenli olarak dışa aktarın."}</p>
+   <p class="small muted">Toplam: ${Store.isler.size} iş, ${Store.aks.size} bulgu.</p></div>
+  <h2>Dışa aktar (yedek)</h2>
+  <div class="bar"><button data-act="disa">JSON'u göster</button><button data-act="disaKopya">JSON'u kopyala</button><button data-act="csv">İşleri CSV olarak kopyala</button></div>
+  <textarea id="disaAlan" style="min-height:120px;display:none" readonly></textarea>
+  <h2>İçe aktar</h2>
+  <p class="small muted">Daha önce dışa aktarılan JSON'u yapıştırın veya dosya seçin. Aynı kimlikteki kayıtlar güncellenir, diğerleri korunur.</p>
+  <textarea id="iceAlan" placeholder='{"isler":[...],"aks":[...]}' style="min-height:100px"></textarea>
+  <div class="bar" style="margin-top:8px"><input type="file" id="iceDosya" accept=".json,application/json"><button class="pri" data-act="ice" ${Store.readOnly?"disabled":""}>İçe aktar</button></div>
+  <h2>Örnek kayıtlar</h2>
+  <p class="small muted">Uygulamayı denemek için farklı alarm düzenlerinde 5 örnek iş ve 3 örnek bulgu ekler. Örnekler "ÖRNEK" etiketiyle başlar ve aşağıdaki düğmeyle silinebilir.</p>
+  <div class="bar"><button data-act="ornek" ${Store.readOnly?"disabled":""}>Örnek kayıtları ekle</button><button class="dang" data-act="ornekSil" ${Store.readOnly?"disabled":""}>Örnek kayıtları sil</button></div>`;
+}
+
+/* ====================== MODALLAR ====================== */
+function openModal(html, onMount){
+  const root = $("#modalRoot"); root.innerHTML = `<div class="modal"><div class="dlg">${html}</div></div>`;
+  const mod = root.firstChild;
+  mod.addEventListener("mousedown", e => { if (e.target === mod) closeModal(); });
+  if (onMount) onMount(mod);
+}
+function closeModal(){ $("#modalRoot").innerHTML = ""; }
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#modalRoot").innerHTML) closeModal(); });
+function confirmBox(msg, onYes){
+  openModal(`<header><h3>Onay</h3></header><div class="body">${esc(msg)}</div><footer><button data-x>Vazgeç</button><button class="dang" data-y>Evet, sil</button></footer>`,
+    m => { m.querySelector("[data-x]").onclick = closeModal; m.querySelector("[data-y]").onclick = () => { closeModal(); onYes(); }; });
+}
+
+const opt = (v, cur, txt) => `<option value="${esc(v)}" ${String(v) === String(cur) ? "selected" : ""}>${esc(txt)}</option>`;
+
+function isForm(id){
+  const ex = id ? Store.isler.get(id) : null;
+  const is = ex ? JSON.parse(JSON.stringify(ex)) : {id:uid(), no:nextNo("RSU", Store.isler), baslik:"", surec:"2", kurum:"", kisiGrubu:"", tetikleyici:"", disMerci:"",
+    sureBaslangic:todayISO(), sonTarih:"", duzen:"auto", icHedef:"", sorumlu:"", yedek:"", karar:"", katmanlar:[], hukuk:false, hukukAlindi:false,
+    kapi:0, kapiKanit:{}, dortGoz:{ad:"",tarih:""}, kapanis:{}, kapanisNot:"", durum:"acik", olusturma:new Date().toISOString(), gecmis:[]};
+  is.kapiKanit = is.kapiKanit || {}; is.kapanis = is.kapanis || {}; is.dortGoz = is.dortGoz || {ad:"",tarih:""}; is.gecmis = is.gecmis || []; is.katmanlar = is.katmanlar || [];
+  const ro = Store.readOnly ? "disabled" : "";
+  const kapali = is.durum === "kapali";
+  const s = SURECLER.find(x => x.no === +is.surec);
+  const a = alarm(is);
+  const gateHTML = KAPILAR.map((k,i) => {
+    const cls = kapali || i < is.kapi ? "done" : i === is.kapi ? "cur" : "";
+    return `<div class="gate ${cls}"><div class="n">${i}</div><div><div class="t">${esc(k.ad)}</div><div class="d">${esc(k.kontrol)}</div>
+      ${i <= is.kapi ? `<input data-kanit="${i}" placeholder="Kanıt: ${esc(k.kanit)}" value="${esc(is.kapiKanit[i]||"")}" style="width:100%;margin-top:5px" ${ro} ${kapali?"disabled":""}>` : ""}</div></div>`;
+  }).join("");
+  openModal(`<header><h3>${ex ? esc(is.no) + " · " + esc(is.baslik) : "Yeni iş kaydı · " + esc(is.no)}</h3>${ex ? pill(a.sev, a.lbl) : ""}<button data-x aria-label="Kapat">✕</button></header>
+  <div class="body">
+   <div class="sec"><h4>Kayıt ve sınıflandırma (kapı 0-1)</h4><div class="grid2">
+    <label class="f full">Başlık<input name="baslik" value="${esc(is.baslik)}" placeholder="Ör. İl MEM savunma talebi, 2026/145 sayılı yazı" ${ro}></label>
+    <label class="f">Süreç ailesi<select name="surec" ${ro}>${SURECLER.map(x => opt(x.no, is.surec, x.no + ". " + x.ad)).join("")}</select></label>
+    <label class="f">Okul / kurum kodu<input name="kurum" value="${esc(is.kurum)}" ${ro}></label>
+    <label class="f">Tetikleyici (yazı, olay, karar)<input name="tetikleyici" value="${esc(is.tetikleyici)}" ${ro}></label>
+    <label class="f">Dış merci<input name="disMerci" value="${esc(is.disMerci)}" placeholder="İl MEM, SGK, KVK Kurulu…" ${ro}></label>
+    <label class="f full">Kişi grubu (kod ile, ad yazmayın)<input name="kisiGrubu" value="${esc(is.kisiGrubu)}" placeholder="Ör. eğitim personeli, sicil P-0231" ${ro}></label>
+   </div>${s ? `<p class="small muted" style="margin:8px 0 0"><b>Görev sınırı:</b> ${esc(s.sinir)}</p>` : ""}</div>
+   <div class="sec"><h4>Çapraz risk taraması (kapı 2)</h4><div class="chk">${KATMANLAR.map(k => `<label><input type="checkbox" data-katman="${esc(k)}" ${is.katmanlar.includes(k)?"checked":""} ${ro}>${esc(k)}</label>`).join("")}</div>
+    <div class="chk" style="margin-top:10px"><label><input type="checkbox" name="hukuk" ${is.hukuk?"checked":""} ${ro}><b>Yazılı hukuk görüşü gerekli</b> (kırmızı çizgi konusu)</label>
+    <label><input type="checkbox" name="hukukAlindi" ${is.hukukAlindi?"checked":""} ${ro}>Yazılı görüş alındı</label></div></div>
+   <div class="sec"><h4>Süre ve görev planı (kapı 3)</h4><div class="grid3">
+    <label class="f">Süreyi başlatan olay tarihi<input type="date" name="sureBaslangic" value="${esc(is.sureBaslangic)}" ${ro}></label>
+    <label class="f">Dış son tarih (saat isteğe bağlı)<input type="datetime-local" name="sonTarih" value="${esc(is.sonTarih && is.sonTarih.length === 10 ? is.sonTarih + "T23:59" : is.sonTarih)}" ${ro}></label>
+    <label class="f">Alarm düzeni<select name="duzen" ${ro}>${opt("auto", is.duzen, "Otomatik (toplam süreye göre)")}${Object.entries(DUZEN_AD).map(([k,v]) => opt(k, is.duzen, v)).join("")}</select></label>
+    <label class="f">Kurum içi hedef tarih<input type="date" name="icHedef" value="${esc(is.icHedef)}" ${ro}></label>
+    <label class="f">Ana sorumlu<input name="sorumlu" value="${esc(is.sorumlu)}" ${ro}></label>
+    <label class="f">Yedek sorumlu<input name="yedek" value="${esc(is.yedek)}" ${ro}></label>
+    <label class="f full">Karar / onay mercii<input name="karar" value="${esc(is.karar)}" ${ro}></label>
+   </div></div>
+   <div class="sec"><h4>İkinci kontrol (kapı 5) ${(s && s.kritik) ? pill("yuksek","Bu süreçte zorunlu") : ""}</h4><div class="grid2">
+    <label class="f">Kontrol eden (hazırlayandan farklı kişi)<input name="dgAd" value="${esc(is.dortGoz.ad)}" ${ro}></label>
+    <label class="f">Kontrol tarihi<input type="date" name="dgTarih" value="${esc(is.dortGoz.tarih)}" ${ro}></label></div></div>
+   ${ex ? `<div class="sec"><h4>Kontrol kapıları — şu an: ${kapali ? "kapandı" : "kapı " + is.kapi}</h4><div class="gatelist">${gateHTML}</div>
+    ${is.kapi === 8 || kapali ? `<div class="sec"><h4>Kapanış şartları (dördü birlikte)</h4><div class="chk" style="flex-direction:column">${KAPANIS.map(([k,t]) => `<label><input type="checkbox" data-kap="${k}" ${is.kapanis[k]?"checked":""} ${ro} ${kapali?"disabled":""}>${esc(t)}</label>`).join("")}</div>
+     <label class="f" style="margin-top:8px">Artık risk / tekrar kontrol tarihi / not<textarea name="kapanisNot" ${ro} ${kapali?"disabled":""}>${esc(is.kapanisNot)}</textarea></label></div>` : ""}
+    <div id="gateMsg"></div></div>` : `<p class="small muted">Kayıt oluşturulduktan sonra kontrol kapıları ve kanıt alanları açılır.</p>`}
+   ${ex && is.gecmis.length ? `<div class="sec"><h4>İşlem geçmişi</h4><div class="log">${is.gecmis.slice().reverse().map(g => `<div>${esc(new Date(g.t).toLocaleString("tr-TR"))} — ${esc(g.m)}</div>`).join("")}</div></div>` : ""}
+  </div>
+  <footer>
+   ${ex && !Store.readOnly ? `<button class="dang" data-del style="margin-right:auto">Sil</button>` : ""}
+   ${ex && !Store.readOnly && kapali ? `<button data-reopen>Yeniden aç</button>` : ""}
+   ${ex && !Store.readOnly && !kapali && is.kapi > 0 ? `<button data-back>◂ Önceki kapı</button>` : ""}
+   <button data-x>Kapat</button>
+   ${!Store.readOnly && !kapali ? `<button class="pri" data-save>Kaydet</button>` : ""}
+   ${ex && !Store.readOnly && !kapali ? `<button class="pri" data-next>${is.kapi === 8 ? "Kaydet ve kapat ✓" : "Kaydet ve sonraki kapı ▸"}</button>` : ""}
+  </footer>`, m => {
+    const collect = () => {
+      const g = n => { const el = m.querySelector(`[name="${n}"]`); return el ? (el.type === "checkbox" ? el.checked : el.value.trim()) : undefined; };
+      ["baslik","surec","kurum","tetikleyici","disMerci","kisiGrubu","sureBaslangic","duzen","icHedef","sorumlu","yedek","karar"].forEach(k => { const v = g(k); if (v !== undefined) is[k] = v; });
+      is.sonTarih = g("sonTarih") || "";
+      is.hukuk = g("hukuk"); is.hukukAlindi = g("hukukAlindi");
+      is.katmanlar = [...m.querySelectorAll("[data-katman]")].filter(x => x.checked).map(x => x.dataset.katman);
+      is.dortGoz = {ad:g("dgAd")||"", tarih:g("dgTarih")||""};
+      m.querySelectorAll("[data-kanit]").forEach(x => is.kapiKanit[x.dataset.kanit] = x.value.trim());
+      m.querySelectorAll("[data-kap]").forEach(x => is.kapanis[x.dataset.kap] = x.checked);
+      const kn = m.querySelector('[name="kapanisNot"]'); if (kn) is.kapanisNot = kn.value.trim();
+    };
+    const log = t => { is.gecmis.push({t:new Date().toISOString(), m:t}); if (is.gecmis.length > 60) is.gecmis = is.gecmis.slice(-60); };
+    const msg = h => { const el = m.querySelector("#gateMsg"); if (el) el.innerHTML = h; else toast(h.replace(/<[^>]+>/g, "")); };
+    const basic = () => { if (!is.baslik){ toast("Başlık gerekli."); return false; } return true; };
+    m.querySelectorAll("[data-x]").forEach(b => b.onclick = closeModal);
+    const sv = m.querySelector("[data-save]");
+    if (sv) sv.onclick = async () => { collect(); if (!basic()) return; if (!ex){ log("Kayıt açıldı (kapı 0)"); } else log("Kayıt güncellendi"); await Store.put("isler", is); closeModal(); if (!ex) isForm(is.id); else toast("Kaydedildi"); };
+    const nx = m.querySelector("[data-next]");
+    if (nx) nx.onclick = async () => {
+      collect(); if (!basic()) return;
+      const k = is.kapi, sk = SURECLER.find(x => x.no === +is.surec), err = [];
+      if (!is.kapiKanit[k]) err.push(`Kapı ${k} için kanıt alanını doldurun (${KAPILAR[k].kanit}).`);
+      if (k === 2 && !is.katmanlar.length) err.push("Çapraz risk taramasında en az bir katman işaretleyin.");
+      if (k === 3){ if (!is.sorumlu) err.push("Ana sorumlu gerekli."); if (!is.yedek) err.push("Yedek sorumlu gerekli."); if (!is.karar) err.push("Karar/onay mercii gerekli."); }
+      if (k === 5){
+        if ((sk && sk.kritik) || is.hukuk){ if (!is.dortGoz.ad || !is.dortGoz.tarih) err.push("Bu dosya ikinci kontrol gerektirir: kontrol eden kişi ve tarihi girin."); }
+        if (is.dortGoz.ad && is.sorumlu && is.dortGoz.ad.toLocaleLowerCase("tr") === is.sorumlu.toLocaleLowerCase("tr")) err.push("İkinci kontrolü işi hazırlayan ana sorumlu yapamaz.");
+        if (is.hukuk && !is.hukukAlindi) err.push("Yazılı hukuk görüşü alınmadan onay ve işlem kapısına geçilemez.");
+      }
+      if (k === 8){ const eks = KAPANIS.filter(([kk]) => !is.kapanis[kk]); if (eks.length) err.push("Kapanış için dört şartın tamamı işaretlenmelidir. Başvurunun gönderilmesi süreci kapatmaz."); }
+      if (err.length){ msg(`<div class="warnbox">${err.map(esc).join("<br>")}</div>`); await Store.put("isler", is); return; }
+      if (k === 8){ is.durum = "kapali"; is.kapanmaTarihi = new Date().toISOString(); log("Kapanış şartları sağlandı; iş kapatıldı"); }
+      else { is.kapi = k + 1; log(`Kapı ${k} tamamlandı → kapı ${k+1}: ${KAPILAR[k+1].ad}`); }
+      await Store.put("isler", is); closeModal(); isForm(is.id);
+    };
+    const bk = m.querySelector("[data-back]");
+    if (bk) bk.onclick = async () => { collect(); is.kapi = Math.max(0, is.kapi - 1); log(`Kapı ${is.kapi}'a geri alındı`); await Store.put("isler", is); closeModal(); isForm(is.id); };
+    const ro2 = m.querySelector("[data-reopen]");
+    if (ro2) ro2.onclick = async () => { is.durum = "acik"; is.kapi = 8; log("İş yeniden açıldı"); await Store.put("isler", is); closeModal(); isForm(is.id); };
+    const dl = m.querySelector("[data-del]");
+    if (dl) dl.onclick = () => confirmBox(`${is.no} numaralı iş kalıcı olarak silinsin mi?`, () => Store.del("isler", is.id));
+  });
+}
+
+function aksForm(id){
+  const ex = id ? Store.aks.get(id) : null;
+  const a = ex ? JSON.parse(JSON.stringify(ex)) : {id:uid(), no:nextNo("BLG", Store.aks), bulgu:"", kaynak:"İç denetim", surec:"", isNo:"", risk:"orta", sorumlu:"",
+    acilis:todayISO(), geciciTedbir:"", geciciTedbirTarih:"", kokNeden:"", kaliciAksiyon:"", termin:addDays(todayISO(), RISK.orta.kapanisGun), terminElle:false,
+    kanit:"", dogrulayan:"", dogrulamaTarih:"", yaygin:"", durum:"acik", gecmis:[]};
+  a.gecmis = a.gecmis || [];
+  const ro = Store.readOnly ? "disabled" : "", kapali = a.durum === "kapali";
+  const d = aksDurum(a);
+  openModal(`<header><h3>${ex ? esc(a.no) + " · bulgu" : "Yeni bulgu · " + esc(a.no)}</h3>${ex ? pill(d.sev, d.lbl) : ""}<button data-x aria-label="Kapat">✕</button></header>
+  <div class="body">
+   <div class="sec"><h4>Bulgu</h4><div class="grid3">
+    <label class="f full">Bulgu (kaynak – olay – etki – mevcut kontrol – boşluk)<textarea name="bulgu" ${ro}>${esc(a.bulgu)}</textarea></label>
+    <label class="f">Kaynak<select name="kaynak" ${ro}>${KAYNAKLAR.map(k => opt(k, a.kaynak, k)).join("")}</select></label>
+    <label class="f">Süreç ailesi<select name="surec" ${ro}>${opt("", a.surec, "—")}${SURECLER.map(x => opt(x.no, a.surec, x.no + ". " + x.ad)).join("")}</select></label>
+    <label class="f">İlgili iş no (varsa)<input name="isNo" value="${esc(a.isNo)}" list="isNoList" ${ro}><datalist id="isNoList">${isList().map(i => `<option value="${esc(i.no)}">${esc(i.baslik)}</option>`).join("")}</datalist></label>
+    <label class="f">Risk sınıfı<select name="risk" ${ro}>${Object.entries(RISK).map(([k,v]) => opt(k, a.risk, v.ad)).join("")}</select></label>
+    <label class="f">Açılış tarihi<input type="date" name="acilis" value="${esc(a.acilis)}" ${ro}></label>
+    <label class="f">Sorumlu<input name="sorumlu" value="${esc(a.sorumlu)}" ${ro}></label>
+   </div><p class="small muted" id="riskInfo" style="margin:8px 0 0"></p></div>
+   <div class="sec"><h4>Geçici tedbir ve kalıcı aksiyon</h4><div class="grid2">
+    <label class="f">Geçici tedbir<input name="geciciTedbir" value="${esc(a.geciciTedbir)}" ${ro}></label>
+    <label class="f">Geçici tedbir tarihi<input type="date" name="geciciTedbirTarih" value="${esc(a.geciciTedbirTarih)}" ${ro}></label>
+    <label class="f">Kök neden<input name="kokNeden" value="${esc(a.kokNeden)}" ${ro}></label>
+    <label class="f">Kalıcı kapanış termini<input type="date" name="termin" value="${esc(a.termin)}" ${ro}></label>
+    <label class="f full">Kalıcı aksiyon<textarea name="kaliciAksiyon" ${ro}>${esc(a.kaliciAksiyon)}</textarea></label>
+   </div></div>
+   <div class="sec"><h4>Kanıt ve bağımsız doğrulama</h4><div class="grid3">
+    <label class="f full">Kapanış kanıtı (belge, ekran, saha tutanağı)<input name="kanit" value="${esc(a.kanit)}" ${ro}></label>
+    <label class="f">Doğrulayan (sorumludan farklı)<input name="dogrulayan" value="${esc(a.dogrulayan)}" ${ro}></label>
+    <label class="f">Doğrulama tarihi<input type="date" name="dogrulamaTarih" value="${esc(a.dogrulamaTarih)}" ${ro}></label>
+    <label class="f">Benzer süreç taraması<input name="yaygin" value="${esc(a.yaygin)}" placeholder="Diğer okul/birimlerde var mı?" ${ro}></label>
+   </div><div id="aksMsg"></div></div>
+   ${ex && a.gecmis.length ? `<div class="sec"><h4>İşlem geçmişi</h4><div class="log">${a.gecmis.slice().reverse().map(g => `<div>${esc(new Date(g.t).toLocaleString("tr-TR"))} — ${esc(g.m)}</div>`).join("")}</div></div>` : ""}
+  </div>
+  <footer>
+   ${ex && !Store.readOnly ? `<button class="dang" data-del style="margin-right:auto">Sil</button>` : ""}
+   ${ex && !Store.readOnly && kapali ? `<button data-reopen>Yeniden aç</button>` : ""}
+   <button data-x>Kapat</button>
+   ${!Store.readOnly && !kapali ? `<button class="pri" data-save>Kaydet</button>` : ""}
+   ${ex && !Store.readOnly && !kapali ? `<button class="pri" data-close>Doğrula ve kapat ✓</button>` : ""}
+  </footer>`, m => {
+    const g = n => m.querySelector(`[name="${n}"]`);
+    const info = () => { const r = RISK[g("risk").value]; m.querySelector("#riskInfo").textContent = `${r.ad}: yönetime eskalasyon ${r.esk.toLocaleLowerCase("tr")}; geçici tedbir ${r.tedbirGun === null ? "gerekmez" : r.tedbirGun === 0 ? "aynı gün" : r.tedbirGun === 1 ? "en geç 1 iş günü" : r.tedbirGun + " gün içinde"}; kalıcı kapanış en geç ${r.kapanisGun} gün.`; };
+    info();
+    const reterm = () => { if (a.terminElle) return; g("termin").value = addDays(g("acilis").value || todayISO(), RISK[g("risk").value].kapanisGun); };
+    g("risk").addEventListener("change", () => { info(); reterm(); });
+    g("acilis").addEventListener("change", reterm);
+    g("termin").addEventListener("change", () => a.terminElle = true);
+    const collect = () => { ["bulgu","kaynak","surec","isNo","risk","sorumlu","acilis","geciciTedbir","geciciTedbirTarih","kokNeden","kaliciAksiyon","termin","kanit","dogrulayan","dogrulamaTarih","yaygin"].forEach(k => a[k] = g(k).value.trim()); };
+    const log = t => { a.gecmis.push({t:new Date().toISOString(), m:t}); if (a.gecmis.length > 60) a.gecmis = a.gecmis.slice(-60); };
+    m.querySelectorAll("[data-x]").forEach(b => b.onclick = closeModal);
+    const sv = m.querySelector("[data-save]");
+    if (sv) sv.onclick = async () => { collect(); if (!a.bulgu){ toast("Bulgu metni gerekli."); return; }
+      if (a.kanit && a.durum === "acik"){ a.durum = "dogrulama"; log("Kanıt girildi; bağımsız doğrulama bekleniyor"); } else log(ex ? "Güncellendi" : "Bulgu açıldı");
+      await Store.put("aksiyonlar", a); closeModal(); toast("Kaydedildi"); };
+    const cl = m.querySelector("[data-close]");
+    if (cl) cl.onclick = async () => { collect(); const err = [];
+      if (!a.kanit) err.push("Kapanış kanıtı gerekli.");
+      if (!a.dogrulayan || !a.dogrulamaTarih) err.push("Bağımsız doğrulayan kişi ve tarih gerekli.");
+      if (a.dogrulayan && a.sorumlu && a.dogrulayan.toLocaleLowerCase("tr") === a.sorumlu.toLocaleLowerCase("tr")) err.push("Doğrulamayı aksiyon sorumlusu yapamaz.");
+      if (["kritik","yuksek"].includes(a.risk) && !a.geciciTedbir) err.push("Kritik/yüksek bulguda geçici tedbir kaydı gerekli.");
+      if (!a.kaliciAksiyon) err.push("Kalıcı aksiyon tanımı gerekli.");
+      if (err.length){ m.querySelector("#aksMsg").innerHTML = `<div class="warnbox">${err.map(esc).join("<br>")}</div>`; return; }
+      a.durum = "kapali"; a.kapanmaTarihi = new Date().toISOString(); log(`Bağımsız doğrulama (${a.dogrulayan}) ile kapatıldı`);
+      await Store.put("aksiyonlar", a); closeModal(); toast("Bulgu kapatıldı"); };
+    const ro2 = m.querySelector("[data-reopen]");
+    if (ro2) ro2.onclick = async () => { a.durum = "acik"; log("Yeniden açıldı"); await Store.put("aksiyonlar", a); closeModal(); aksForm(a.id); };
+    const dl = m.querySelector("[data-del]");
+    if (dl) dl.onclick = () => confirmBox(`${a.no} numaralı bulgu kalıcı olarak silinsin mi?`, () => Store.del("aksiyonlar", a.id));
+  });
+}
+
+/* ====================== ÖRNEK VERİ, İÇE/DIŞA AKTARMA ====================== */
+async function ornekEkle(){
+  const now = new Date(), t = todayISO();
+  const dt = h => { const d = new Date(now.getTime() + h * 36e5); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+  const base = (o) => Object.assign({id:uid(), kurum:"Ortaokul (kurum kodu 000000)", kisiGrubu:"", tetikleyici:"", disMerci:"", sureBaslangic:t, duzen:"auto", icHedef:"", karar:"Kurucu temsilcisi",
+    katmanlar:[], hukuk:false, hukukAlindi:false, kapi:0, kapiKanit:{}, dortGoz:{ad:"",tarih:""}, kapanis:{}, kapanisNot:"", durum:"acik", olusturma:now.toISOString(), gecmis:[{t:now.toISOString(), m:"Örnek kayıt"}]}, o);
+  const isler = [
+    base({baslik:"ÖRNEK · İl MEM savunma talebi (denetim tutanağı)", surec:"15", disMerci:"İl MEM", sonTarih:addBizDays(t,2)+"T17:00", sorumlu:"Uzman 1", yedek:"Grup Başkanı", katmanlar:["MEB/izin","Süre/yaptırım"], hukuk:true, kapi:4, kapiKanit:{0:"Evrak 2026/145",1:"Ön değerlendirme notu",2:"Risk alanları işaretlendi",3:"Süreç kartı"}}),
+    base({baslik:"ÖRNEK · Yabancı öğretmen çalışma izni uzatma", surec:"6", sureBaslangic:addDays(t,-66), disMerci:"Çalışma ve Sosyal Güvenlik Bakanlığı", sonTarih:addDays(t,24), sorumlu:"Uzman 2", yedek:"Uzman 1", katmanlar:["MEB/izin","İş ve SGK"], kapi:3, kapiKanit:{0:"İK talebi",1:"Sınıflandırma notu",2:"Risk taraması"}}),
+    base({baslik:"ÖRNEK · Veri ihlali şüphesi: yanlış alıcıya gönderilen liste", surec:"11", disMerci:"KVK Kurulu", duzen:"saat", sonTarih:dt(40), sorumlu:"Uzman 2", yedek:"Grup Başkanı", katmanlar:["KVKK/bilgi","Çocuk güvenliği"], hukuk:true, kapi:2, kapiKanit:{0:"Vaka kaydı V-12",1:"Ön değerlendirme"}}),
+    base({baslik:"ÖRNEK · Laboratuvar odasının sınıfa dönüştürülmesi", surec:"4", disMerci:"İl MEM", sonTarih:addDays(t,75), sorumlu:"Uzman 1", yedek:"", katmanlar:["Bina/ruhsat","İSG"], kapi:1, kapiKanit:{0:"Değişiklik talep formu"}}),
+    base({baslik:"ÖRNEK · Eylül SGK-MEB-İK mutabakat farkı", surec:"8", sonTarih:addDays(t,-2), sorumlu:"Uzman 2", yedek:"Uzman 1", kapi:5, katmanlar:["İş ve SGK"], kapiKanit:{0:"Mutabakat tablosu",1:"Not",2:"Tarama",3:"Kart",4:"Belgeler"}})
+  ];
+  const ak = (o) => Object.assign({id:uid(), kaynak:"İç denetim", isNo:"", acilis:t, geciciTedbir:"", geciciTedbirTarih:"", kokNeden:"", kaliciAksiyon:"", kanit:"", dogrulayan:"", dogrulamaTarih:"", yaygin:"", durum:"acik", terminElle:false, gecmis:[{t:now.toISOString(), m:"Örnek kayıt"}]}, o);
+  const aks = [
+    ak({bulgu:"ÖRNEK · 2. kat kaçış yolu depo malzemesiyle daraltılmış", kaynak:"Saha turu", surec:"9", risk:"kritik", sorumlu:"Teknik birim", acilis:addDays(t,-2), termin:addDays(t,13)}),
+    ak({bulgu:"ÖRNEK · Ayrılan 3 personelin kart erişimi açık kalmış", kaynak:"İç denetim", surec:"12", risk:"yuksek", sorumlu:"Güvenlik", geciciTedbir:"Kartlar pasife alındı", geciciTedbirTarih:t, termin:addDays(t,30)}),
+    ak({bulgu:"ÖRNEK · Ücret ilanı ile sözleşmedeki indirim oranı farklı", kaynak:"Şikâyet", surec:"7", risk:"orta", sorumlu:"Öğrenci işleri", acilis:addDays(t,-70), termin:addDays(t,-10)})
+  ];
+  for (const x of isler){ x.no = nextNo("RSU", Store.isler); await Store.put("isler", x); }
+  for (const x of aks){ x.no = nextNo("BLG", Store.aks); await Store.put("aksiyonlar", x); }
+  toast("Örnek kayıtlar eklendi");
+}
+async function ornekSil(){
+  for (const x of isList()) if (String(x.baslik).startsWith("ÖRNEK")) await Store.del("isler", x.id);
+  for (const x of aksList()) if (String(x.bulgu).startsWith("ÖRNEK")) await Store.del("aksiyonlar", x.id);
+  toast("Örnek kayıtlar silindi");
+}
+const exportJSON = () => JSON.stringify({surum:1, tarih:new Date().toISOString(), isler:isList(), aks:aksList()}, null, 1);
+function exportCSV(){
+  const q = v => `"${String(v ?? "").replace(/"/g,'""')}"`;
+  const h = ["No","Başlık","Süreç","Kurum","Dış son tarih","Alarm düzeni","Alarm","Kapı","Durum","Sorumlu","Yedek","Hukuk görüşü"];
+  const rows = isList().map(i => { const a = alarm(i); return [i.no,i.baslik,i.surec + ". " + surecAd(i.surec),i.kurum,i.sonTarih,DUZEN_AD[effDuzen(i)],a.lbl,i.kapi,i.durum,i.sorumlu,i.yedek,i.hukuk ? (i.hukukAlindi ? "alındı" : "bekleniyor") : "gerekmiyor"].map(q).join(";"); });
+  return [h.map(q).join(";"), ...rows].join("\n");
+}
+async function copyText(t){ try{ await navigator.clipboard.writeText(t); toast("Panoya kopyalandı"); }catch(e){ toast("Kopyalanamadı; metni seçip elle kopyalayın."); } }
+async function importJSON(text){
+  let o; try{ o = JSON.parse(text); }catch(e){ toast("Geçersiz JSON."); return; }
+  const isl = Array.isArray(o.isler) ? o.isler : [], ak = Array.isArray(o.aks) ? o.aks : [];
+  let n = 0;
+  for (const x of isl) if (x && x.id && x.no && x.baslik){ await Store.put("isler", Object.assign({}, x)); n++; }
+  for (const x of ak) if (x && x.id && x.no && x.bulgu){ await Store.put("aksiyonlar", Object.assign({}, x)); n++; }
+  toast(`${n} kayıt içe aktarıldı`);
+}
+
+/* ====================== OLAYLAR ====================== */
+document.addEventListener("click", async e => {
+  const go = e.target.closest("[data-go]"); if (go){ location.hash = go.dataset.go; return; }
+  const tr = e.target.closest("tr[data-is]"); if (tr){ isForm(tr.dataset.is); return; }
+  const ta = e.target.closest("tr[data-aks]"); if (ta){ aksForm(ta.dataset.aks); return; }
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const act = b.dataset.act;
+  if (act === "yeniIs") isForm(null);
+  else if (act === "yeniAks") aksForm(null);
+  else if (act === "kopyala") copyText(gundemMetni());
+  else if (act === "disa"){ const el = $("#disaAlan"); el.style.display = "block"; el.value = exportJSON(); el.select(); }
+  else if (act === "disaKopya") copyText(exportJSON());
+  else if (act === "csv") copyText(exportCSV());
+  else if (act === "ice"){ const f = $("#iceDosya").files[0]; const t = f ? await f.text() : $("#iceAlan").value; if (!t.trim()){ toast("JSON yapıştırın veya dosya seçin."); return; } importJSON(t); }
+  else if (act === "ornek") ornekEkle();
+  else if (act === "ornekSil") confirmBox("Başlığı ÖRNEK ile başlayan tüm iş ve bulgular silinsin mi?", ornekSil);
+});
+document.addEventListener("change", e => { const f = e.target.dataset && e.target.dataset.f; if (f){ filt[f] = e.target.value; render(); } });
+let araT; document.addEventListener("input", e => { if (e.target.dataset && e.target.dataset.f === "isAra"){ clearTimeout(araT); araT = setTimeout(() => { filt.isAra = e.target.value; render(); const el = document.querySelector('[data-f="isAra"]'); if (el){ el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 250); } });
+function syncFilters(){ document.querySelectorAll("[data-f]").forEach(el => { if (el.tagName === "SELECT") el.value = filt[el.dataset.f]; }); }
+const _render = render; render = function(){ _render(); syncFilters(); };
+setInterval(() => { if (!$("#modalRoot").innerHTML && ["panel","sureler","isler"].includes(view)) render(); }, 60000);
+
+/* ====================== BAŞLAT ====================== */
+Store.loadLocal(); setMode(); route();
+Store.connect();
+</script>
+</body>
+</html>

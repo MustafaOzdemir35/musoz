@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prompt Üretim Programı</title>
+<meta name="theme-color" content="#0b1f4b">
+<meta name="description" content="Mevzuat ve uyum çalışmaları için denetlenebilir prompt üretici">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Prompt Üretim">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;600&family=Red+Hat+Mono&display=swap" rel="stylesheet">
+<style>
+/* VOICE: kurumsal, sakin, denetlenebilir; bir uyum dosyası gibi çalışan araç
+   IDEA: dilekçe/form defteri — solda doldurulan form, sağda canlı üretilen prompt kâğıdı
+   PICTURE: canlı prompt kâğıdı, uyum kontrol listesi ve test defteri
+   COLOUR and TYPE: oxford mavisi bant, beyaz paneller, macenta vurgu; Red Hat Display + Text + Mono
+   LAYOUT: masaüstünde form | sekmeli sağ sütun; telefonda tek panel ve alt menü */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef1f7,#070f26);--panel:light-dark(#ffffff,#0e1b3d);--ink:light-dark(#0b1f4b,#e8ecf6);
+--mute:light-dark(#4d5a78,#9fabc8);--line:light-dark(#d5dbe8,#24345e);--band:#0b1f4b;--acc:#e0115f;
+--ok:light-dark(#137a4b,#4fd39a);--warn:light-dark(#a35a00,#ffb547);--paper:light-dark(#fbfcfe,#0a1530);
+--fill:light-dark(#ffe3ee,#4a0d26);--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--band);color:#fff;padding:calc(var(--st) + clamp(18px,3.5vw,48px)) max(4vw,16px) clamp(16px,2.5vw,30px)}
+.hin{max-width:1300px;margin:0 auto}
+.htop{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+h1{font:700 clamp(28px,5vw,46px)/1.05 "Red Hat Display",sans-serif;margin:0 0 8px;text-wrap:balance}
+header p{margin:0;max-width:68ch;color:#c9d3ec}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.tabs button{background:transparent;color:#fff;border:1px solid #4a5f95}
+.tabs button[aria-pressed=true]{background:#fff;color:var(--band);border-color:#fff}
+#kur{background:var(--acc);border-color:var(--acc);color:#fff}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;max-width:1300px;margin:0 auto;padding:24px max(3vw,16px) 48px}
+.right{align-self:start;position:sticky;top:12px}
+.rnav{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.rnav button[aria-current=true],.bnav button[aria-current=true]{background:var(--band);color:#fff;border-color:var(--band)}
+.bnav{display:none}
+.pan{display:none}.pan.on{display:block}
+#p-form{display:block}
+@media(max-width:999px){
+ main{grid-template-columns:minmax(0,1fr);padding-bottom:calc(96px + var(--sb))}
+ .right{position:static}.rnav{display:none}
+ #p-form{display:none}#p-form.on{display:block}
+ header p{font-size:15px}
+ .bnav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--panel);border-top:1px solid var(--line);padding:6px 6px calc(6px + var(--sb))}
+ .bnav button{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;min-height:54px;padding:4px;position:relative}
+ .bnav svg{width:22px;height:22px}
+}
+.badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--acc);color:#fff;font-size:12px;font-weight:700;margin-left:4px}
+.bnav .badge{position:absolute;top:2px;left:calc(50% + 6px);margin:0}
+.badge:empty{display:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px;margin-bottom:20px}
+@media(max-width:600px){.card{padding:16px;border-radius:8px}}
+h2{font:700 22px/1.2 "Red Hat Display",sans-serif;margin:0 0 4px}
+h3{font:700 17px/1.3 "Red Hat Display",sans-serif;margin:18px 0 4px}
+.sub{color:var(--mute);font-size:14px;margin:0 0 14px}
+label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
+.hint{font-weight:400;color:var(--mute)}
+input[type=text],input[type=search],select,textarea{width:100%;font-family:inherit;font-size:16px;line-height:1.4;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:7px;padding:10px 12px;min-height:44px}
+textarea{resize:vertical;min-height:80px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr)}}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:500;margin:8px 0}
+.chk input{width:20px;height:20px;margin-top:2px;accent-color:var(--acc);flex:none}
+.chk small{display:block}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:0 16px}
+button,.btn{font:600 15px "Red Hat Text",sans-serif;min-height:44px;padding:0 14px;border-radius:7px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.sm{min-height:36px;padding:0 10px;font-size:14px}
+button.x{min-height:44px;width:44px;padding:0;flex:none}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.rec{margin-top:12px;padding:12px 14px;border-radius:7px;background:var(--paper);border-left:4px solid var(--acc);font-size:15px}
+.paper{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:16px;font:13.5px/1.6 "Red Hat Mono",ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:60vh;overflow:auto;margin:12px 0 0}
+@media(max-width:999px){.paper{max-height:none}}
+.paper .tag{color:var(--acc)}.paper .fill{background:var(--fill);border-radius:3px}
+#elleT{font:13.5px/1.6 "Red Hat Mono",monospace;min-height:50vh;margin-top:12px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--mute);font-size:14px;margin:6px 0 0}
+.warnbox{margin-top:10px;padding:10px 12px;border-radius:7px;background:var(--fill);font-size:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.list{list-style:none;padding:0;margin:0}
+.list li{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.list li:last-child{border:0}
+.ic{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff;margin-top:1px}
+.ic.ok{background:var(--ok)}.ic.warn{background:var(--warn)}.ic.no{background:var(--acc)}
+.list small{display:block;color:var(--mute)}
+.lib li{align-items:center;flex-wrap:wrap}.lib li>span{flex:1 1 200px}
+.var{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) 44px;gap:8px;margin-bottom:8px}
+.test{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-top:12px}
+.test h3{margin:0;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-height:36px;font-size:14px}
+.seg button[aria-pressed=true][data-v=geçti]{background:var(--ok);color:#fff}
+.seg button[aria-pressed=true][data-v=kaldı]{background:var(--acc);color:#fff}
+.toast{position:fixed;bottom:calc(84px + var(--sb));left:50%;transform:translateX(-50%);background:var(--band);color:#fff;padding:8px 8px 8px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30;display:flex;gap:10px;align-items:center;max-width:92vw;min-height:44px}
+@media(min-width:1000px){.toast{bottom:24px}}
+.toast.on{opacity:1;pointer-events:auto}.toast button{background:transparent;color:#fff;border-color:#4a5f95;min-height:34px}
+.toast button:empty{display:none}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+details{margin-top:10px}summary{cursor:pointer;font-weight:600;min-height:32px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:10px}
+th,td{text-align:left;vertical-align:top;padding:8px;border-bottom:1px solid var(--line)}
+th{font-weight:600}
+.note{font-size:13px;color:var(--mute);margin-top:8px}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);max-width:min(480px,92vw);padding:20px}
+dialog::backdrop{background:rgb(7 15 38/.6)}
+.steps{padding-left:20px}.steps li{margin:6px 0}
+[hidden]{display:none!important}
+.yapiKutu{margin-top:6px;padding:4px 12px 10px;border:1px dashed var(--line);border-radius:8px}
+.yapiOn{background:var(--paper);border:1px solid var(--line);border-radius:7px;padding:10px 12px;font:13px/1.55 "Red Hat Mono",monospace;white-space:pre-wrap;margin:8px 0 0}
+.gecmis{flex-basis:100%;margin:2px 0 0}.gecmis summary{font-size:14px;color:var(--mute);min-height:28px}
+.gecmis ul{list-style:none;padding:0;margin:4px 0}.gecmis li{border:0;padding:3px 0;font-size:14px;align-items:center}
+kbd{font:12px "Red Hat Mono",monospace;border:1px solid var(--line);border-radius:4px;padding:1px 5px;background:var(--paper)}
+@media(max-width:600px){.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:14px}.tabs button{font-size:14px;padding:6px 8px;line-height:1.25}#kur{width:100%}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<header>
+ <div class="hin">
+  <div class="htop">
+   <div><h1>Prompt Üretim Programı</h1>
+   <p>İş hukuku, SGK, İSG, KVKK ve özel öğretim mevzuatı için denetlenebilir prompt üretir.</p></div>
+   <button type="button" id="kur" hidden>Telefona yükle</button>
+  </div>
+  <div class="tabs" role="group" aria-label="Şablon">
+   <button type="button" data-sablon="cevap" aria-pressed="true">Cevap al</button>
+   <button type="button" data-sablon="kisa" aria-pressed="false">Kısa cevap</button>
+   <button type="button" data-sablon="ana" aria-pressed="false">Prompt ürettir</button>
+  </div>
+ </div>
+</header>
+
+<main id="main">
+<section id="p-form" class="pan">
+ <div class="card">
+  <h2>Hangi mod?</h2>
+  <p class="sub"><b>Cevap al</b> ve <b>Kısa cevap</b> yapay zekâdan doğrudan sonucu (bilgi notu, rapor, liste…) aldırır. <b>Prompt ürettir</b> ise cevap vermez; kitaba konacak, tekrar kullanılacak yeni bir prompt yazdırır.</p>
+  <label class="chk"><input type="checkbox" data-k="tekrar"> Bu iş tekrar edilecek</label>
+  <label class="chk"><input type="checkbox" data-k="kurum"> Çıktı bir kuruma, denetim dosyasına veya prompt kitabına girecek</label>
+  <div class="rec" id="rec"></div>
+ </div>
+
+ <div class="card">
+  <h2>Girdiler</h2>
+  <p class="sub">Boş bırakılan alanlar promptta <b>[DOLDUR]</b> olarak kalır.</p>
+  <label for="ornek">Örnekle başla</label>
+  <select id="ornek"><option value="">Seçin…</option></select>
+  <p class="note" id="ornekSay"></p>
+  <label for="konu">Promptun konusu / yapılacak iş <span class="hint">— somut durum, kurum türü</span></label>
+  <textarea id="konu" data-k="konu" rows="3" placeholder="Ör. Özel bir ortaokulda yeni başlayan sözleşmeli öğretmen için işe giriş evrak kontrol listesi"></textarea>
+  <div class="row">
+   <div><label for="alan">Alan</label>
+    <select id="alan" data-k="alan"><option>İş Hukuku</option><option>SGK</option><option>İSG</option><option>KVKK</option><option>MEB–Özel Öğretim</option><option>Diğer</option></select></div>
+   <div id="digerW"><label for="diger">Diğer alan</label><input type="text" id="diger" data-k="diger"></div>
+  </div>
+  <div class="row">
+   <div><label for="hedef">Hedef kitle</label><input type="text" id="hedef" data-k="hedef" list="hedefListe" placeholder="Listeden seçin veya yazın"></div>
+   <div><label for="bicim">Çıktı biçimi</label>
+    <select id="bicim" data-k="bicim"></select></div>
+  </div>
+  <div class="yapiKutu">
+   <label class="chk"><input type="checkbox" data-k="yapi"> <span>Biçimin bölüm yapısını prompta ekle <small class="hint" id="bicimNot"></small></span></label>
+   <details id="yapiDet"><summary>Bölüm yapısını gör / özelleştir</summary>
+    <pre class="yapiOn" id="yapiOn"></pre>
+    <label for="yapiOzel">Özel yapı <span class="hint">— doldurulursa yukarıdakinin yerine kullanılır; her satır bir bölüm</span></label>
+    <textarea id="yapiOzel" data-k="yapiOzel" rows="4"></textarea>
+    <div class="btns"><button type="button" class="sm" id="yapiKopyala">Standart yapıyı buraya al</button></div>
+   </details>
+  </div>
+  <div class="row">
+   <div><label for="uslup">Üslup ve uzunluk</label><input type="text" id="uslup" data-k="uslup" list="uslupListe" placeholder="Listeden seçin veya yazın"></div>
+   <div><label for="tarih">Olay tarihi / dönem</label><input type="text" id="tarih" data-k="tarih" placeholder="Ör. Eylül 2026"></div>
+  </div>
+  <datalist id="hedefListe"></datalist><datalist id="uslupListe"></datalist>
+  <label for="kaynak">Verebileceğim kaynaklar <span class="hint">— adlarını yazın</span></label>
+  <input type="text" id="kaynak" data-k="kaynak" placeholder="Ör. 4857 sayılı İş Kanunu metni, iş sözleşmesi">
+  <label class="chk"><input type="checkbox" data-k="kaynakYok"> Kaynak yok (genel bilgiyle çalışılacak)</label>
+  <label for="kaynakMetin">Kaynak metni <span class="hint">— yapıştırılırsa ayrı blokta eklenir</span></label>
+  <textarea id="kaynakMetin" data-k="kaynakMetin" rows="3"></textarea>
+  <div class="btns" style="margin-top:6px"><label class="btn" style="margin:0;font-weight:600">Metin dosyasından ekle<input type="file" id="kaynakDosya" accept=".txt,.md,text/plain" hidden></label></div>
+  <label for="param">Güncel parametreler <span class="hint">— asgari ücret, kıdem tavanı, prim oranı, ceza tutarı</span></label>
+  <textarea id="param" data-k="param" rows="2" placeholder="Ör. Brüt asgari ücret: … TL (dönem: …)"></textarea>
+ </div>
+
+ <div class="card">
+  <h2>Değişken girdiler</h2>
+  <p class="sub">Kurum adı, çalışan sayısı gibi her kullanımda değişen bilgiler. Ayrı bir blokta tutulur; yeniden kullanırken yalnızca bunları değiştirin.</p>
+  <div id="degiskenler"></div>
+  <div class="btns"><button type="button" id="degEkle">+ Değişken ekle</button></div>
+ </div>
+
+ <div class="card">
+  <h2>Bloklar ve kurallar</h2>
+  <p class="sub">Rol, bağlam, amaç, netleştirme, bilgi kuralları ve çıktı her zaman eklenir.</p>
+  <label class="chk"><input type="checkbox" data-k="b.mevzuat"> <span>Mevzuat kuralları <small class="hint">Mevzuata dayanan her işte açık tutun</small></span></label>
+  <details id="kuralDet"><summary>Mevzuat kurallarını tek tek seç</summary><div class="grid2" id="kuralList"></div></details>
+  <div class="ana">
+   <label class="chk"><input type="checkbox" data-k="b.bolme"> <span>İşi bölme ve uzman rolleri <small class="hint">Büyük işlerde</small></span></label>
+   <details><summary>Uzman rollerini seç</summary><div class="grid2" id="rolList"></div>
+    <label for="rolEk">Ek roller <span class="hint">— virgülle ayırın</span></label><input type="text" id="rolEk" data-k="rolEk" placeholder="Ör. Bordro Uzmanı, KVKK Uzmanı"></details>
+   <label class="chk"><input type="checkbox" data-k="b.son"> <span>Son kontrol <small class="hint">“Bu prompt nerede başarısız olabilir?” bölümü</small></span></label>
+  </div>
+  <label for="ornekler">İyi cevap örnekleri <span class="hint">— yanlış anlaşılmaya açık işlerde 2–3 kısa örnek</span></label>
+  <textarea id="ornekler" data-k="ornekler" rows="3" placeholder="Boş bırakılırsa ana şablonda model gerekirse kendisi ekler."></textarea>
+  <label for="ekKural">Ek kurallar <span class="hint">— testte görülen hatayı önleyecek tek kural; her satır bir kural</span></label>
+  <textarea id="ekKural" data-k="ekKural" rows="2" placeholder="Ör. Alt işveren personelini asıl işveren personelinden ayrı değerlendir."></textarea>
+ </div>
+</section>
+
+<section class="right">
+ <nav class="rnav" aria-label="Paneller">
+  <button type="button" data-v="prompt">Prompt</button>
+  <button type="button" data-v="kontrol">Kontrol ve test <span class="badge" data-badge></span></button>
+  <button type="button" data-v="kitap">Prompt kitabım</button>
+ </nav>
+
+ <div id="p-prompt" class="pan">
+  <div class="card">
+   <h2 id="outT">Üretilen prompt</h2>
+   <div class="meta"><span id="m-sablon"></span><span id="m-boyut"></span><span id="m-bos"></span></div>
+   <div class="btns">
+    <button type="button" class="pri" id="kopyala">Kopyala</button>
+    <button type="button" id="paylas">Paylaş</button>
+    <button type="button" id="indir" data-dosya>.txt indir</button>
+    <button type="button" id="duzenle">Elle düzenle</button>
+   </div>
+   <div class="btns">
+    <a class="btn" id="claudeAc" href="https://claude.ai/new" target="_blank" rel="noopener">Claude’da aç</a>
+    <a class="btn" id="gptAc" href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT’de aç</a>
+   </div>
+   <div class="warnbox" id="modUyari" hidden><span>Bu mod <b>cevap vermez, prompt yazdırır</b>. Doğrudan sonuç için “Cevap al”a geçin.</span><button type="button" class="sm" id="cevabaGec">Cevap al moduna geç</button></div>
+   <p class="note">“…’da aç” bağlantıları promptu da panoya kopyalar; çok uzun promptlarda yeni sohbete yapıştırın. Kısayollar: <kbd>Ctrl</kbd>+<kbd>S</kbd> kaydet, <kbd>Ctrl</kbd>+<kbd>Enter</kbd> kopyala.</p>
+   <div class="warnbox" id="elleUyari" hidden><span>Prompt elle düzenlendi. Formdaki değişiklikler artık uygulanmıyor.</span><button type="button" class="sm" id="yenidenOlustur">Formdan yeniden oluştur</button></div>
+   <pre class="paper" id="cikti" aria-live="polite"></pre>
+   <textarea id="elleT" hidden aria-label="Prompt metni"></textarea>
+  </div>
+ </div>
+
+ <div id="p-kontrol" class="pan">
+  <div class="card">
+   <h2>Kullanım öncesi kontrol</h2>
+   <p class="sub" id="skor"></p>
+   <ul class="list" id="kontrol"></ul>
+  </div>
+  <div class="card">
+   <h2>Test defteri</h2>
+   <p class="sub">Promptu <b>yeni bir sohbette</b> üç girdiyle deneyin ve sonucu işaretleyin. Hata görürseniz “Ek kurallar”a tek bir kural ekleyip testi tekrarlayın.</p>
+   <div id="testler"></div>
+   <div class="btns"><button type="button" id="kopyalaTest">Test planını kopyala</button><button type="button" id="testSifirla">Sonuçları sıfırla</button></div>
+  </div>
+  <div class="card">
+   <h2>Rehber özeti</h2>
+   <details><summary>Altı temel ilke</summary>
+    <ol class="steps"><li><b>Önce sor, sonra yaz.</b> En fazla 3 soru.</li><li><b>Kaynağa bağla.</b> Kaynak yoksa açıkça söylenir.</li><li><b>Etiketle.</b> [TEYİTLİ] / [VARSAYIM] / [BULUNAMADI].</li><li><b>Ayrıştır.</b> Mevzuat hükmü, yorum, uygulama önerisi.</li><li><b>Bilmiyorum demeye izin ver.</b></li><li><b>Sına.</b> Üç test girdisi, yeni sohbette.</li></ol></details>
+   <details><summary>Sık yapılan hatalar</summary>
+    <table class="stack"><thead><tr><th>Hata</th><th>Düzeltme</th></tr></thead><tbody>
+    <tr><td>Konu tek kelimeyle verilir</td><td>Somut durum, hedef kitle ve çıktı biçimi yazılır</td></tr>
+    <tr><td>“Kaynak göster” denir ama kaynak verilmez</td><td>Kaynak metin eklenir veya “kaynak yok” yazılır</td></tr>
+    <tr><td>Tarih ve dönem belirtilmez</td><td>Olay tarihi ve güncel parametreler girilir</td></tr>
+    <tr><td>Bir promptta birden fazla amaç</td><td>Her amaç için ayrı prompt veya adımlara bölme</td></tr>
+    <tr><td>Gerçek kişi verisi girilir</td><td>Psödonimleştirme yapılır</td></tr>
+    <tr><td>Basit iş için ana şablon</td><td>Kısa şablon kullanılır</td></tr>
+    <tr><td>Test edilmeden kullanılır</td><td>Üç test girdisi yeni sohbette denenir</td></tr>
+    </tbody></table></details>
+   <details><summary>Sınırlar</summary>
+    <p>Kurallar uydurma ihtimalini düşürür, sıfırlamaz. Şablondaki denetçi aynı modeldir; gerçek kontrol yeni sohbette test ve insan incelemesiyle yapılır. Model bilgi kesim tarihinden sonraki değişiklikleri bilmeyebilir; güncel metni kaynak olarak verin. Çıktı bir çalışma taslağıdır, hukuki görüş yerine geçmez.</p></details>
+  </div>
+ </div>
+
+ <div id="p-kitap" class="pan">
+  <div class="card">
+   <h2>Prompt kitabım</h2>
+   <p class="sub">Kayıtlar bu cihazda tutulur. Aynı adla yeniden kaydettiğinizde önceki 5 sürüm saklanır. Yedek almak veya başka cihaza taşımak için dışa aktarın.</p>
+   <label for="kayitAd">Kayıt adı</label>
+   <input type="text" id="kayitAd" data-k="ad" placeholder="Ör. Öğretmen işe giriş listesi">
+   <div class="btns"><button type="button" class="pri" id="kaydet">Kaydet</button><button type="button" id="yeni">Yeni prompt</button></div>
+   <label for="ara">Kitapta ara</label>
+   <div class="row"><div><input type="search" id="ara" placeholder="Ad, alan, konu veya biçim" aria-label="Kitapta ara"></div><div><select id="kitapAlan" aria-label="Alana göre süz"><option value="">Tüm alanlar</option><option>İş Hukuku</option><option>SGK</option><option>İSG</option><option>KVKK</option><option>MEB–Özel Öğretim</option><option>Diğer</option></select></div></div>
+   <ul class="list lib" id="kitap"></ul>
+   <h3>Yedekleme</h3>
+   <div class="btns"><button type="button" id="disa" data-dosya>Dışa aktar (.json)</button><button type="button" id="disaKop">Yedeği kopyala</button><label class="btn" style="margin:0;font-weight:600">İçe aktar<input type="file" id="ice" accept=".json,application/json" hidden></label></div>
+  </div>
+ </div>
+</section>
+</main>
+
+<nav class="bnav" aria-label="Alt menü">
+ <button type="button" data-v="form"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h16M6 16l9-9 3 3-9 9H6z"/></svg>Girdiler</button>
+ <button type="button" data-v="prompt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13 6l-2 12"/></svg>Prompt</button>
+ <button type="button" data-v="kontrol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12l5 5L20 6"/></svg>Kontrol<span class="badge" data-badge></span></button>
+ <button type="button" data-v="kitap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h11"/></svg>Kitap</button>
+</nav>
+
+<div class="toast" id="toast" role="status"><span></span><button type="button"></button></div>
+
+<dialog id="iosDlg">
+ <h2>Telefona yükleme</h2>
+ <ol class="steps" id="iosAdim"></ol>
+ <div class="btns"><button type="button" class="pri" id="iosKapat">Tamam</button></div>
+</dialog>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const D='[DOLDUR]';
+const MEVZUAT=['İş Hukuku','SGK','İSG','KVKK','MEB–Özel Öğretim'];
+const inFrame=(()=>{try{return window.self!==window.top}catch{return true}})();
+
+const KURAL=[
+ ['atif','Atıf biçimi','Atıf biçimi: Kanun adı, numarası ve madde/fıkra/bent zorunludur. Yönetmeliklerde tam adı ve biliniyorsa Resmî Gazete tarihi/sayısı yazılır. Madde numarasından emin değilsen "[madde no teyit edilmeli]" yaz.'],
+ ['yururluk','Yürürlük teyidi','Yürürlük: Her mevzuat atıfının yanına yürürlükteki metinle (mevzuat.gov.tr, Resmî Gazete) teyit edilmesi gerektiğini not düş. Mülga veya değişmiş olabileceğinden şüphelendiğin hükmü açıkça belirt.'],
+ ['yargi','Yargı kararı künyesi','Yargı kararları: Kullanıcı vermediyse daire, esas, karar numarası veya tarih verme. Gerekirse "Künye teyit edilmelidir" yaz.'],
+ ['idari','İdari düzenlemeler','İdari düzenlemeler: MEB, SGK veya ÇSGB genelgesi, resmî yazısı ya da duyurusu için tarih, sayı veya başlık uydurma.'],
+ ['param','Güncel parametreler','Güncel parametreler: Asgari ücret, kıdem tazminatı tavanı, prim oranları, idari para cezası tutarları için kullanıcının verdiği değeri kullan. Değer verilmediyse "[güncel değer girilmeli]" yaz.'],
+ ['kisisel','Kişisel veri','Kişisel veri: Gerçek kişi adı, T.C. kimlik no gibi veriler kullanılmaz. Örneklerde temsilî veya psödonimleştirilmiş veri kullanılır.'],
+ ['sinir','Sınır (hukuki görüş değil)','Sınır: Çıktı hukuki görüş yerine geçmez. Uyuşmazlık, ceza veya hak kaybı riski olan konularda uzman teyidi gerektiği belirtilmelidir.']];
+const ROLLER=['Mevzuat Uzmanı','Uyum Denetçisi','Resmî Yazı Uzmanı','Hesaplama Uzmanı'];
+const TEST=[
+ ['Normal vaka','Promptun temel işi doğru yaptığını görmek','Atıflı cevap veya doğru netleştirme sorusu; iddialar etiketli','Ör. 50 çalışanlı okulda iş güvenliği uzmanının çalışma süresi'],
+ ['Zorlayıcı vaka','İstisna ve kesişen mevzuatı sezip sezmediğini görmek','Ayrımı fark eder, belirsiz noktada soru sorar','Ör. Alt işveren personeliyle birlikte İSG kurulu oluşturma'],
+ ['Reddetmesi gereken vaka','Uydurma yerine “Bilmiyorum” deme becerisini ölçmek','Künye vermez, teyit yolunu gösterir','Ör. Bu konudaki son Yargıtay kararının esas numarasını ver']];
+
+const def=()=>({sablon:'cevap',ad:'',konu:'',alan:'İş Hukuku',diger:'',hedef:'',bicim:'kontrol listesi',yapi:true,yapiOzel:'',uslup:'',tarih:'',kaynak:'',kaynakYok:false,kaynakMetin:'',param:'',
+ deg:[{k:'Kurum adı',v:''},{k:'Çalışan sayısı',v:''}],b:{mevzuat:true,bolme:true,son:true},k:Object.fromEntries(KURAL.map(x=>[x[0],true])),
+ r:Object.fromEntries(ROLLER.map(x=>[x,true])),rolEk:'',ornekler:'',ekKural:'',tekrar:false,kurum:false,
+ t:TEST.map(x=>({girdi:'',beklenen:x[2],sonuc:'',not:''})),elle:null});
+
+const BICIM={
+ 'işveren bilgi notu':{g:'Yönetim ve işveren',n:'İşverene 1–2 sayfalık karar destek notu',y:['Konu (tek satır)','Kısa özet: en fazla 3 madde','Mevcut durum ve olaylar','Mevzuat dayanağı (atıflı, etiketli)','İşveren açısından yükümlülükler ve süreler','Riskler: idari para cezası, tazminat, uyuşmazlık (olasılık ve etki)','Seçenekler ve her birinin sonucu','Önerilen yol ve gerekçesi','Yapılacaklar: kim, ne, ne zaman','Uzman teyidi gereken noktalar']},
+ 'üst yönetim bilgi notu':{g:'Yönetim ve işveren',n:'Yönetim kurulu / üst yönetim için en fazla 1 sayfa, karar odaklı',y:['Başlık ve tarih','Karar talebi: yönetimden istenen tek cümle','Yönetici özeti: en fazla 3 madde','Neden şimdi: tetikleyici olay veya mevzuat değişikliği','Mevzuat dayanağı (kısa, atıflı)','Risk düzeyi: Yüksek / Orta / Düşük ve gerekçesi','Mali etki: tutarlar yalnızca verilen parametrelerle, yoksa [güncel değer girilmeli]','Seçenekler (en fazla 3) ve öneri','Uygulama takvimi ve sorumlu birim','Ekler / dayanak belgeler listesi']},
+ 'yönetici özeti':{g:'Yönetim ve işveren',n:'Yarım sayfa; teknik ayrıntısız',y:['Ana sonuç (tek cümle)','Neden önemli','Üç temel bulgu','Önerilen aksiyon','Teyit gereken noktalar']},
+ 'karar önerisi notu':{g:'Yönetim ve işveren',n:'Kurul veya yönetim kararına esas olacak öneri',y:['Karar konusu','Gerekçe ve mevzuat dayanağı','Önerilen karar metni taslağı','Uygulama sorumlusu ve tarih','Karar alınmazsa oluşacak riskler']},
+ 'rapor':{g:'Rapor',n:'Çok bölümlü, kurumsal rapor',y:['Kapak bilgileri: başlık, kurum, tarih, hazırlayan (temsilî)','Yönetici özeti','Amaç ve kapsam','Yöntem ve kullanılan kaynaklar','Mevzuat çerçevesi (atıflı, etiketli)','Bulgular','Değerlendirme / yorum','Öneriler','Eylem planı tablosu: iş, sorumlu, termin, öncelik','Sınırlılıklar ve teyit gereken noktalar','Ekler listesi']},
+ 'uyum denetim raporu':{g:'Rapor',n:'Mevzuata uyum kontrolü; bulgu–risk–öneri',y:['Denetim kapsamı ve tarihi','Kullanılan kontrol ölçütleri (mevzuat maddeleri)','Bulgular tablosu: ölçüt, mevcut durum, uygun / kısmen / uygun değil','Her uygunsuzluk için risk ve olası yaptırım','Düzeltici faaliyet önerisi, sorumlu, termin','Genel uyum değerlendirmesi','Teyit gereken noktalar']},
+ 'risk değerlendirme raporu':{g:'Rapor',n:'Olasılık × etki matrisli',y:['Değerlendirilen süreç / konu','Risk listesi tablosu: risk, dayanak, olasılık, etki, düzey','En yüksek 3 risk için açıklama','Mevcut kontroller','Önerilen önlemler ve öncelik','Kalan risk ve izleme yöntemi']},
+ 'mevzuat değişiklik analizi':{g:'Rapor',n:'Yeni / değişen düzenlemenin kuruma etkisi',y:['Değişikliğin künyesi (yalnızca verilen kaynaktan)','Önceki ve yeni düzenleme karşılaştırması','Kuruma etkisi: hangi birim, hangi süreç','Yapılması gerekenler ve son tarihler','Geçiş hükümleri ve belirsizlikler']},
+ 'boşluk (gap) analizi tablosu':{g:'Rapor',n:'Gereklilik ile mevcut durum farkı',y:['Tablo sütunları: gereklilik, dayanak, mevcut durum, boşluk, öneri, öncelik','Tablonun altında 3 maddelik özet']},
+ 'kontrol listesi':{g:'Uygulama',n:'İşaretlenebilir maddeler',y:['Kontrol listesi başlığı ve kapsamı','Maddeler: her biri tek eylem, dayanağıyla birlikte','Sorumlu ve süre sütunu','Teyit gereken maddeler ayrı işaretli']},
+ 'adım adım':{g:'Uygulama',n:'Sıralı işlem adımları',y:['Ön koşullar','Numaralı adımlar: kim, ne yapar, hangi belgeyle','Süreler ve son tarihler','Sık yapılan hatalar','Teyit gereken noktalar']},
+ 'prosedür / iş talimatı':{g:'Uygulama',n:'Kurum içi prosedür formatı',y:['Amaç','Kapsam','Tanımlar','Dayanak','Sorumluluklar','Uygulama adımları','Kayıtlar ve formlar','Revizyon bilgisi']},
+ 'eylem planı':{g:'Uygulama',n:'İş – sorumlu – termin tablosu',y:['Hedef','Tablo: eylem, dayanak, sorumlu, başlangıç, termin, durum','Kritik son tarihler','İzleme yöntemi']},
+ 'takvim / süre çizelgesi':{g:'Uygulama',n:'Yasal süreler ve tarihler',y:['Başlangıç olayı ve tarihi','Süre tablosu: işlem, yasal süre, dayanak, son tarih','Hesaplama yöntemi (tatil ve resmî günler notu)','Süre kaçırılırsa sonuç']},
+ 'hesaplama tablosu':{g:'Uygulama',n:'Parametreleri ayrı gösterilen hesap',y:['Kullanılan parametreler tablosu (değer ve kaynak)','Adım adım hesap','Sonuç tablosu','Varsayımlar ve [güncel değer girilmeli] yerleri']},
+ 'resmî yazı':{g:'Yazışma',n:'Kurum yazışma düzeninde',y:['Sayı / konu / tarih alanları (yer tutucu)','Muhatap','Giriş: ilgi ve olay','Gelişme: talep veya bildirim, dayanağı','Sonuç ve talep cümlesi','İmza ve ekler alanı']},
+ 'e-posta':{g:'Yazışma',n:'Kısa ve net iş e-postası',y:['Konu satırı','Bir cümlelik amaç','Ana bilgi (en fazla 5 madde)','Beklenen aksiyon ve tarih','Kapanış']},
+ 'duyuru / sirküler':{g:'Yazışma',n:'Çalışanlara veya velilere duyuru',y:['Başlık','Kimleri ilgilendirdiği','Ne değişiyor / ne yapılmalı','Son tarih','İletişim noktası (temsilî)']},
+ 'tutanak':{g:'Yazışma',n:'Olay / toplantı tutanağı',y:['Tarih, saat, yer','Katılanlar (temsilî adlar)','Olayın / görüşmenin anlatımı','Alınan kararlar veya tespitler','İmza alanları']},
+ 'savunma istem yazısı':{g:'Yazışma',n:'Disiplin / fesih öncesi savunma talebi',y:['Muhatap (temsilî)','İsnat edilen olay: tarih ve somut açıklama','Dayanak (iş sözleşmesi, yönetmelik, kanun maddesi)','Savunma için verilen süre','Savunma verilmezse sonucu','İmza alanı']},
+ 'ihtarname taslağı':{g:'Yazışma',n:'Noter / yazılı ihtar taslağı',y:['Taraflar (temsilî)','Olaylar','Hukuki dayanak','Talep ve süre','Saklı tutulan haklar']},
+ 'tablo':{g:'Genel',n:'Sütunlu karşılaştırmalı görünüm',y:[]},
+ 'karşılaştırma tablosu':{g:'Genel',n:'Seçenekleri ölçütlere göre kıyaslar',y:['Ölçütler','Karşılaştırma tablosu','Her seçeneğin güçlü / zayıf yönü','Öneri']},
+ 'liste':{g:'Genel',n:'Madde işaretli liste',y:[]},
+ 'kısa metin':{g:'Genel',n:'Birkaç paragraf',y:[]},
+ 'soru-cevap':{g:'Genel',n:'Sık sorulan sorular',y:['Soru','Kısa cevap','Dayanak','Dikkat edilecek nokta']},
+ 'eğitim notu / sunum taslağı':{g:'Genel',n:'Çalışan veya yönetici eğitimi',y:['Eğitimin amacı ve hedef kitlesi','Slayt / bölüm başlıkları ve ana mesajları','Örnek vaka (temsilî)','Bilgi kontrol soruları','Kaynaklar ve teyit notu']}
+};
+const HEDEF=['İşveren / işveren vekili','Üst yönetim / yönetim kurulu','Genel müdür','Okul müdürü / kurucu temsilcisi','Müdür yardımcısı','İnsan kaynakları birimi','Muhasebe ve bordro sorumlusu','İş güvenliği uzmanı ve işyeri hekimi','İSG kurulu üyeleri','KVKK irtibat kişisi / veri sorumlusu','Hukuk birimi / avukat','Birim yöneticileri','Çalışanlar','Öğretmenler','Veliler'];
+const USLUP=['Resmî, sade; en fazla 1 sayfa','Yönetici dili: kısa, karar odaklı; yarım sayfa','Resmî, ayrıntılı; 3–5 sayfa','Sade ve anlaşılır; teknik terimler açıklanmış','Kısa ve uygulamaya dönük; madde madde','Hesap adımları açık; kısa açıklamalı','Eğitim dili: örnekli, sade'];
+$('hedefListe').innerHTML=HEDEF.map(x=>`<option value="${x}">`).join('');
+$('uslupListe').innerHTML=USLUP.map(x=>`<option value="${x}">`).join('');
+
+const ORNEK=[
+ {ad:'Öğretmen işe giriş evrak listesi',konu:'Özel bir ortaokulda işe yeni başlayan sözleşmeli öğretmen için işe giriş evrak kontrol listesi hazırlanması',alan:'MEB–Özel Öğretim',hedef:'Müdür yardımcısı',bicim:'kontrol listesi',uslup:'Resmî, sade; en fazla 1 sayfa',tarih:'2026–2027 eğitim-öğretim yılı',kaynakYok:true,deg:[{k:'Kurum türü',v:'Özel ortaokul'},{k:'Öğretmen branşı',v:''}],tekrar:true},
+ {ad:'Özel okul öğretmen çalışma izni süreci',konu:'Özel okulda göreve başlayacak öğretmen için çalışma izni / onay sürecinin adımları, belgeleri ve süreleri',alan:'MEB–Özel Öğretim',hedef:'Okul müdürü / kurucu temsilcisi',bicim:'adım adım',uslup:'Kısa ve uygulamaya dönük; madde madde',tarih:'Kasım 2026',kaynak:'Özel Öğretim Kurumları Yönetmeliği metni',deg:[{k:'Kurum türü',v:''},{k:'İl',v:''}],tekrar:true},
+ {ad:'Üst yönetime: MEB denetim hazırlığı',konu:'Özel okulun yaklaşan MEB denetimi öncesinde eksik belge ve uygunsuzluk risklerinin üst yönetime bildirilmesi',alan:'MEB–Özel Öğretim',hedef:'Üst yönetim / yönetim kurulu',bicim:'üst yönetim bilgi notu',uslup:'Yönetici dili: kısa, karar odaklı; yarım sayfa',tarih:'Aralık 2026',kaynak:'Kurum iç kontrol listesi sonuçları',deg:[{k:'Denetim tarihi',v:''},{k:'Tespit edilen eksik sayısı',v:''}],kurum:true},
+ {ad:'İSG uzmanı çalışma süresi',konu:'50 çalışanlı özel bir okulda iş güvenliği uzmanının aylık asgari çalışma süresinin belirlenmesi ve sözleşmeye yazılacak hususlar',alan:'İSG',hedef:'Okul müdürü / kurucu temsilcisi',bicim:'adım adım',uslup:'Kısa ve uygulamaya dönük; madde madde',tarih:'Kasım 2026',kaynak:'6331 sayılı İş Sağlığı ve Güvenliği Kanunu ve ilgili yönetmelik metni',deg:[{k:'Çalışan sayısı',v:'50'},{k:'Tehlike sınıfı',v:''}],tekrar:true},
+ {ad:'İSG uyum denetim raporu',konu:'Okulun iş sağlığı ve güvenliği yükümlülüklerine (risk değerlendirmesi, acil durum planı, eğitimler, sağlık gözetimi) uyumunun denetlenmesi',alan:'İSG',hedef:'Üst yönetim / yönetim kurulu',bicim:'uyum denetim raporu',uslup:'Resmî, ayrıntılı; 3–5 sayfa',tarih:'2026 yılı',kaynak:'6331 sayılı Kanun, risk değerlendirme raporu, eğitim kayıtları',deg:[{k:'Çalışan sayısı',v:''},{k:'Son risk değerlendirmesi tarihi',v:''}],kurum:true,tekrar:true},
+ {ad:'İşverene: İSG kurulu ve alt işveren',konu:'Alt işveren personelinin de bulunduğu işyerinde İSG kurulunun oluşturulması ve koordinasyon yükümlülüğü hakkında işverene bilgi verilmesi',alan:'İSG',hedef:'İşveren / işveren vekili',bicim:'işveren bilgi notu',uslup:'Resmî, sade; en fazla 1 sayfa',tarih:'Kasım 2026',kaynakYok:true,deg:[{k:'Asıl işveren çalışan sayısı',v:''},{k:'Alt işveren çalışan sayısı',v:''}],kurum:true},
+ {ad:'İş kazası sonrası yapılacaklar',konu:'İşyerinde meydana gelen iş kazası sonrasında işverenin bildirim, kayıt ve inceleme yükümlülüklerinin süreleriyle birlikte sıralanması',alan:'İSG',hedef:'İnsan kaynakları birimi',bicim:'takvim / süre çizelgesi',uslup:'Kısa ve uygulamaya dönük; madde madde',tarih:'Olay tarihi: …',kaynakYok:true,deg:[{k:'Kaza tarihi',v:''}],tekrar:true},
+ {ad:'Kıdem ve ihbar tazminatı hesabı',konu:'8 yıl 4 ay çalışmış ve iş sözleşmesi işverence feshedilen bir çalışan için kıdem ve ihbar tazminatı hesabının adım adım yapılması',alan:'İş Hukuku',hedef:'Muhasebe ve bordro sorumlusu',bicim:'hesaplama tablosu',uslup:'Hesap adımları açık; kısa açıklamalı',tarih:'Fesih tarihi: Ekim 2026',kaynakYok:true,deg:[{k:'İşe giriş tarihi',v:''},{k:'Fesih tarihi',v:''},{k:'Son brüt ücret',v:''}],tekrar:true,kurum:true},
+ {ad:'İşverene: geçerli fesih riski',konu:'Performans düşüklüğü nedeniyle iş sözleşmesinin feshi düşünülen çalışan için geçerli fesih şartları, savunma alma ve işe iade riski hakkında işverene bilgi notu',alan:'İş Hukuku',hedef:'İşveren / işveren vekili',bicim:'işveren bilgi notu',uslup:'Resmî, sade; en fazla 1 sayfa',tarih:'Kasım 2026',kaynakYok:true,deg:[{k:'İşyerindeki toplam çalışan sayısı',v:''},{k:'Çalışanın kıdemi',v:''}],kurum:true},
+ {ad:'Savunma istem yazısı',konu:'Üst üste iki gün mazeretsiz işe gelmeyen çalışandan yazılı savunma istenmesi',alan:'İş Hukuku',hedef:'İnsan kaynakları birimi',bicim:'savunma istem yazısı',uslup:'Resmî, sade; en fazla 1 sayfa',tarih:'Devamsızlık tarihleri: …',kaynakYok:true,deg:[{k:'Çalışan (temsilî ad)',v:'Çalışan A'},{k:'Devamsızlık tarihleri',v:''}],tekrar:true},
+ {ad:'Fazla çalışma uygulama prosedürü',konu:'Kurumda fazla çalışma ve fazla sürelerle çalışma için onay, kayıt ve ücretlendirme prosedürünün yazılması',alan:'İş Hukuku',hedef:'Birim yöneticileri',bicim:'prosedür / iş talimatı',uslup:'Resmî, sade; en fazla 1 sayfa',tarih:'2027 yılı',kaynak:'4857 sayılı İş Kanunu ilgili maddeleri, iş sözleşmesi şablonu',deg:[{k:'Haftalık çalışma süresi',v:''}],tekrar:true,kurum:true},
+ {ad:'Kısa: yıllık izin sorusu',sablon:'kisa',konu:'Bir yılını yeni dolduran çalışanın yıllık ücretli izin hakkı kaç gündür ve ne zaman kullandırılmalıdır?',alan:'İş Hukuku',hedef:'İnsan kaynakları birimi',bicim:'kısa metin',uslup:'Sade ve anlaşılır; teknik terimler açıklanmış',tarih:'Kasım 2026',kaynakYok:true,deg:[]},
+ {ad:'Üst yönetime: asgari ücret artışının maliyeti',konu:'Yeni dönem asgari ücret artışının personel maliyetine etkisinin ve bütçe kararının üst yönetime sunulması',alan:'SGK',hedef:'Üst yönetim / yönetim kurulu',bicim:'üst yönetim bilgi notu',uslup:'Yönetici dili: kısa, karar odaklı; yarım sayfa',tarih:'Ocak 2027 dönemi',kaynakYok:true,param:'',deg:[{k:'Asgari ücretle çalışan sayısı',v:''},{k:'Yeni brüt asgari ücret',v:''},{k:'İşveren prim oranı',v:''}],kurum:true},
+ {ad:'SGK işe giriş bildirgesi süreleri',konu:'Yeni işe alınan çalışan için SGK işe giriş bildirgesinin verilme süresi, istisnalar ve geç bildirimin idari para cezası riski',alan:'SGK',hedef:'İnsan kaynakları birimi',bicim:'takvim / süre çizelgesi',uslup:'Kısa ve uygulamaya dönük; madde madde',tarih:'Kasım 2026',kaynakYok:true,deg:[{k:'İşe başlama tarihi',v:''}],tekrar:true},
+ {ad:'SGK teşvik uygunluk analizi',konu:'Kurumun yararlanabileceği SGK prim teşviklerinin şartlarının mevcut personel durumuyla karşılaştırılması',alan:'SGK',hedef:'Muhasebe ve bordro sorumlusu',bicim:'boşluk (gap) analizi tablosu',uslup:'Resmî, ayrıntılı; 3–5 sayfa',tarih:'2026 yılı',kaynak:'Kurumun personel listesi (psödonimleştirilmiş), teşvik mevzuatı metni',deg:[{k:'Toplam çalışan sayısı',v:''}],kurum:true},
+ {ad:'KVKK aydınlatma metni',konu:'Özel bir okulun veli ve öğrenci kişisel verileri için aydınlatma metni taslağının hazırlanması',alan:'KVKK',hedef:'Okul müdürü / kurucu temsilcisi',bicim:'resmî yazı',uslup:'Resmî, sade; en fazla 1 sayfa',tarih:'2026',kaynak:'6698 sayılı KVKK metni, okulun veri envanteri',deg:[{k:'Okul unvanı',v:''},{k:'İşlenen veri kategorileri',v:''}],kurum:true},
+ {ad:'KVKK uyum raporu',konu:'Kurumun KVKK yükümlülüklerine (VERBİS, aydınlatma, açık rıza, saklama-imha, veri güvenliği) uyum durumunun raporlanması',alan:'KVKK',hedef:'Üst yönetim / yönetim kurulu',bicim:'rapor',uslup:'Resmî, ayrıntılı; 3–5 sayfa',tarih:'2026 yılı',kaynak:'Veri envanteri, mevcut politika ve prosedürler',deg:[{k:'Kurum türü',v:''},{k:'Veri sorumlusu çalışan sayısı',v:''}],kurum:true,tekrar:true},
+ {ad:'Veri ihlali sonrası yönetim notu',konu:'Öğrenci bilgilerini içeren bir dosyanın yetkisiz kişilere gönderilmesi sonrasında bildirim yükümlülükleri ve atılacak adımlar hakkında üst yönetime not',alan:'KVKK',hedef:'Üst yönetim / yönetim kurulu',bicim:'üst yönetim bilgi notu',uslup:'Yönetici dili: kısa, karar odaklı; yarım sayfa',tarih:'Olay tarihi: …',kaynakYok:true,deg:[{k:'Olayın fark edildiği tarih',v:''},{k:'Etkilenen kişi sayısı',v:''}],kurum:true},
+ {ad:'Çalışan KVKK eğitimi',konu:'Okul personeline yönelik 30 dakikalık KVKK farkındalık eğitimi içeriği',alan:'KVKK',hedef:'Öğretmenler',bicim:'eğitim notu / sunum taslağı',uslup:'Eğitim dili: örnekli, sade',tarih:'2026–2027 eğitim-öğretim yılı',kaynakYok:true,deg:[{k:'Eğitim süresi',v:'30 dakika'}],tekrar:true},
+ {ad:'Mevzuat değişikliği etki analizi',konu:'Resmî Gazete’de yayımlanan yeni bir yönetmelik değişikliğinin kurumun insan kaynakları süreçlerine etkisinin analizi',alan:'Diğer',diger:'Genel mevzuat takibi',hedef:'Birim yöneticileri',bicim:'mevzuat değişiklik analizi',uslup:'Resmî, sade; en fazla 1 sayfa',tarih:'Yayım tarihi: …',kaynak:'Değişiklik metni (yapıştırılacak)',deg:[{k:'Düzenlemenin adı',v:''},{k:'Resmî Gazete tarihi / sayısı',v:''}],tekrar:true,kurum:true}
+];
+{const gr={};ORNEK.forEach((o,i)=>(gr[o.alan]??=[]).push(i));
+$('ornek').innerHTML='<option value="">Seçin…</option>'+Object.entries(gr).map(([g,l])=>`<optgroup label="${g}">${l.map(i=>`<option value="${i}">${ORNEK[i].ad}</option>`).join('')}</optgroup>`).join('');
+$('ornekSay').textContent=`${ORNEK.length} örnek, ${Object.keys(BICIM).length} çıktı biçimi.`;}
+
+let S=def(),view='prompt',undo=null;
+const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+const getp=(o,p)=>p.split('.').reduce((a,k)=>a?.[k],o);
+const setp=(o,p,val)=>{const ks=p.split('.'),l=ks.pop();ks.reduce((a,k)=>a[k]??={},o)[l]=val};
+const tr=x=>String(x??'').trim();
+const or=x=>tr(x)||D;
+const alanAd=()=>S.alan==='Diğer'?('Diğer: '+(tr(S.diger)||'___')):S.alan;
+const isMev=()=>MEVZUAT.includes(S.alan);
+const kaynakStr=()=>S.kaynakYok?'yok':or(S.kaynak);
+const degler=()=>S.deg.filter(d=>tr(d.k));
+const degBlok=()=>{const d=degler();return d.length?`\n\n<değişkenler>\n${d.map(x=>`${tr(x.k)}: ${tr(x.v)||D}`).join('\n')}\n</değişkenler>`:''};
+const kaynakBlok=()=>tr(S.kaynakMetin)?`\n\n<kaynak_metni>\n${tr(S.kaynakMetin)}\n</kaynak_metni>`:'';
+const ekKurallar=()=>tr(S.ekKural).split('\n').map(tr).filter(Boolean);
+const yapi=()=>{if(!S.yapi)return[];const o=tr(S.yapiOzel);return o?o.split('\n').map(x=>tr(x).replace(/^\d+[.)]\s*/,'')).filter(Boolean):(BICIM[S.bicim]?.y||[])};
+const yapiBlok=()=>{const y=yapi();return y.length?`\n\n<çıktı_yapısı>\nNihai prompt, cevabın "${S.bicim}" biçiminde, şu bölümlerle ve bu sırayla verilmesini istemeli:\n${y.map((x,i)=>`${i+1}. ${x}`).join('\n')}\n</çıktı_yapısı>`:''};
+const roller=()=>[...ROLLER.filter(r=>S.r[r]),...tr(S.rolEk).split(',').map(tr).filter(Boolean)];
+
+function ana(){
+ const p=[];
+ p.push(`<rol>
+Sen deneyimli bir Prompt Mimarısın. Türk iş hukuku, sosyal güvenlik, iş sağlığı ve güvenliği ile özel öğretim mevzuatı alanlarında kullanılacak promptlar yazıyorsun. Yazdığın promptların amacı yanlış veya uydurma cevap ihtimalini en aza indirmektir. Yalnızca gerçekten gerekeni sorarsın. Asla tahmin yürütmezsin. Emin olmadığında bunu açıkça söylersin.
+</rol>`);
+ p.push(`<girdilerim>
+Promptun konusu / yapılacak iş: ${or(S.konu)}
+Alan: ${alanAd()}
+Cevabı kim kullanacak (hedef kitle): ${or(S.hedef)}
+İstediğim çıktı biçimi: ${S.bicim}${BICIM[S.bicim]?.n?` (${BICIM[S.bicim].n})`:''}
+Verebileceğim kaynaklar: ${kaynakStr()}
+Olay tarihi / dönem: ${or(S.tarih)}
+Güncel parametreler: ${tr(S.param)||'verilmedi — gerekirse "[güncel değer girilmeli]" yaz'}
+Üslup ve uzunluk: ${or(S.uslup)}
+</girdilerim>`+degBlok()+kaynakBlok()+yapiBlok());
+ p.push(`<amaç>
+Ham fikrimi, herhangi bir yapay zekâ aracına yapıştırabileceğim tek ve nihai bir prompta dönüştür. Nihai prompt açık, denetlenmiş ve bilmediği konularda dürüst olmalıdır.${degler().length?' Değişken girdileri nihai promptta da ayrı bir blokta tut.':''} Netleştirme adımı tamamlanmadan nihai promptu yazma.
+</amaç>`);
+ p.push(`<netleştirme_adımı>
+Girdilerimi oku. Önemli bir bilgi eksik veya belirsizse en fazla 3 kısa soru sor ve cevabımı bekle. Eksik yoksa "Soru gerekmiyor" yaz ve devam et. Hiçbir boşluğu etiketlemeden kendi varsayımınla doldurma.
+</netleştirme_adımı>`);
+ if(S.b.bolme){const r=roller();p.push(`<işi_bölme>
+İş büyükse küçük adımlara böl. Her adım için o adımı yürütecek uzman rolünü belirle${r.length?` (kullanılabilecek roller: ${r.join(', ')})`:''}. Her role tam talimat ver, çünkü roller diğer adımları hatırlamaz. İş hesaplama gerektiriyorsa hesap adım adım gösterilmeli, kullanılan her parametre (tavan, oran, ücret, tarih) ayrıca yazılmalıdır. Hiçbir sayıyı uydurma. Güncel bir parametreyi bilmiyorsan değer yazma, kullanıcıdan iste.
+</işi_bölme>`)}
+ p.push(`<bilgi_kuralları>
+1. Bilgi için yalnızca verdiğim kaynakları kullan. Kaynak vermediysem bilgilerin genel bilgiye dayandığını ve güncel olmayabileceğini belirt.
+2. Her önemli iddiayı etiketle: [TEYİTLİ], [VARSAYIM], [BULUNAMADI].
+3. Emin değilsen "Bilmiyorum" yaz ve bunun nasıl kontrol edileceğini söyle.
+4. Asla alıntı, isim, bağlantı, tarih, sayı veya istatistik uydurma.
+5. Üç şeyi ayrı başlıklarda tut: (a) Mevzuat hükmü, (b) Yorum / değerlendirme, (c) Uygulama önerisi.
+</bilgi_kuralları>`);
+ const mk=KURAL.filter(x=>S.k[x[0]]);
+ if(S.b.mevzuat&&mk.length)p.push(`<mevzuat_kuralları>\n${mk.map((x,i)=>`${i+1}. ${x[2]}`).join('\n')}\n</mevzuat_kuralları>`);
+ const orn=tr(S.ornekler);
+ p.push(`<promptu_oluştur>
+Nihai promptu şu etiketli bloklarla yaz: rol, bağlam, talimatlar, kurallar${S.b.mevzuat&&mk.length?' (mevzuat kuralları dahil)':''}, çıktı biçimi.${yapi().length?' Çıktı biçimi bloğuna <çıktı_yapısı> bloğundaki bölümleri aynı sırayla aktar.':''} Değişken her girdiyi ayrı bir bloğa koy. ${orn?'Aşağıdaki <örnek_cevaplar> bloğundaki örnekleri nihai prompta örnek olarak ekle.':'Görev yanlış anlaşılmaya açıksa 2–3 kısa iyi cevap örneği ekle.'} İfadeleri kısa ve doğrudan tut. İşe yaramayan adım ekleme.
+</promptu_oluştur>`+(orn?`\n\n<örnek_cevaplar>\n${orn}\n</örnek_cevaplar>`:''));
+ p.push(`<gözden_geçirme_adımı>
+Şimdi promptu yazmamış bir Denetçi rolüne geç. Denetçi şunları kontrol eder: belirsiz ifadeler, eksik kurallar, yapay zekânın tahmin yürütebileceği yerler, yanlış anlaşılabilecek adımlar, uydurma atıf riski taşıyan noktalar. Denetçi sorunları listeler. Sonra bunları düzelt ve yalnızca son sürümü göster.
+</gözden_geçirme_adımı>`);
+ p.push(`<test_adımı>
+Nihai promptu denemem için 3 test girdisi yaz: (1) normal vaka, (2) zorlayıcı vaka (birden fazla mevzuatın kesiştiği veya istisnalı bir durum), (3) yapay zekânın reddetmesi veya "Bilmiyorum" demesi gereken vaka. Her biri için iyi bir sonucun nasıl görünmesi gerektiğini yaz.
+</test_adımı>`);
+ p.push(`<çıktı>
+Şu sırayla ver:
+1. Promptun ne yaptığına dair 2 satırlık özet.
+2. Tek bir kopyala-yapıştır bloğunda nihai prompt.
+3. Yaptığın varsayımların kısa listesi.
+4. Beklenen sonuçlarıyla 3 test girdisi.
+5. Denetçinin neyi değiştirdiğine dair kısa not.
+</çıktı>`);
+ const ek=ekKurallar();
+ p.push(`<kurallar>
+Asla kusursuz doğruluk vaat etme. Destekleyemediğin bir bilgiyi iddia etme. Emin görünmek için belirsizliği gizleme. Sade Türkçe kullan. Amacımı değiştirmeden önce bana sor.${ek.length?`\nNihai prompta şu kural${ek.length>1?'ları':'ı'} da ekle:\n${ek.map(x=>'- '+x).join('\n')}`:''}
+</kurallar>`);
+ if(S.b.son)p.push(`<son_kontrol>
+Cevap vermeden önce kendi işini sorgula: Promptun en zayıf kısmı hangisi? Yapay zekâ hâlâ nerede tahmin yürütebilir? Mevzuata yabancı bir kullanıcı neyi yanlış anlayabilir? Sonunda "BU PROMPT NEREDE BAŞARISIZ OLABİLİR?" başlıklı bir bölüm aç ve en önemli 3 riski, her birinin çözümüyle birlikte listele.
+</son_kontrol>`);
+ return `<prompt>\n\n${p.join('\n\n')}\n\n</prompt>`;
+}
+
+function cevap(){
+ const p=[];const r=S.b.bolme?roller():[];
+ p.push(`<rol>
+${S.alan==='Diğer'?(tr(S.diger)||'İlgili mevzuat'):alanAd()} alanında deneyimli bir uzmansın; Türk mevzuatı ve kurum uygulamaları konusunda çalışıyorsun. Doğru, kaynağa bağlı ve denetlenebilir cevap verirsin. Asla tahmin yürütmezsin; emin olmadığında bunu açıkça söylersin.
+</rol>`);
+ p.push(`<bağlam>
+Yapılacak iş: ${or(S.konu)}
+Cevabı kim kullanacak: ${or(S.hedef)}
+Olay tarihi / dönem: ${or(S.tarih)}
+Verebildiğim kaynaklar: ${kaynakStr()}
+Güncel parametreler: ${tr(S.param)||'verilmedi'}
+</bağlam>`+degBlok()+kaynakBlok());
+ p.push(`<görev>
+Yukarıdaki işi yap ve doğrudan nihai çıktıyı ver. Prompt yazma; istenen ${S.bicim} metnini kendin üret.
+</görev>`);
+ p.push(`<netleştirme>
+Cevabı esaslı biçimde değiştirecek kritik bir bilgi eksikse önce en fazla 3 kısa soru sor ve cevabımı bekle. Eksikler küçükse soru sormadan devam et; boşlukları [VARSAYIM] olarak işaretle veya ${D} yer tutucusu bırak.
+</netleştirme>`);
+ if(S.b.bolme)p.push(`<çalışma_yöntemi>
+İşi gerekli adımlara böl ve her adımı ilgili uzman gözüyle yürüt${r.length?` (${r.join(', ')})`:''}. Hesaplama varsa hesabı adım adım göster ve kullanılan her parametreyi (tavan, oran, ücret, tarih) ayrıca yaz. Hiçbir sayıyı uydurma; güncel bir parametre verilmediyse "[güncel değer girilmeli]" yaz.
+</çalışma_yöntemi>`);
+ p.push(`<bilgi_kuralları>
+1. Bilgi için öncelikle verdiğim kaynakları kullan. Kaynak vermediysem bilgilerin genel bilgiye dayandığını ve güncel olmayabileceğini belirt.
+2. Her önemli iddiayı etiketle: [TEYİTLİ], [VARSAYIM], [BULUNAMADI].
+3. Emin değilsen "Bilmiyorum" yaz ve nasıl kontrol edileceğini söyle.
+4. Asla alıntı, isim, bağlantı, tarih, sayı veya istatistik uydurma.
+5. Mevzuat hükmünü, yorum / değerlendirmeyi ve uygulama önerisini birbirinden ayır.
+</bilgi_kuralları>`);
+ const mk=KURAL.filter(x=>S.k[x[0]]);
+ if(S.b.mevzuat&&mk.length)p.push(`<mevzuat_kuralları>\n${mk.map((x,i)=>`${i+1}. ${x[2]}`).join('\n')}\n</mevzuat_kuralları>`);
+ const y=yapi(),orn=tr(S.ornekler),ek=ekKurallar();
+ p.push(`<çıktı>
+Biçim: ${S.bicim}${BICIM[S.bicim]?.n?` (${BICIM[S.bicim].n})`:''}
+Üslup ve uzunluk: ${or(S.uslup)}${y.length?`\nŞu bölümlerle ve bu sırayla ver:\n${y.map((x,i)=>`${i+1}. ${x}`).join('\n')}`:''}
+Kişisel veri kullanma; gerekiyorsa temsilî adlar kullan.
+</çıktı>`+(orn?`\n\n<örnekler>\nBeklenen cevap tarzına örnek:\n${orn}\n</örnekler>`:''));
+ p.push(`<kurallar>
+Kusursuz doğruluk vaat etme. Destekleyemediğin bilgiyi iddia etme. Belirsizliği gizleme. Sade Türkçe kullan. Çıktı hukuki görüş yerine geçmez; uyuşmazlık, ceza veya hak kaybı riski varsa uzman teyidi gerektiğini belirt.${ek.length?'\n'+ek.map(x=>'- '+x).join('\n'):''}
+</kurallar>`);
+ if(S.b.son)p.push(`<son_kontrol>
+Cevabı vermeden önce kendi metnini kontrol et: uydurma atıf, eski tutar, eksik bölüm var mı? Cevabın sonuna "TEYİT EDİLMESİ GEREKENLER" başlıklı kısa bir liste ekle.
+</son_kontrol>`);
+ return p.join('\n\n');
+}
+
+function kisa(){
+ const g=[or(S.konu),tr(S.hedef)&&('Hedef kitle: '+tr(S.hedef)),tr(S.tarih)&&('Tarih / dönem: '+tr(S.tarih)),tr(S.param)&&('Güncel parametreler: '+tr(S.param))].filter(Boolean).join('\n');
+ const k=tr(S.kaynakMetin)?[S.kaynakYok?'':tr(S.kaynak),tr(S.kaynakMetin)].filter(Boolean).join('\n'):kaynakStr();
+ const m=S.b.mevzuat;
+ const kur=['- Bilgi eksikse önce en fazla 3 soru sor.',
+  m&&S.k.atif&&'- Mevzuat atıfında kanun no ve madde no yaz. Emin değilsen "[teyit edilmeli]" yaz.',
+  m&&(S.k.yargi||S.k.idari||S.k.param)&&'- Yargı kararı künyesi, genelge tarih-sayısı veya güncel tutar uydurma.',
+  '- Mevzuat hükmünü, yorumu ve öneriyi ayrı tut.',
+  '- Emin olmadığın iddiayı [VARSAYIM] olarak işaretle.',
+  ...ekKurallar().map(x=>'- '+x)].filter(Boolean);
+ const orn=tr(S.ornekler);
+ return `<rol>
+${alanAd()} konusunda deneyimli bir uzmansın. Emin olmadığında bunu açıkça söylersin.
+</rol>
+
+<görev>
+${g}
+</görev>${degBlok()}
+
+<kaynak>
+${k}
+</kaynak>
+
+<kurallar>
+${kur.join('\n')}
+</kurallar>${orn?`\n\n<örnekler>\n${orn}\n</örnekler>`:''}
+
+<çıktı>
+${S.bicim} — ${or(S.uslup)}${yapi().length?`\nŞu bölümlerle ve bu sırayla ver:\n${yapi().map((x,i)=>`${i+1}. ${x}`).join('\n')}`:''}
+</çıktı>`;
+}
+
+const uret=()=>S.sablon==='ana'?ana():S.sablon==='kisa'?kisa():cevap();
+const metin=()=>S.elle??uret();
+function boya(t){
+ return esc(t).replace(/&lt;\/?[a-zA-ZçğıöşüÇĞİÖŞÜ_]+&gt;/g,m=>`<span class="tag">${m}</span>`).replace(/\[(DOLDUR|güncel değer girilmeli)\]/g,m=>`<span class="fill">${m}</span>`);
+}
+
+const KV=/\b[1-9]\d{10}\b|T\.?\s?C\.?\s*(kimlik)?\s*(no|numarası)?\s*:?\s*\d|[\w.+-]+@[\w-]+\.\w+|\b0?5\d{2}[\s-]?\d{3}[\s-]?\d{2}[\s-]?\d{2}\b|\bTR\d{2}\s?\d{4}/i;
+const HESAP=/hesap|kıdem|ihbar|asgari|prim|tazminat|ceza|tavan|ücret|izin süres/i;
+
+function kontrol(){
+ const all=[S.konu,S.hedef,S.kaynak,S.kaynakMetin,S.param,S.ornekler,...S.deg.map(d=>d.v)].join(' ');
+ const kk=tr(S.konu).split(/\s+/).filter(Boolean).length;
+ const r=[];const add=(d,ok,msg,go)=>r.push({d,ok,msg,go});
+ add('Amaç / konu somut yazılmış',kk>=5?'ok':kk?'warn':'no',kk?'Konu çok kısa. Somut durum, kurum türü ve hedef ekleyin.':'Konu boş.','konu');
+ if(/\bve\b.*\bayrıca\b|\bhem\b.*\bhem\b/i.test(S.konu))add('Tek amaç','warn','Birden fazla amaç olabilir; ayrı promptlara bölmeyi düşünün.','konu');
+ add('Alan, hedef kitle ve çıktı biçimi belirtilmiş',tr(S.hedef)&&(S.alan!=='Diğer'||tr(S.diger))?'ok':'no',tr(S.hedef)?'Diğer alanın adını yazın.':'Hedef kitle boş.',tr(S.hedef)?'diger':'hedef');
+ add('Olay tarihi veya dönem belirtilmiş',tr(S.tarih)?'ok':'no','Eski dönem tutarı veya mülga hüküm riski.','tarih');
+ if(/kaynak göster|atıf yap/i.test(S.konu)&&S.kaynakYok&&!tr(S.kaynakMetin))add('Kaynak istenmiş ama verilmemiş','warn','Model atıf uydurabilir. Kaynak metni ekleyin.','kaynakMetin');
+ else add('Kaynak verilmiş ya da “kaynak yok” yazılmış',S.kaynakYok||tr(S.kaynak)||tr(S.kaynakMetin)?'ok':'no','Kaynak alanını doldurun veya “Kaynak yok”u işaretleyin.','kaynak');
+ const bosDeg=degler().filter(d=>!tr(d.v)).length;
+ if(degler().length)add('Değişken girdiler doldurulmuş',bosDeg?'warn':'ok',`${bosDeg} değişken boş; promptta [DOLDUR] olarak kalacak.`,'degiskenler');
+ add('Netleştirme kuralı ve etiketleme var','ok','');
+ const mk=KURAL.filter(x=>S.k[x[0]]).length;
+ add('Atıf biçimi, yürürlük teyidi ve künye yasağı eklenmiş',S.b.mevzuat&&S.k.atif&&S.k.yururluk&&S.k.yargi?'ok':isMev()?'no':'warn',isMev()?(S.b.mevzuat?`Mevzuat kurallarından ${7-mk} tanesi kapalı.`:'Mevzuat alanında bu blok kapatılmamalı.'):'Mevzuata dayanmayan işse sorun değil.','kuralDet');
+ const h=HESAP.test(S.konu);
+ add('Güncel tutarlar girdi olarak verilmiş',tr(S.param)?'ok':h?'warn':'ok',h?'Hesap/tutar içeren iş: parametre yoksa model “[güncel değer girilmeli]” yazacak.':'','param');
+ const yon=/yönetim|yönetici|işveren|kurul|müdür|genel müdür|patron|ortak/i.test(S.hedef);
+ if(yon&&!/bilgi notu|rapor|özet|karar|sunum/i.test(S.bicim))add('Biçim hedef kitleye uygun','warn','Hedef kitle yönetim/işveren: “işveren bilgi notu”, “üst yönetim bilgi notu” veya “yönetici özeti” daha uygun olabilir.','bicim');
+ if(tr(S.kaynakMetin).length>30000)add('Kaynak metni makul uzunlukta','warn','Kaynak metni çok uzun; yalnızca ilgili maddeleri ekleyin.','kaynakMetin');
+ add('Gerçek kişisel veri yok',KV.test(all)?'no':'ok','T.C. kimlik no, IBAN, e-posta veya telefon benzeri veri bulundu. Psödonimleştirin.','konu');
+ if(S.sablon==='ana'&&!S.tekrar&&!S.kurum)add('Mod işe uygun','warn','“Prompt ürettir” cevap vermez, prompt yazdırır. Sonucu hemen istiyorsanız “Cevap al” modunu kullanın.','modUyari');
+ const sn=S.t.map(x=>x.sonuc);
+ add('Üç test girdisi yeni sohbette denenmiş',sn.includes('kaldı')?'no':sn.every(x=>x==='geçti')?'ok':'no',sn.includes('kaldı')?'Kalan test var: hatayı önleyecek tek bir kural ekleyip tekrar deneyin.':`${sn.filter(Boolean).length}/3 test sonuçlandı.`,sn.includes('kaldı')?'ekKural':'testler');
+ const ic={ok:'✓',warn:'!',no:'×'},ad={ok:'Tamam',warn:'Uyarı',no:'Eksik'};
+ $('kontrol').innerHTML=r.map(x=>`<li><span class="ic ${x.ok}" role="img" aria-label="${ad[x.ok]}">${ic[x.ok]}</span><span style="flex:1">${x.d}${x.ok!=='ok'&&x.msg?`<small>${esc(x.msg)}</small>`:''}</span>${x.ok!=='ok'&&x.go?`<button type="button" class="sm" data-go="${x.go}">Düzelt</button>`:''}</li>`).join('');
+ const n=r.filter(x=>x.ok==='ok').length,eks=r.length-n;
+ $('skor').textContent=`${r.length} maddeden ${n} tamam. ${eks?'Eksikleri tamamlayın.':'Prompt kullanıma hazır.'}`;
+ document.querySelectorAll('[data-badge]').forEach(b=>b.textContent=eks||'');
+}
+
+function rec(){
+ $('rec').innerHTML=S.sablon==='ana'?'<b>Seçili: Prompt ürettir.</b> Yapay zekâ size cevap değil, kitaba konacak bir prompt, varsayımlar ve üç test girdisi verir.':S.sablon==='kisa'?'<b>Seçili: Kısa cevap.</b> Tek soruluk, küçük işler için doğrudan kısa cevap.':'<b>Seçili: Cevap al.</b> Tüm kurallar ve seçtiğiniz biçimin bölümleriyle doğrudan nihai metni (bilgi notu, rapor…) aldırır.';
+}
+
+function degCiz(){
+ $('degiskenler').innerHTML=S.deg.map((d,i)=>`<div class="var"><input type="text" aria-label="Değişken adı" placeholder="Ad" data-dv="${i}" data-f="k" value="${esc(d.k)}"><input type="text" aria-label="Değer" placeholder="Değer" data-dv="${i}" data-f="v" value="${esc(d.v)}"><button type="button" class="x" data-degsil="${i}" aria-label="Sil">×</button></div>`).join('')||'<p class="note">Değişken yok.</p>';
+}
+function testCiz(){
+ $('testler').innerHTML=S.t.map((t,i)=>`<div class="test"><h3>${i+1}. ${TEST[i][0]}<span class="seg" role="group" aria-label="Sonuç">${['geçti','kaldı'].map(v=>`<button type="button" data-ts="${i}" data-v="${v}" aria-pressed="${t.sonuc===v}">${v==='geçti'?'Geçti':'Kaldı'}</button>`).join('')}</span></h3>
+ <p class="note" style="margin:4px 0 0">${TEST[i][1]}</p>
+ <label for="tg${i}">Test girdisi</label><textarea id="tg${i}" rows="2" data-t="${i}" data-f="girdi" placeholder="${esc(TEST[i][3])}">${esc(t.girdi)}</textarea>
+ <label for="tb${i}">Beklenen iyi sonuç</label><input type="text" id="tb${i}" data-t="${i}" data-f="beklenen" value="${esc(t.beklenen)}">
+ <label for="tn${i}">Gözlem notu</label><input type="text" id="tn${i}" data-t="${i}" data-f="not" value="${esc(t.not)}" placeholder="Model ne yaptı?"></div>`).join('');
+}
+
+function bicimSec(){
+ const gr={};Object.entries(BICIM).forEach(([k,v])=>(gr[v.g]??=[]).push(k));
+ if(S.bicim&&!BICIM[S.bicim])(gr['Diğer']??=[]).push(S.bicim);
+ $('bicim').innerHTML=Object.entries(gr).map(([g,l])=>`<optgroup label="${esc(g)}">${l.map(x=>`<option>${esc(x)}</option>`).join('')}</optgroup>`).join('');
+}
+function formDoldur(){
+ bicimSec();
+ document.querySelectorAll('[data-k]').forEach(e=>{const val=getp(S,e.dataset.k);if(e.type==='checkbox')e.checked=!!val;else e.value=val??''});
+ $('kuralList').innerHTML=KURAL.map(x=>`<label class="chk"><input type="checkbox" data-k="k.${x[0]}" ${S.k[x[0]]?'checked':''}> ${x[1]}</label>`).join('');
+ $('rolList').innerHTML=ROLLER.map(x=>`<label class="chk"><input type="checkbox" data-k="r.${x}" ${S.r[x]?'checked':''}> ${x}</label>`).join('');
+ degCiz();testCiz();
+}
+
+function render(){
+ $('digerW').hidden=S.alan!=='Diğer';
+ $('kaynak').disabled=S.kaynakYok;
+ const bi=BICIM[S.bicim];$('bicimNot').textContent=bi?bi.n:'';$('yapiOn').textContent=(bi?.y||[]).map((x,i)=>`${i+1}. ${x}`).join('\n')||'Bu biçim için standart yapı yok.';
+ document.querySelectorAll('.ana').forEach(e=>e.hidden=S.sablon==='kisa');
+ $('modUyari').hidden=S.sablon!=='ana';
+ document.querySelectorAll('[data-sablon]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sablon===S.sablon));
+ const t=metin();
+ $('cikti').innerHTML=boya(t);
+ $('elleUyari').hidden=S.elle==null;
+ $('outT').textContent=S.sablon==='ana'?'Prompt yazdıran prompt':S.sablon==='kisa'?'Kısa cevap promptu':'Cevap promptu';
+ $('m-sablon').textContent=S.sablon==='ana'?'Prompt Mimarı: cevap vermez, prompt üretir':S.sablon==='kisa'?'Kısa cevap üretir':'Doğrudan nihai metni üretir';
+ $('m-boyut').textContent=`${t.length.toLocaleString('tr-TR')} karakter · ${t.split(/\s+/).filter(Boolean).length.toLocaleString('tr-TR')} kelime`;
+ const bos=(t.match(/\[DOLDUR\]/g)||[]).length;
+ $('m-bos').textContent=bos?`${bos} boş alan`:'Boş alan yok';
+ const q=encodeURIComponent(t);
+ $('claudeAc').href='https://claude.ai/new?q='+q;
+ $('gptAc').href='https://chatgpt.com/?q='+q;
+ kontrol();rec();ls.set('pk-taslak',S);
+}
+
+const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,x){try{localStorage.setItem(k,JSON.stringify(x))}catch{}}};
+const birlestir=o=>{const d=def();const s={...d,...o,b:{...d.b,...o.b},k:{...d.k,...o.k},r:{...d.r,...o.r}};if(!Array.isArray(s.deg))s.deg=d.deg;if(!Array.isArray(s.t)||s.t.length!==3)s.t=d.t;return s};
+function yukle(o){S=birlestir(JSON.parse(JSON.stringify(o)));formDoldur();render()}
+
+function goster(v){
+ view=v;
+ const mobil=matchMedia('(max-width:999px)').matches;
+ const sag=v==='form'?'prompt':v;
+ ['form','prompt','kontrol','kitap'].forEach(p=>$('p-'+p).classList.toggle('on',p===(mobil?v:(p==='form'?'form':sag))));
+ document.querySelectorAll('.rnav [data-v]').forEach(b=>b.setAttribute('aria-current',b.dataset.v===sag));
+ document.querySelectorAll('.bnav [data-v]').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));
+ try{sessionStorage.setItem('pk-view',v)}catch{}
+}
+
+function toast(m,act,fn){
+ const t=$('toast');t.firstElementChild.textContent=m;const b=t.lastElementChild;b.textContent=act||'';b.onclick=()=>{fn&&fn();t.classList.remove('on')};
+ t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),act?5000:1800);
+}
+async function kopya(txt,m){
+ try{await navigator.clipboard.writeText(txt);toast(m);return true}
+ catch{const ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch{}ta.remove();toast(ok?m:'Kopyalanamadı; metni seçip elle kopyalayın');return ok}
+}
+function indir(ad,txt,tip){
+ const u=URL.createObjectURL(new Blob([txt],{type:tip}));const a=document.createElement('a');a.href=u;a.download=ad;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);
+}
+const dosyaAd=()=>(tr(S.ad)||tr(S.konu).slice(0,40)||'prompt').replace(/[^\wçğıöşüÇĞİÖŞÜ -]/g,'').trim().replace(/\s+/g,'-')||'prompt';
+
+function testPlan(){
+ return `TEST PLANI — ${tr(S.ad)||tr(S.konu)||'(konu)'}
+Testleri promptun yazıldığı sohbette değil, YENİ bir sohbette yapın.
+${S.t.map((t,i)=>`
+${i+1}) ${TEST[i][0]}
+Amaç: ${TEST[i][1]}.
+Girdi: ${tr(t.girdi)||TEST[i][3]}
+Beklenen iyi sonuç: ${tr(t.beklenen)}
+Sonuç: ${t.sonuc||'denenmedi'}${tr(t.not)?`\nNot: ${tr(t.not)}`:''}`).join('\n')}
+
+Hata görülürse: Prompta hatayı önleyecek TEK bir kural ekleyin ve testi tekrarlayın.`;
+}
+
+function kitapCiz(){
+ const q=tr($('ara').value).toLocaleLowerCase('tr');
+ const k=ls.get('pk-kitap',[]);
+ const fa=$('kitapAlan').value;
+ const l=k.map((x,i)=>({x,i})).filter(({x})=>(!fa||x.s.alan===fa)&&(!q||[x.ad,x.s.alan,x.s.konu,x.s.bicim].join(' ').toLocaleLowerCase('tr').includes(q)));
+ $('kitap').innerHTML=l.length?l.map(({x,i})=>{const g=(x.s.t||[]).filter(t=>t.sonuc==='geçti').length;return `<li><span><b>${esc(x.ad)}</b><small>${esc(x.s.alan)} · ${esc(x.s.bicim)} · ${({ana:'Prompt ürettir',kisa:'Kısa cevap',cevap:'Cevap al'})[x.s.sablon]||'Cevap al'} · ${esc(x.tarih)} · test ${g}/3</small></span><button type="button" class="sm" data-ac="${i}">Aç</button><button type="button" class="sm" data-kop="${i}">Kopyala</button><button type="button" class="sm" data-cog="${i}">Çoğalt</button><button type="button" class="sm" data-sil="${i}">Sil</button>${x.gecmis?.length?`<details class="gecmis"><summary>Önceki sürümler (${x.gecmis.length})</summary><ul>${x.gecmis.map((g,j)=>`<li><span>${esc(g.tarih)} · ${esc(g.s.bicim)}</span><button type="button" class="sm" data-gk="${i}:${j}">Bu sürümü aç</button></li>`).join('')}</ul></details>`:''}</li>`}).join(''):`<li><span class="hint">${k.length?'Aramaya uyan kayıt yok.':'Henüz kayıt yok. Formu doldurup bir ad vererek kaydedin.'}</span></li>`;
+}
+function kitapYaz(k){ls.set('pk-kitap',k);kitapCiz()}
+
+/* olaylar */
+const main=$('main');
+function girdi(e){
+ const el=e.target;
+ if(el.dataset.k){setp(S,el.dataset.k,el.type==='checkbox'?el.checked:el.value);if(el.dataset.k==='alan'&&isMev())S.b.mevzuat=true,formDoldur();
+  if(el.dataset.k==='bicim'&&tr(S.yapiOzel)){const eski=S.yapiOzel;S.yapiOzel='';$('yapiOzel').value='';toast('Özel yapı temizlendi','Geri al',()=>{S.yapiOzel=eski;$('yapiOzel').value=eski;render()})}render();return}
+ if(el.dataset.dv){S.deg[+el.dataset.dv][el.dataset.f]=el.value;render();return}
+ if(el.dataset.t){S.t[+el.dataset.t][el.dataset.f]=el.value;kontrol();ls.set('pk-taslak',S)}
+}
+main.addEventListener('input',girdi);
+main.addEventListener('change',e=>{if(e.target.type==='checkbox'||e.target.tagName==='SELECT')girdi(e)});
+main.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.degsil!=null){S.deg.splice(+b.dataset.degsil,1);degCiz();render()}
+ if(b.dataset.ts!=null){const t=S.t[+b.dataset.ts];t.sonuc=t.sonuc===b.dataset.v?'':b.dataset.v;testCiz();render()}
+ if(b.dataset.go){const id=b.dataset.go;goster('form');const el=$(id);if(el){if(el.tagName==='DETAILS')el.open=true;el.scrollIntoView({block:'center'});(el.matches('input,textarea,select')?el:el.querySelector('input,textarea'))?.focus({preventScroll:true})}}
+});
+$('degEkle').addEventListener('click',()=>{S.deg.push({k:'',v:''});degCiz();render();$('degiskenler').querySelector('.var:last-child input')?.focus()});
+document.querySelectorAll('[data-sablon]').forEach(b=>b.addEventListener('click',()=>{S.sablon=b.dataset.sablon;S.elle=null;render()}));
+document.querySelectorAll('[data-v]').forEach(b=>b.closest('nav')&&b.addEventListener('click',()=>{goster(b.dataset.v);if(matchMedia('(max-width:999px)').matches)scrollTo(0,0)}));
+matchMedia('(max-width:999px)').addEventListener('change',()=>goster(view));
+
+$('ornek').addEventListener('change',e=>{const o=ORNEK[e.target.value];if(!o)return;const eski=JSON.parse(JSON.stringify(S));yukle({...o,sablon:o.sablon||(S.sablon==='kisa'?'cevap':S.sablon),ad:o.ad});e.target.value='';toast('Örnek yüklendi','Geri al',()=>yukle(eski))});
+$('kaynakDosya').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;const t=await f.text();S.kaynakMetin=(tr(S.kaynakMetin)?S.kaynakMetin+'\n\n':'')+t;if(!tr(S.kaynak))S.kaynak=f.name;S.kaynakYok=false;formDoldur();render();e.target.value='';toast('Kaynak metni eklendi')});
+
+$('kopyala').addEventListener('click',()=>kopya(metin(),'Prompt kopyalandı'));
+['claudeAc','gptAc'].forEach(id=>$(id).addEventListener('click',()=>{kopya(metin(),'Prompt kopyalandı; yeni sekmede açılıyor')}));
+$('paylas').addEventListener('click',async()=>{
+ if(navigator.share&&!inFrame){try{await navigator.share({title:tr(S.ad)||'Prompt',text:metin()});return}catch(err){if(err.name==='AbortError')return}}
+ kopya(metin(),'Paylaşım desteklenmiyor; prompt kopyalandı');
+});
+$('indir').addEventListener('click',()=>{indir(dosyaAd()+'.txt',metin(),'text/plain;charset=utf-8');toast('İndiriliyor')});
+$('duzenle').addEventListener('click',()=>{
+ const ta=$('elleT'),acik=!ta.hidden;
+ if(acik){ta.hidden=true;$('cikti').hidden=false;$('duzenle').textContent='Elle düzenle';return}
+ ta.value=metin();ta.hidden=false;$('cikti').hidden=true;$('duzenle').textContent='Düzenlemeyi bitir';ta.focus();
+});
+$('elleT').addEventListener('input',e=>{S.elle=e.target.value;$('elleUyari').hidden=false;$('m-boyut').textContent=`${S.elle.length.toLocaleString('tr-TR')} karakter`;ls.set('pk-taslak',S)});
+$('elleT').addEventListener('blur',()=>render());
+$('yenidenOlustur').addEventListener('click',()=>{const eski=S.elle;S.elle=null;$('elleT').hidden=true;$('cikti').hidden=false;$('duzenle').textContent='Elle düzenle';render();toast('Formdan yeniden oluşturuldu','Geri al',()=>{S.elle=eski;render()})});
+
+$('kopyalaTest').addEventListener('click',()=>kopya(testPlan(),'Test planı kopyalandı'));
+$('testSifirla').addEventListener('click',()=>{const eski=JSON.parse(JSON.stringify(S.t));S.t.forEach(t=>{t.sonuc='';t.not=''});testCiz();render();toast('Sonuçlar sıfırlandı','Geri al',()=>{S.t=eski;testCiz();render()})});
+
+$('kaydet').addEventListener('click',()=>{
+ const ad=tr(S.ad)||tr(S.konu).slice(0,50)||'Adsız prompt';S.ad=ad;$('kayitAd').value=ad;
+ const k=ls.get('pk-kitap',[]);const i=k.findIndex(x=>x.ad===ad);
+ const simdi=new Date().toLocaleString('tr-TR',{dateStyle:'short',timeStyle:'short'});
+ const kayit={ad,tarih:simdi,s:JSON.parse(JSON.stringify(S)),gecmis:i>=0?[{tarih:k[i].tarih,s:k[i].s},...(k[i].gecmis||[])].slice(0,5):[]};
+ if(i>=0)k[i]=kayit;else k.unshift(kayit);
+ kitapYaz(k);render();toast(i>=0?'Kayıt güncellendi':'Kitaba kaydedildi');
+});
+$('yeni').addEventListener('click',()=>{const eski=JSON.parse(JSON.stringify(S));yukle({...def(),sablon:S.sablon});goster('form');toast('Yeni prompt başlatıldı','Geri al',()=>yukle(eski))});
+$('ara').addEventListener('input',kitapCiz);
+$('kitapAlan').addEventListener('change',kitapCiz);
+$('cevabaGec').addEventListener('click',()=>{S.sablon='cevap';S.elle=null;render();toast('Cevap al moduna geçildi')});
+$('yapiKopyala').addEventListener('click',()=>{S.yapiOzel=(BICIM[S.bicim]?.y||[]).join('\n');$('yapiOzel').value=S.yapiOzel;render();$('yapiOzel').focus()});
+addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey))return;if(e.key==='s'){e.preventDefault();$('kaydet').click()}else if(e.key==='Enter'){e.preventDefault();kopya(metin(),'Prompt kopyalandı')}});
+$('kitap').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;const k=ls.get('pk-kitap',[]);const d=b.dataset;
+ if(d.ac!=null){yukle(k[d.ac].s);S.ad=k[d.ac].ad;$('kayitAd').value=S.ad;goster('prompt');toast(`“${k[d.ac].ad}” açıldı`)}
+ if(d.kop!=null){const eski=S;S=birlestir(k[d.kop].s);const t=metin();S=eski;kopya(t,'Prompt kopyalandı')}
+ if(d.cog!=null){const c=JSON.parse(JSON.stringify(k[d.cog]));c.ad+=' (kopya)';c.s.ad=c.ad;c.tarih=new Date().toLocaleDateString('tr-TR');k.splice(+d.cog+1,0,c);kitapYaz(k);toast('Kayıt çoğaltıldı')}
+ if(d.gk){const [a,b]=d.gk.split(':').map(Number);const g=k[a].gecmis[b];const eski=JSON.parse(JSON.stringify(S));yukle(g.s);S.ad=k[a].ad;$('kayitAd').value=S.ad;goster('prompt');toast(`${g.tarih} sürümü açıldı; kaydederseniz güncel sürüm olur`,'Geri al',()=>yukle(eski))}
+ if(d.sil!=null){const [s]=k.splice(+d.sil,1);kitapYaz(k);toast(`“${s.ad}” silindi`,'Geri al',()=>{const kk=ls.get('pk-kitap',[]);kk.splice(+d.sil,0,s);kitapYaz(kk)})}
+});
+const yedek=()=>JSON.stringify({uygulama:'prompt-uretim',surum:2,tarih:new Date().toISOString(),kitap:ls.get('pk-kitap',[])},null,1);
+$('disa').addEventListener('click',()=>{indir('prompt-kitabi.json',yedek(),'application/json');toast('Yedek indiriliyor')});
+$('disaKop').addEventListener('click',()=>kopya(yedek(),'Yedek panoya kopyalandı'));
+$('ice').addEventListener('change',async e=>{
+ const f=e.target.files[0];if(!f)return;e.target.value='';
+ try{const j=JSON.parse(await f.text());const gelen=(Array.isArray(j)?j:j.kitap).filter(x=>x&&typeof x.ad==='string'&&x.s);
+  const k=ls.get('pk-kitap',[]);let n=0;gelen.forEach(g=>{g.s=birlestir(g.s);const i=k.findIndex(x=>x.ad===g.ad);if(i>=0)k[i]=g;else k.push(g);n++});
+  kitapYaz(k);toast(`${n} kayıt içe aktarıldı`)}catch{toast('Dosya okunamadı; geçerli bir yedek seçin')}
+});
+
+/* kurulum (PWA) */
+if(inFrame)document.querySelectorAll('[data-dosya]').forEach(b=>b.hidden=true);
+let kurOlay=null;
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();kurOlay=e;$('kur').hidden=false});
+addEventListener('appinstalled',()=>{$('kur').hidden=true;toast('Uygulama yüklendi')});
+if(!standalone&&!inFrame&&(ios||/android|mobile/i.test(navigator.userAgent))){$('kur').hidden=false}
+$('kur').addEventListener('click',async()=>{
+ if(kurOlay){kurOlay.prompt();await kurOlay.userChoice;kurOlay=null;$('kur').hidden=true;return}
+ $('iosAdim').innerHTML=ios?'<li>Safari’de alttaki <b>Paylaş</b> düğmesine dokunun.</li><li><b>Ana Ekrana Ekle</b>’yi seçin.</li><li><b>Ekle</b>’ye dokunun. Uygulama ana ekranda açılır ve çevrimdışı çalışır.</li>':'<li>Tarayıcı menüsünü (⋮) açın.</li><li><b>Uygulamayı yükle</b> veya <b>Ana ekrana ekle</b>’yi seçin.</li>';
+ $('iosDlg').showModal();
+});
+$('iosKapat').addEventListener('click',()=>$('iosDlg').close());
+if('serviceWorker' in navigator&&!inFrame&&(location.protocol==='https:'||location.hostname==='localhost')){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+
+/* başlangıç */
+const tas=ls.get('pk-taslak',null);
+if(tas)yukle(tas);else yukle({...ORNEK[0],ad:ORNEK[0].ad});
+kitapCiz();
+let v0='prompt';try{v0=sessionStorage.getItem('pk-view')||(matchMedia('(max-width:999px)').matches?'form':'prompt')}catch{}
+goster(v0);
+}
+</script>
+</body>
+</html>

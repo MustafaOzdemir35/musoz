@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AppSheet Kurulum Rehberi</title>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:ital,wght@0,400;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: kurumsal kurulum kılavuzu; sakin, adım adım.
+   IDEA: teknik şartname dosyası — numaralı bölümler, kopyalanabilir formül kartları.
+   PICTURE: üstte uygulamanın veri yapısı şeması (tablolar ve bağları).
+   COLOUR and TYPE: beyaz, mürekkep, derin camgöbeği #0b5d63; Libre Caslon başlık + Inter.
+   LAYOUT: koyu kapak bandı + şema, yapışkan bölüm bağlantıları, sonra bölümler. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1416);--ink:light-dark(#14161a,#e8eef0);--mut:light-dark(#5b636b,#9aa7ad);--line:light-dark(#dfe3e6,#24333a);--soft:light-dark(#f3f6f7,#132024);--acc:light-dark(#0b5d63,#5cc3c9);--code:light-dark(#f6f8f8,#0f1c20)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.alt{background:var(--soft)}
+.wrap{max-width:1040px;margin:0 auto}
+h1,h2,h3{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;line-height:1.1;text-wrap:balance;margin:0 0 12px}
+h2{font-size:clamp(26px,3.2vw,34px)}h3{font-size:21px;margin-top:28px}
+.lead{color:var(--mut);max-width:68ch}.small{font-size:14px;color:var(--mut)}
+.hero{background:light-dark(#0b5d63,#0a3a3f);color:#fff}
+.hero h1{font-size:clamp(34px,5vw,56px);color:#fff;max-width:20ch}.hero h1 em{color:#9fe6dc}
+.hero p{color:rgba(255,255,255,.88);max-width:62ch;font-size:18px}
+.hg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center}
+.fig{position:relative;min-height:320px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.meta{display:flex;gap:18px;flex-wrap:wrap;margin-top:18px;font-size:14px;color:rgba(255,255,255,.8)}.meta b{color:#fff;font-size:22px;font-family:"Libre Caslon Text",serif;font-weight:400;display:block}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.scroll{overflow-x:auto}nav .scroll{display:flex;gap:2px;max-width:1040px;margin:0 auto;padding:0 max(5vw,16px)}
+nav a{flex:none;padding:12px;color:var(--mut);text-decoration:none;font-weight:500;font-size:15px;min-height:44px}nav a:hover{color:var(--ink)}
+.steps{padding-left:22px}.steps li{margin-bottom:10px;padding-left:4px}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:14px 0}th{text-align:left;font-size:13px;color:var(--mut);border-bottom:1px solid var(--ink);padding:8px}td{border-bottom:1px solid var(--line);padding:9px 8px;vertical-align:top}td:first-child{font-weight:600}
+code{font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--code);padding:1px 5px;border-radius:3px;overflow-wrap:anywhere}
+.code{border:1px solid var(--line);border-radius:6px;margin:12px 0;background:var(--code)}
+.code .ch{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 8px 6px 14px;border-bottom:1px solid var(--line);font-size:14px;font-weight:600}
+pre{margin:0;padding:12px 14px;overflow-x:auto}pre code{background:none;padding:0;overflow-wrap:normal}
+button{font:inherit;font-size:14px;min-height:36px;padding:4px 14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:4px;cursor:pointer;flex:none}
+button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.note{border-left:4px solid var(--acc);background:var(--soft);padding:12px 14px;margin-top:18px;font-size:15px}
+.dark{background:light-dark(#0b5d63,#0a3a3f);color:#fff}.dark b{color:#fff}
+html{scroll-padding-top:60px}
+@media(max-width:760px){.hg{grid-template-columns:minmax(0,1fr)}.fig{min-height:260px}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut);font-weight:400}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head><body>
+<header class="band hero"><div class="wrap hg">
+<div><h1>AppSheet ile mobil uygulama <em>kurulum rehberi</em></h1>
+<p>Gıda, Su ve Havuz Hijyeni Uyum Yönetim Sistemi; Google E-Tablolar ve AppSheet üzerinde, telefonda kamerayla kayıt alan, çevrimdışı çalışan bir uygulama olarak.</p>
+<div class="meta"><span><b>11</b>tablo</span><span><b>20</b>görev</span><span><b>17</b>denetim maddesi</span><span><b>1</b>otomatik DÖF</span></div></div>
+<div class="fig"><svg id="schema" role="img" aria-label="Tablolar arası ilişki şeması"></svg></div>
+</div></header>
+<nav><div class="scroll"><a href="#hazirlik">Hazırlık</a><a href="#olustur">Oluşturma</a><a href="#kayitlar">Kayıtlar</a><a href="#gorevler">Görevler</a><a href="#dof">DÖF</a><a href="#denetim">Denetim</a><a href="#belgeler">Belgeler</a><a href="#ekranlar">Ekranlar</a><a href="#guvenlik">Yetkiler</a><a href="#telefon">Telefona kurulum</a></div></nav>
+
+<section id="hazirlik" class="band"><div class="wrap">
+<h2>1. Hazırlık: şablonu Google E-Tablolar'a alın</h2>
+<p class="lead">Bütün uygulama tek bir Google E-Tablosunun üstüne kurulur. Her sekme bir tablodur; fotoğraflar okulun Drive'ına gider.</p>
+<ol class="steps">
+<li><b>Uyum_AppSheet_Sablon.xlsx</b> dosyasını okul Google hesabınızla <b>Google Drive</b>'a yükleyin.</li>
+<li>Dosyaya çift tıklayın, sonra <b>Dosya › Google E-Tablolar olarak kaydet</b>. Açılan yeni E-Tabloyu kullanın; .xlsx olanı silebilirsiniz.</li>
+<li><b>Kullanicilar</b> sekmesine kayıt girecek herkesi yazın: okul e-postası, ad soyad, rol (<b>Yönetici</b>, <b>Personel</b> veya <b>İzleyici</b>). Örnek satırı kendi adresinizle değiştirin.</li>
+<li><b>Sinirlar</b> sekmesinde sarı hücrelere havuz sınırlarını Havuz Yönetmeliği <b>Ek-4</b>'ten girin. Rehberde sayısal havuz sınırı yok; boş kalan sınır kontrol edilmez.</li>
+<li><b>Gorevler › Aktif</b>: havuz yoksa havuz satırlarını, kuyu suyu kullanılıyorsa <b>KUYU</b> satırını ayarlayın (TRUE / FALSE).</li>
+<li>Sekme ve sütun adlarını <b>değiştirmeyin</b>; aşağıdaki formüller bu adlara bağlı.</li>
+</ol>
+<div class="note"><b>Lisans:</b> AppSheet, Google Workspace'in birçok sürümünde "AppSheet Core" olarak bulunur ama her sürümde değil. Okulunuzun Workspace yöneticisi <b>Yönetici konsolu › Uygulamalar › Ek Google hizmetleri › AppSheet</b> bölümünden hizmetin açık olduğunu ve sürümünüzde olup olmadığını kontrol etmeli. Lisans netleşene kadar uygulama "prototip" olarak en fazla 10 kullanıcıyla ücretsiz denenebilir.</div>
+</div></section>
+
+<section id="olustur" class="band alt"><div class="wrap">
+<h2>2. Uygulamayı oluşturun ve tabloları ekleyin</h2>
+<ol class="steps">
+<li>E-Tabloda <b>Uzantılar › AppSheet › Uygulama oluştur</b>. (Alternatif: appsheet.com › Create › App › Start with existing data.)</li>
+<li>Uygulama adı: <b>Hijyen Uyum</b>. AppSheet ilk sekmeyi tablo olarak ekler; <b>OKUBENI</b> eklendiyse <b>Data</b> menüsünde silin.</li>
+<li><b>Data › Tables › + Add table</b> ile şu 11 sekmeyi tek tek ekleyin: Gorevler, Kayitlar, DOF, DenetimMaddeleri, DenetimKayitlari, Belgeler, BelgeDosyalari, Sinirlar, Teyit, Mevzuat, Kullanicilar.</li>
+<li>Her tabloda <b>Columns</b> sekmesine geçin ve aşağıdaki ayarları yapın. AppSheet türleri tahmin eder; boş tablolarda (DOF, DenetimKayitlari, BelgeDosyalari) hepsini "Text" sanar, onları mutlaka düzeltin.</li>
+</ol>
+<p class="lead">Sütun ayarlarındaki adlar: <b>Type</b> (tür), <b>Key</b> (anahtar), <b>Initial value</b> (ilk değer), <b>Show?</b> (göster koşulu), <b>Valid if</b> (geçerlilik), <b>Required</b> (zorunlu), <b>App formula</b> (formül).</p>
+</div></section>
+
+<section id="kayitlar" class="band"><div class="wrap">
+<h2>3. Kayitlar tablosu: formun kalbi</h2>
+<p class="lead">Personelin telefonda doldurduğu form bu tablodur. Seçilen işe göre yalnızca ilgili ölçüm alanları görünür; kamera doğrudan açılır.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Sütun</th><th>Type</th><th>Ayar</th></tr></thead><tbody><tr><td>KayitID</td><td>Text</td><td>Key ✓ · Initial value: <code>UNIQUEID()</code> · Show? kapalı</td></tr><tr><td>GorevID</td><td>Ref → Gorevler</td><td>Required ✓ · Valid if: aşağıdaki formül (yalnız aktif işler listelenir)</td></tr><tr><td>Tarih</td><td>DateTime</td><td>Initial value: <code>NOW()</code> · Required ✓</td></tr><tr><td>Sonuc</td><td>Enum: Uygun, Uygunsuz, Bilgi / yapıldı</td><td>Initial value: <code>&quot;Uygun&quot;</code> · Required ✓ · Valid if: aşağıda</td></tr><tr><td>pH, SerbestKlor, BagliKlor, SuSicakligi</td><td>Decimal</td><td>Show?: havuz formülü</td></tr><tr><td>PanoyaAsildi</td><td>Yes/No</td><td>Show?: havuz formülü</td></tr><tr><td>SicakTutma, SogukMuhafaza, MerkezSicaklik</td><td>Decimal</td><td>Show?: sıcaklık formülü</td></tr><tr><td>BakiyeKlor</td><td>Decimal</td><td>Show?: su formülü</td></tr><tr><td>Cesit</td><td>Text</td><td>Show?: çeşit formülü</td></tr><tr><td>Nokta</td><td>Text</td><td>Show?: nokta formülü</td></tr><tr><td>Laboratuvar</td><td>Text</td><td>Show?: laboratuvar formülü</td></tr><tr><td>Aciklama</td><td>LongText</td><td>—</td></tr><tr><td>Foto1, Foto2, Foto3</td><td>Image</td><td>Telefonda kamerayı doğrudan açar</td></tr><tr><td>Rapor</td><td>File</td><td>Laboratuvar raporu PDF</td></tr><tr><td>Kaydeden</td><td>Email</td><td>Initial value: <code>USEREMAIL()</code> · Editable kapalı</td></tr></tbody></table></div>
+<h3>Formüller</h3>
+<div class="code"><div class="ch"><span>GorevID › Valid if</span><button type="button" class="cp">Kopyala</button></div><pre><code>SELECT(Gorevler[GorevID], [Aktif]=TRUE)</code></pre></div>
+<div class="code"><div class="ch"><span>Sonuc › Valid if</span><button type="button" class="cp">Kopyala</button></div><pre><code>NOT(AND([SinirDisi], [Sonuc]=&quot;Uygun&quot;))</code></pre></div>
+<p class="small">Sonuc için <b>Invalid value error</b> alanına şunu yazın: <i>Sınır dışı değer var; sonucu "Uygunsuz" seçin.</i></p>
+<div class="code"><div class="ch"><span>pH, SerbestKlor, BagliKlor, SuSicakligi, PanoyaAsildi › Show?</span><button type="button" class="cp">Kopyala</button></div><pre><code>[GorevID].[OlcumTipi]=&quot;Havuz&quot;</code></pre></div>
+<div class="code"><div class="ch"><span>SicakTutma, SogukMuhafaza, MerkezSicaklik › Show?</span><button type="button" class="cp">Kopyala</button></div><pre><code>[GorevID].[OlcumTipi]=&quot;Sicaklik&quot;</code></pre></div>
+<div class="code"><div class="ch"><span>BakiyeKlor › Show?</span><button type="button" class="cp">Kopyala</button></div><pre><code>[GorevID].[OlcumTipi]=&quot;SuKlor&quot;</code></pre></div>
+<div class="code"><div class="ch"><span>Cesit › Show?</span><button type="button" class="cp">Kopyala</button></div><pre><code>IN([GorevID].[OlcumTipi], {&quot;Numune&quot;,&quot;Analiz&quot;})</code></pre></div>
+<div class="code"><div class="ch"><span>Nokta › Show?</span><button type="button" class="cp">Kopyala</button></div><pre><code>IN([GorevID].[OlcumTipi], {&quot;SuKlor&quot;,&quot;Analiz&quot;,&quot;Havuz&quot;})</code></pre></div>
+<div class="code"><div class="ch"><span>Laboratuvar › Show?</span><button type="button" class="cp">Kopyala</button></div><pre><code>[GorevID].[OlcumTipi]=&quot;Analiz&quot;</code></pre></div>
+<h3>Sanal sütunlar (Columns › + Add virtual column)</h3>
+<p>Sanal sütunlar E-Tabloya yazılmaz; AppSheet her açılışta hesaplar.</p>
+<div class="code"><div class="ch"><span>SinirDisi · Type: Yes/No · App formula</span><button type="button" class="cp">Kopyala</button></div><pre><code>OR(
+  AND(ISNOTBLANK([pH]),ISNOTBLANK(LOOKUP(&quot;pH&quot;,&quot;Sinirlar&quot;,&quot;Parametre&quot;,&quot;Alt&quot;)),[pH]&lt;LOOKUP(&quot;pH&quot;,&quot;Sinirlar&quot;,&quot;Parametre&quot;,&quot;Alt&quot;)),
+  AND(ISNOTBLANK([pH]),ISNOTBLANK(LOOKUP(&quot;pH&quot;,&quot;Sinirlar&quot;,&quot;Parametre&quot;,&quot;Ust&quot;)),[pH]&gt;LOOKUP(&quot;pH&quot;,&quot;Sinirlar&quot;,&quot;Parametre&quot;,&quot;Ust&quot;)),
+  AND(ISNOTBLANK([SerbestKlor]),ISNOTBLANK(LOOKUP(&quot;SerbestKlor&quot;,&quot;Sinirlar&quot;,&quot;Parametre&quot;,&quot;Alt&quot;)),[SerbestKlor]&lt;LOOKUP(&quot;SerbestKlor&quot;,&quot;Sinirlar&quot;,&quot;Parametre&quot;,&quot;Alt&quot;)),
+  AND(ISNOTBLANK([SerbestKlor]),ISNOTBLANK(LOOKUP(&quot;SerbestKlor&quot;,&quot;Sinirlar&quot;,&quot;Parametre&quot;,&quot;Ust&quot;)),[SerbestKlor]&gt;LOOKUP(&quot;SerbestKlor&quot;,&quot;Sinirlar&quot;,&quot;Parametre&quot;,&quot;Ust&quot;)),
+  AND(ISNOTBLANK([BagliKlor]),ISNOTBLANK(LOOKUP(&quot;BagliKlor&quot;,&quot;Sinirlar&quot;,&quot;Parametre&quot;,&quot;Alt&quot;)),[BagliKlor]&lt;LOOKUP(&quot;BagliKlor&quot;,&quot;Sinirlar&quot;,&quot;Parametre&quot;,&quot;Alt&quot;)),
+  AND(ISNOTBLANK([BagliKlor]),ISNOTBLANK(LOOKUP(&quot;BagliKlor&quot;,&quot;Sinirlar&quot;,&quot;Parametre&quot;,&quot;Ust&quot;)),[BagliKlor]&gt;LOOKUP(&quot;BagliKlor&quot;,&quot;Sinirlar&quot;,&quot;Parametre&quot;,&quot;Ust&quot;)),
+  AND(ISNOTBLANK([SuSicakligi]),ISNOTBLANK(LOOKUP(&quot;SuSicakligi&quot;,&quot;Sinirlar&quot;,&quot;Parametre&quot;,&quot;Alt&quot;)),[SuSicakligi]&lt;LOOKUP(&quot;SuSicakligi&quot;,&quot;Sinirlar&quot;,&quot;Parametre&quot;,&quot;Alt&quot;)),
+  AND(ISNOTBLANK([SuSicakligi]),ISNOTBLANK(LOOKUP(&quot;SuSicakligi&quot;,&quot;Sinirlar&quot;,&quot;Parametre&quot;,&quot;Ust&quot;)),[SuSicakligi]&gt;LOOKUP(&quot;SuSicakligi&quot;,&quot;Sinirlar&quot;,&quot;Parametre&quot;,&quot;Ust&quot;)),
+  AND(ISNOTBLANK([BakiyeKlor]),ISNOTBLANK(LOOKUP(&quot;BakiyeKlor&quot;,&quot;Sinirlar&quot;,&quot;Parametre&quot;,&quot;Alt&quot;)),[BakiyeKlor]&lt;LOOKUP(&quot;BakiyeKlor&quot;,&quot;Sinirlar&quot;,&quot;Parametre&quot;,&quot;Alt&quot;)),
+  AND(ISNOTBLANK([BakiyeKlor]),ISNOTBLANK(LOOKUP(&quot;BakiyeKlor&quot;,&quot;Sinirlar&quot;,&quot;Parametre&quot;,&quot;Ust&quot;)),[BakiyeKlor]&gt;LOOKUP(&quot;BakiyeKlor&quot;,&quot;Sinirlar&quot;,&quot;Parametre&quot;,&quot;Ust&quot;)),
+  AND(ISNOTBLANK([SicakTutma]),ISNOTBLANK(LOOKUP(&quot;SicakTutma&quot;,&quot;Sinirlar&quot;,&quot;Parametre&quot;,&quot;Alt&quot;)),[SicakTutma]&lt;=LOOKUP(&quot;SicakTutma&quot;,&quot;Sinirlar&quot;,&quot;Parametre&quot;,&quot;Alt&quot;)),
+  AND(ISNOTBLANK([SogukMuhafaza]),ISNOTBLANK(LOOKUP(&quot;SogukMuhafaza&quot;,&quot;Sinirlar&quot;,&quot;Parametre&quot;,&quot;Ust&quot;)),[SogukMuhafaza]&gt;=LOOKUP(&quot;SogukMuhafaza&quot;,&quot;Sinirlar&quot;,&quot;Parametre&quot;,&quot;Ust&quot;)),
+  AND(ISNOTBLANK([MerkezSicaklik]),ISNOTBLANK(LOOKUP(&quot;MerkezSicaklik&quot;,&quot;Sinirlar&quot;,&quot;Parametre&quot;,&quot;Alt&quot;)),[MerkezSicaklik]&lt;LOOKUP(&quot;MerkezSicaklik&quot;,&quot;Sinirlar&quot;,&quot;Parametre&quot;,&quot;Alt&quot;))
+)</code></pre></div>
+<p class="small">Sinirlar sekmesindeki <b>Alt</b> ve <b>Ust</b> değerlerini okur. Sıcak tutma 63 °C ve altıysa, soğuk muhafaza 4 °C ve üstüyse, et merkez sıcaklığı 72 °C'nin altındaysa, bakiye klor 0,2–0,5 mg/L dışındaysa ve havuz değerleri sizin girdiğiniz aralığın dışındaysa "Evet" olur.</p>
+<div class="code"><div class="ch"><span>DonemKodu · Type: Text · App formula</span><button type="button" class="cp">Kopyala</button></div><pre><code>IFS(
+  MONTH([Tarih])&gt;=9, CONCATENATE(YEAR([Tarih]),&quot;-1&quot;),
+  MONTH([Tarih])=1, CONCATENATE(YEAR([Tarih])-1,&quot;-1&quot;),
+  MONTH([Tarih])&lt;=6, CONCATENATE(YEAR([Tarih])-1,&quot;-2&quot;),
+  TRUE, CONCATENATE(YEAR([Tarih])-1,&quot;-Yaz&quot;)
+)</code></pre></div>
+</div></section>
+
+<section id="gorevler" class="band alt"><div class="wrap">
+<h2>4. Gorevler tablosu: takvim ve durum</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Sütun</th><th>Type</th><th>Ayar</th></tr></thead><tbody><tr><td>GorevID</td><td>Text</td><td>Key ✓</td></tr><tr><td>Gorev</td><td>Text</td><td>Label ✓ (listede görünen ad)</td></tr><tr><td>Alan</td><td>Text</td><td>Takvimde gruplamada kullanılır</td></tr><tr><td>Tip</td><td>Enum: Yasal, Öneri, Resmî</td><td>—</td></tr><tr><td>Siklik</td><td>Enum: Her öğün, Her gün, Günde 3 kez, Haftalık, Aylık, Dönemde bir, Altı ayda bir, Yılda bir, Olay bazlı, İşe girişte</td><td>—</td></tr><tr><td>HedefAdet</td><td>Number</td><td>Günde 3 kez olan iş için 3</td></tr><tr><td>OlcumTipi</td><td>Enum: Numune, Sicaklik, Havuz, SuKlor, Analiz, Genel</td><td>Formda hangi alanların çıkacağını belirler</td></tr><tr><td>Aktif</td><td>Yes/No</td><td>Havuz veya kuyu yoksa FALSE</td></tr></tbody></table></div>
+<h3>Sanal sütunlar</h3>
+<div class="code"><div class="ch"><span>SonKayit · Type: DateTime</span><button type="button" class="cp">Kopyala</button></div><pre><code>MAX(SELECT(Kayitlar[Tarih], [GorevID]=[_THISROW].[GorevID]))</code></pre></div>
+<div class="code"><div class="ch"><span>AktifDonem · Type: Text</span><button type="button" class="cp">Kopyala</button></div><pre><code>IFS(
+  MONTH(TODAY())&gt;=9, CONCATENATE(YEAR(TODAY()),&quot;-1&quot;),
+  MONTH(TODAY())=1, CONCATENATE(YEAR(TODAY())-1,&quot;-1&quot;),
+  MONTH(TODAY())&lt;=6, CONCATENATE(YEAR(TODAY())-1,&quot;-2&quot;),
+  TRUE, CONCATENATE(YEAR(TODAY())-1,&quot;-Yaz&quot;)
+)</code></pre></div>
+<div class="code"><div class="ch"><span>BuDonemAdet · Type: Number</span><button type="button" class="cp">Kopyala</button></div><pre><code>IFS(
+  IN([Siklik], {&quot;Her öğün&quot;,&quot;Her gün&quot;,&quot;Günde 3 kez&quot;}),
+    COUNT(SELECT(Kayitlar[KayitID], AND([GorevID]=[_THISROW].[GorevID], DATE([Tarih])=TODAY()))),
+  [Siklik]=&quot;Haftalık&quot;,
+    COUNT(SELECT(Kayitlar[KayitID], AND([GorevID]=[_THISROW].[GorevID], DATE([Tarih])&gt;=TODAY()-MOD(WEEKDAY(TODAY())+5,7)))),
+  [Siklik]=&quot;Aylık&quot;,
+    COUNT(SELECT(Kayitlar[KayitID], AND([GorevID]=[_THISROW].[GorevID], MONTH([Tarih])=MONTH(TODAY()), YEAR([Tarih])=YEAR(TODAY())))),
+  [Siklik]=&quot;Dönemde bir&quot;,
+    COUNT(SELECT(Kayitlar[KayitID], AND([GorevID]=[_THISROW].[GorevID], [DonemKodu]=[_THISROW].[AktifDonem]))),
+  TRUE, 0
+)</code></pre></div>
+<div class="code"><div class="ch"><span>GunFark · Type: Decimal</span><button type="button" class="cp">Kopyala</button></div><pre><code>IF(ISBLANK([SonKayit]), 9999, HOUR(NOW()-[SonKayit])/24)</code></pre></div>
+<div class="code"><div class="ch"><span>Durum · Type: Text</span><button type="button" class="cp">Kopyala</button></div><pre><code>IFS(
+  NOT([Aktif]), &quot;Uygulanmıyor&quot;,
+  IN([Siklik], {&quot;Olay bazlı&quot;,&quot;İşe girişte&quot;}), &quot;Gerektiğinde&quot;,
+  [Siklik]=&quot;Altı ayda bir&quot;, IFS([GunFark]&lt;=153,&quot;Tamam&quot;, [GunFark]&lt;=183,&quot;Yaklaşıyor&quot;, TRUE,&quot;Gecikti&quot;),
+  [Siklik]=&quot;Yılda bir&quot;, IFS([GunFark]&lt;=335,&quot;Tamam&quot;, [GunFark]&lt;=365,&quot;Yaklaşıyor&quot;, TRUE,&quot;Gecikti&quot;),
+  AND([Siklik]=&quot;Dönemde bir&quot;, ENDSWITH([AktifDonem],&quot;Yaz&quot;)), &quot;Yaz tatili&quot;,
+  [BuDonemAdet]&gt;=[HedefAdet], &quot;Tamam&quot;,
+  TRUE, &quot;Bekliyor&quot;
+)</code></pre></div>
+<div class="code"><div class="ch"><span>Sira · Type: Number (sıralama için)</span><button type="button" class="cp">Kopyala</button></div><pre><code>SWITCH([Durum], &quot;Gecikti&quot;,1, &quot;Yaklaşıyor&quot;,2, &quot;Bekliyor&quot;,3, &quot;Tamam&quot;,4, 5)</code></pre></div>
+<p class="small">Dönemler: Eylül–Ocak 1. dönem, Şubat–Haziran 2. dönem, Temmuz–Ağustos yaz tatili. Haftalık işlerde hafta pazartesi başlar. Altı aylık ve yıllık işlerde son 30 gün "Yaklaşıyor" görünür.</p>
+<h3>Biçim kuralları (UX › Format rules)</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>Kural</th><th>Koşul</th><th>Biçim</th></tr></thead><tbody><tr><td>Gecikti</td><td><code>[Durum]=&quot;Gecikti&quot;</code></td><td>Kırmızı metin, kalın</td></tr><tr><td>Yaklaşıyor / Bekliyor</td><td><code>IN([Durum],{&quot;Yaklaşıyor&quot;,&quot;Bekliyor&quot;})</code></td><td>Turuncu metin</td></tr><tr><td>Tamam</td><td><code>[Durum]=&quot;Tamam&quot;</code></td><td>Yeşil metin</td></tr></tbody></table></div>
+</div></section>
+
+<section id="dof" class="band"><div class="wrap">
+<h2>5. DÖF: uygunsuzlukta kendiliğinden açılsın</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Sütun</th><th>Type</th><th>Ayar</th></tr></thead><tbody><tr><td>DOFID</td><td>Text</td><td>Key ✓ · Initial value: <code>UNIQUEID()</code></td></tr><tr><td>KayitID</td><td>Ref → Kayitlar</td><td>—</td></tr><tr><td>GorevID</td><td>Ref → Gorevler</td><td>—</td></tr><tr><td>AcilisTarihi</td><td>DateTime</td><td>Initial value: <code>NOW()</code></td></tr><tr><td>Ozet</td><td>LongText</td><td>—</td></tr><tr><td>Adim1_Durdur … Adim6_Kapat</td><td>Yes/No</td><td>Display name: rehberdeki 6 adımın metni (Kullanımı durdurun, Kayda geçirin, Kaynağı bulun, Düzeltin ve tekrar örnekleyin, Gerekirse bildirin, Kapatın)</td></tr><tr><td>KokNeden</td><td>LongText</td><td>Kök neden ve düzeltici faaliyet</td></tr><tr><td>Ek1</td><td>Image</td><td>Tutanak / fotoğraf</td></tr><tr><td>Ek2</td><td>File</td><td>Tekrar analiz raporu</td></tr><tr><td>Durum</td><td>Enum: Açık, Kapandı</td><td>Initial value: <code>&quot;Açık&quot;</code> · Valid if: aşağıda</td></tr><tr><td>KapanisTarihi</td><td>ChangeTimestamp</td><td>Changed columns: Durum · Values: Kapandı</td></tr></tbody></table></div>
+<div class="code"><div class="ch"><span>Durum › Valid if</span><button type="button" class="cp">Kopyala</button></div><pre><code>OR([Durum]=&quot;Açık&quot;, [Adim6_Kapat])</code></pre></div>
+<p class="small">Hata mesajı: <i>6. adım işaretlenmeden DÖF kapatılamaz.</i></p>
+<h3>Eylem: DÖF Aç (Behavior › Actions › + New action)</h3>
+<ul class="steps"><li>For a record of this table: <b>Kayitlar</b></li><li>Do this: <b>Data: add a new row to another table using values from this row</b></li><li>Table to add to: <b>DOF</b></li><li>Set these columns: KayitID = <code>[KayitID]</code> · GorevID = <code>[GorevID]</code> · AcilisTarihi = <code>NOW()</code> · Durum = <code>&quot;Açık&quot;</code> · Ozet = aşağıdaki formül</li><li>Position: <b>Hide</b> (yalnız otomasyon kullanır)</li></ul>
+<div class="code"><div class="ch"><span>Ozet değeri</span><button type="button" class="cp">Kopyala</button></div><pre><code>CONCATENATE([GorevID].[Gorev], &quot; – &quot;, TEXT([Tarih],&quot;DD.MM.YYYY HH:MM&quot;), &quot; – &quot;, [Aciklama])</code></pre></div>
+<h3>Otomasyon (Automation › Bots › + New bot)</h3>
+<ol class="steps"><li>Event: <b>Data change</b> · Table: <b>Kayitlar</b> · Data change type: <b>Adds only</b> · Condition: aşağıdaki formül.</li><li>Step 1: <b>Run a data action</b> › <b>DÖF Aç</b>.</li><li>Step 2 (isteğe bağlı): <b>Send an email</b> › To: yönetici formülü · Subject: <code>Uygunsuzluk: &lt;&lt;[GorevID].[Gorev]&gt;&gt;</code></li></ol>
+<div class="code"><div class="ch"><span>Bot koşulu</span><button type="button" class="cp">Kopyala</button></div><pre><code>OR([Sonuc]=&quot;Uygunsuz&quot;, [SinirDisi])</code></pre></div>
+<div class="code"><div class="ch"><span>E-posta alıcıları</span><button type="button" class="cp">Kopyala</button></div><pre><code>SELECT(Kullanicilar[Email], [Rol]=&quot;Yönetici&quot;)</code></pre></div>
+</div></section>
+
+<section id="denetim" class="band alt"><div class="wrap">
+<h2>6. Aylık denetim listesi</h2>
+<p class="lead">Maddeler sabit listede durur; her ay işaretlenince DenetimKayitlari'na bir satır yazılır. Tek dokunuşla ya da fotoğraflı işaretlenebilir.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Tablo › Sütun</th><th>Type</th><th>Ayar</th></tr></thead><tbody><tr><td>DenetimKayitlari › ID</td><td>Text</td><td>Key ✓ · Initial value: <code>UNIQUEID()</code></td></tr><tr><td>DenetimKayitlari › Ay</td><td>Date</td><td>Initial value: ayın ilk günü (aşağıda)</td></tr><tr><td>DenetimKayitlari › MaddeID</td><td>Ref → DenetimMaddeleri</td><td>Required ✓</td></tr><tr><td>DenetimKayitlari › Uygun</td><td>Yes/No</td><td>—</td></tr><tr><td>DenetimKayitlari › Not</td><td>LongText</td><td>—</td></tr><tr><td>DenetimKayitlari › Foto</td><td>Image</td><td>Kanıt fotoğrafı</td></tr><tr><td>DenetimKayitlari › Isaretleyen</td><td>Email</td><td>Initial value: <code>USEREMAIL()</code></td></tr><tr><td>DenetimKayitlari › Zaman</td><td>ChangeTimestamp</td><td>—</td></tr><tr><td>DenetimMaddeleri › Madde</td><td>Text</td><td>Label ✓</td></tr></tbody></table></div>
+<div class="code"><div class="ch"><span>Ay › Initial value</span><button type="button" class="cp">Kopyala</button></div><pre><code>EOMONTH(TODAY(), -1) + 1</code></pre></div>
+<div class="code"><div class="ch"><span>DenetimMaddeleri › sanal sütun BuAyUygun · Type: Yes/No</span><button type="button" class="cp">Kopyala</button></div><pre><code>ISNOTBLANK(SELECT(DenetimKayitlari[ID], AND([MaddeID]=[_THISROW].[MaddeID], [Ay]=EOMONTH(TODAY(),-1)+1, [Uygun])))</code></pre></div>
+<h3>Eylemler (tablo: DenetimMaddeleri)</h3>
+<ul class="steps"><li><b>Bu ay uygun</b>: Data: add a new row to another table › DenetimKayitlari · MaddeID = <code>[MaddeID]</code>, Ay = <code>EOMONTH(TODAY(),-1)+1</code>, Uygun = <code>TRUE</code> · Only if: <code>NOT([BuAyUygun])</code> · Position: Inline.</li><li><b>Fotoğrafla işaretle</b>: App: go to another view within this app · Target: aşağıdaki formül.</li></ul>
+<div class="code"><div class="ch"><span>Fotoğrafla işaretle › Target</span><button type="button" class="cp">Kopyala</button></div><pre><code>LINKTOFORM(&quot;DenetimKayitlari_Form&quot;, &quot;MaddeID&quot;, [MaddeID], &quot;Uygun&quot;, TRUE)</code></pre></div>
+<p class="small">Biçim kuralı: <code>[BuAyUygun]</code> ise yeşil onay simgesi.</p>
+</div></section>
+
+<section id="belgeler" class="band"><div class="wrap">
+<h2>7. Belge arşivi, teyit ve kullanıcılar</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Tablo › Sütun</th><th>Type</th><th>Ayar</th></tr></thead><tbody><tr><td>BelgeDosyalari › ID</td><td>Text</td><td>Key ✓ · Initial value: <code>UNIQUEID()</code></td></tr><tr><td>BelgeDosyalari › BelgeID</td><td>Ref → Belgeler</td><td>Required ✓ · "Is a part of" ✓ (belge sayfasında dosyalar listelenir)</td></tr><tr><td>BelgeDosyalari › Dosya</td><td>File</td><td>Required ✓</td></tr><tr><td>BelgeDosyalari › GecerlilikBitis</td><td>Date</td><td>Belge süreliyse</td></tr><tr><td>BelgeDosyalari › YuklemeTarihi</td><td>DateTime</td><td>Initial value: <code>NOW()</code></td></tr><tr><td>BelgeDosyalari › Yukleyen</td><td>Email</td><td>Initial value: <code>USEREMAIL()</code></td></tr><tr><td>Teyit › Durum</td><td>Enum: Bekliyor, Teyit edildi</td><td>—</td></tr><tr><td>Kullanicilar › Email</td><td>Email</td><td>Key ✓</td></tr><tr><td>Kullanicilar › Rol</td><td>Enum: Yönetici, Personel, İzleyici</td><td>—</td></tr><tr><td>Sinirlar › Alt, Ust</td><td>Decimal</td><td>—</td></tr></tbody></table></div>
+<div class="code"><div class="ch"><span>Belgeler › sanal sütun SonYukleme · Type: DateTime</span><button type="button" class="cp">Kopyala</button></div><pre><code>MAX(SELECT(BelgeDosyalari[YuklemeTarihi], [BelgeID]=[_THISROW].[BelgeID]))</code></pre></div>
+</div></section>
+
+<section id="ekranlar" class="band alt"><div class="wrap">
+<h2>8. Ekranlar (UX › Views)</h2>
+<p class="lead">Önce iki dilim (Data › Slices) oluşturun, sonra ekranları ekleyin.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Dilim</th><th>Tablo</th><th>Row filter</th></tr></thead><tbody><tr><td>AcikDOF</td><td>DOF</td><td><code>[Durum]=&quot;Açık&quot;</code></td></tr><tr><td>YapilacakIsler</td><td>Gorevler</td><td><code>IN([Durum], {&quot;Gecikti&quot;,&quot;Yaklaşıyor&quot;,&quot;Bekliyor&quot;})</code></td></tr></tbody></table></div>
+<div class="scroll"><table class="stack"><thead><tr><th>Ekran</th><th>Tür</th><th>Veri</th><th>Ayar</th></tr></thead><tbody><tr><td>Takvim</td><td>Deck</td><td>Gorevler</td><td>Group by: Alan · Sort by: Sira ↑ · Primary header: Gorev · Secondary: Durum · Summary: Sorumlu · Konum: alt menü (1)</td></tr><tr><td>Kayıt Ekle</td><td>Form</td><td>Kayitlar</td><td>Konum: alt menü (2), simge "+"</td></tr><tr><td>Kayıtlar</td><td>Deck</td><td>Kayitlar</td><td>Sort by: Tarih ↓ · Main image: Foto1 · Konum: alt menü (3)</td></tr><tr><td>DÖF</td><td>Deck</td><td>AcikDOF</td><td>Konum: alt menü (4)</td></tr><tr><td>Denetim</td><td>Deck</td><td>DenetimMaddeleri</td><td>Group by: Grup · Sort by: Sira · Konum: alt menü (5)</td></tr><tr><td>Belgeler</td><td>Deck</td><td>Belgeler</td><td>Konum: menü</td></tr><tr><td>Mevzuat, Teyit</td><td>Table</td><td>Mevzuat, Teyit</td><td>Konum: menü</td></tr><tr><td>Sınırlar, Kullanıcılar</td><td>Table</td><td>Sinirlar, Kullanicilar</td><td>Konum: menü · Show if: yönetici formülü</td></tr></tbody></table></div>
+<div class="code"><div class="ch"><span>Gorevler tablosunda &quot;Kayıt ekle&quot; eylemi (App: go to another view) › Target</span><button type="button" class="cp">Kopyala</button></div><pre><code>LINKTOFORM(&quot;Kayitlar_Form&quot;, &quot;GorevID&quot;, [GorevID])</code></pre></div>
+<div class="code"><div class="ch"><span>Yönetici ekranları › Show if</span><button type="button" class="cp">Kopyala</button></div><pre><code>LOOKUP(USEREMAIL(),&quot;Kullanicilar&quot;,&quot;Email&quot;,&quot;Rol&quot;)=&quot;Yönetici&quot;</code></pre></div>
+</div></section>
+
+<section id="guvenlik" class="band"><div class="wrap">
+<h2>9. Yetkiler, çevrimdışı çalışma ve fotoğraflar</h2>
+<h3>Giriş</h3>
+<ul class="steps"><li><b>Security › Require user sign-in</b>: açık. Kimlik sağlayıcı: <b>Google</b>.</li><li>Uygulamayı yalnız okul alan adına açmak için <b>Share</b> ekranında okul alan adını (örn. @okulunuz.k12.tr) seçin ya da kullanıcıları tek tek ekleyin.</li></ul>
+<h3>Tablo izinleri (Data › Tables › her tablo › "Are updates allowed?" › formül simgesi)</h3>
+<div class="code"><div class="ch"><span>Kayitlar: personel ekler, yalnız yönetici düzeltir veya siler</span><button type="button" class="cp">Kopyala</button></div><pre><code>SWITCH(LOOKUP(USEREMAIL(),&quot;Kullanicilar&quot;,&quot;Email&quot;,&quot;Rol&quot;),
+  &quot;Yönetici&quot;, &quot;ALL_CHANGES&quot;,
+  &quot;Personel&quot;, &quot;ADDS_ONLY&quot;,
+  &quot;READ_ONLY&quot;)</code></pre></div>
+<div class="code"><div class="ch"><span>DOF, DenetimKayitlari, BelgeDosyalari, Teyit</span><button type="button" class="cp">Kopyala</button></div><pre><code>SWITCH(LOOKUP(USEREMAIL(),&quot;Kullanicilar&quot;,&quot;Email&quot;,&quot;Rol&quot;),
+  &quot;Yönetici&quot;, &quot;ALL_CHANGES&quot;,
+  &quot;Personel&quot;, &quot;ADDS_AND_UPDATES&quot;,
+  &quot;READ_ONLY&quot;)</code></pre></div>
+<div class="code"><div class="ch"><span>Gorevler, Belgeler, DenetimMaddeleri, Sinirlar, Mevzuat, Kullanicilar</span><button type="button" class="cp">Kopyala</button></div><pre><code>IF(LOOKUP(USEREMAIL(),&quot;Kullanicilar&quot;,&quot;Email&quot;,&quot;Rol&quot;)=&quot;Yönetici&quot;, &quot;ALL_CHANGES&quot;, &quot;READ_ONLY&quot;)</code></pre></div>
+<h3>Çevrimdışı</h3>
+<ul class="steps"><li><b>Settings › Offline mode</b>: "Store content for offline use" açık, "Delayed sync" açık. Havuz başında internet yoksa kayıt telefonda bekler, bağlantı gelince gönderilir.</li><li>Fotoğraf boyutu: <b>Settings › Data › Image upload size</b>: "High" yeterli; depolama dolmasın diye "Full" seçmeyin.</li></ul>
+<h3>Fotoğraflar nereye gider</h3>
+<p>Image ve File sütunlarına çekilen her şey E-Tablonun bulunduğu Drive klasöründe <b>Kayitlar_Images</b>, <b>DOF_Images</b> gibi alt klasörlere kaydedilir. Tabloda yalnız dosya yolu durur.</p>
+</div></section>
+
+<section id="telefon" class="band dark"><div class="wrap">
+<h2>10. Telefona kurulum ve son kontrol</h2>
+<ol class="steps">
+<li>AppSheet editöründe sağ üstte <b>Deploy › Move app to deployed state</b>. (Lisans yoksa prototip olarak kalır; 10 kişiye kadar çalışır.)</li>
+<li><b>Share</b> ile personeli ekleyin; her birine e-postayla bağlantı gider.</li>
+<li>Personel telefonda <b>Play Store</b>'dan (iPhone'da App Store) <b>AppSheet</b> uygulamasını kurar ve okul Google hesabıyla girer. "Hijyen Uyum" listede çıkar. <b>Kamera bu uygulamada doğrudan açılır.</b></li>
+<li>İsteyen, uygulamayı açıp menüden <b>Add to home screen</b> diyerek ayrı simge koyabilir.</li>
+<li>Deneme: Kayıt Ekle › Havuz ölçümü › serbest klora sınır dışı bir değer girin › Sonuç "Uygun" seçiliyse uyarı çıkmalı; "Uygunsuz" seçip kaydedin › DÖF ekranında yeni kayıt görünmeli.</li>
+<li>Kayitlar sekmesindeki sarı örnek satırı silin.</li>
+</ol>
+</div></section>
+
+<footer class="band small"><div class="wrap">Formüller AppSheet söz dizimine göre yazılmıştır ve uygulamada çalıştırılarak sınanmamıştır; editör bir formülü kırmızıyla işaretlerse ekran görüntüsünü paylaşın. Kaynak: Özel Okullarda Yemekhane, Kantin, İçme Suyu ve Yüzme Havuzu Analizleri Uyum Rehberi (mevzuat 25.11.2026 itibarıyla). Hukuki görüş yerine geçmez.</div></footer>
+<script>
+{
+document.querySelectorAll('.cp').forEach(b=>b.addEventListener('click',async()=>{const t=b.closest('.code').querySelector('code').textContent;try{await navigator.clipboard.writeText(t);b.textContent='Kopyalandı';setTimeout(()=>b.textContent='Kopyala',1600)}catch(e){const r=document.createRange();r.selectNodeContents(b.closest('.code').querySelector('code'));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Seçildi, kopyalayın'}}));
+const s=document.getElementById('schema');
+const N=[['Gorevler',.5,.12,1],['Kayitlar',.5,.45,1],['DOF',.5,.8,0],['Sinirlar',.14,.45,0],['Kullanicilar',.86,.45,0],['DenetimMaddeleri',.16,.12,0],['DenetimKayitlari',.16,.8,0],['Belgeler',.84,.12,0],['BelgeDosyalari',.84,.8,0]];
+const E=[[1,0],[2,1],[1,3],[1,4],[6,5],[8,7]];
+const draw=()=>{const W=s.clientWidth,H=s.clientHeight,sm=W<420,bw=sm?104:140,bh=34,P=n=>[n[1]*W,n[2]*H];
+s.innerHTML=E.map(([a,b])=>{const[x1,y1]=P(N[a]),[x2,y2]=P(N[b]);return`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(255,255,255,.45)" stroke-width="1.5" stroke-dasharray="4 4"/>`}).join('')+N.map(n=>{const[x,y]=P(n),w=Math.min(bw,W*.3);return`<g><rect x="${x-w/2}" y="${y-bh/2}" width="${w}" height="${bh}" rx="6" fill="${n[3]?'#ffffff':'#14727c'}" stroke="rgba(255,255,255,.5)"/><text x="${x}" y="${y+5}" text-anchor="middle" font-family="Inter,sans-serif" font-size="${sm?10.5:13}" font-weight="600" fill="${n[3]?'#0b4a4f':'#ffffff'}">${n[0]}</text></g>`}).join('')+`<text x="${W*.5+8}" y="${H*.65}" font-family="Inter,sans-serif" font-size="12" fill="#9fe6dc">uygunsuz → DÖF</text>`};
+const ro=new ResizeObserver(draw);ro.observe(s);
+}
+</script>
+</body></html>

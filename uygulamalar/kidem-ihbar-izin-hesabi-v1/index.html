@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kıdem, İhbar, İzin Hesabı</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sakin, net bir bordro aracı; rakamlar konuşur
+   IDEA: işten çıkış bordrosu — kalem kalem dökülen bir hesap pusulası
+   PICTURE: sağda büyük net toplam + üç kalemin oransal şeridi + döküm tablosu
+   COLOUR and TYPE: buz zemin, mürekkep yazı, tek pembe vurgu; Space Grotesk + Inter
+   LAYOUT: üstte başlık, solda girişler, sağda canlı sonuç; 900px altında üst üste */
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#e3f3f8);--card:light-dark(#ffffff,#0b3242);--line:light-dark(#b9dbe6,#1d4a5c);--mute:light-dark(#3d6170,#9cc0cd);--hot:#ff2e7e;--k:light-dark(#06222e,#e3f3f8);--i:#ff2e7e;--z:light-dark(#3fa7c4,#5cc3df)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font:600 clamp(30px,4.4vw,48px)/1.05 "Space Grotesk",Inter,sans-serif;margin:0 0 8px;text-wrap:balance}
+h2{font:600 20px/1.2 "Space Grotesk",Inter,sans-serif;margin:0 0 12px}
+.lead{color:var(--mute);margin:0;max-width:68ch}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+.card+.card{margin-top:16px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+label{display:block;font-size:14px;font-weight:500;margin-bottom:12px}
+label small{display:block;color:var(--mute);font-weight:400;font-size:13px}
+input,select{width:100%;margin-top:4px;font:16px Inter,sans-serif;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.chk{display:flex;gap:10px;align-items:center}.chk input{width:22px;min-height:22px;margin:0}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.sticky{position:sticky;top:16px}
+@media(max-width:900px){.sticky{position:static}}
+.total{font:600 clamp(40px,7vw,68px)/1 "Space Grotesk",sans-serif;letter-spacing:-.02em;white-space:nowrap}
+.sub{color:var(--mute);font-size:14px}
+.bar{display:flex;height:22px;border-radius:6px;overflow:hidden;margin:18px 0 8px;background:var(--line)}
+.bar span{transition:width .4s}
+@media(prefers-reduced-motion:reduce){.bar span{transition:none}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+thead th{font-weight:500;color:var(--mute);font-size:13px}
+tr.t td{font-weight:600;border-bottom:2px solid var(--ink)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px}
+.facts div{border-top:2px solid var(--line);padding-top:6px}
+.facts b{display:block;font:600 20px "Space Grotesk",sans-serif;white-space:nowrap}
+.warn{border-left:4px solid var(--hot);padding:8px 12px;margin-top:14px;font-size:14px;background:var(--bg);border-radius:0 8px 8px 0}
+.warn:empty{display:none}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+button.ghost{background:transparent;color:var(--ink)}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.notes{font-size:14px;color:var(--mute)}.notes li{margin-bottom:6px}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 3px}}
+</style>
+</head>
+<body>
+<div class="band">
+  <h1>Kıdem, ihbar ve izin ücreti hesaplama</h1>
+  <p class="lead">İşten ayrılışta ödenecek kıdem tazminatı, ihbar tazminatı ve kullanılmayan yıllık izin ücretini brüt ve net olarak hesaplar. Tüm değerler yazdıkça güncellenir ve bu tarayıcıda saklanır.</p>
+</div>
+
+<div class="band grid" style="padding-top:0">
+<div>
+  <form class="card" id="f" autocomplete="off">
+    <h2>Çalışma süresi</h2>
+    <div class="row">
+      <label>İşe giriş tarihi<input type="date" id="giris" value="2019-03-11"></label>
+      <label>İşten çıkış tarihi<input type="date" id="cikis" value="2026-12-01"></label>
+    </div>
+    <label>Ayrılış nedeni
+      <select id="neden">
+        <option value="isveren">İşveren feshi (geçerli/haklı neden yok)</option>
+        <option value="isveren_gecerli">İşveren feshi (geçerli neden, 4857/17)</option>
+        <option value="isci_hakli">İşçinin haklı nedenle feshi (4857/24)</option>
+        <option value="emeklilik">Emeklilik / yaş dışında prim-gün şartı</option>
+        <option value="askerlik">Muvazzaf askerlik</option>
+        <option value="evlilik">Kadın işçinin evlilik (1 yıl içinde)</option>
+        <option value="olum">İşçinin ölümü</option>
+        <option value="istifa">İstifa (haklı neden yok)</option>
+        <option value="isveren_hakli">İşverenin haklı feshi (4857/25-II)</option>
+      </select>
+    </label>
+    <label class="chk"><input type="checkbox" id="ihbarVerildi"> İhbar süresi kullandırıldı (çalışarak geçti)</label>
+  </form>
+
+  <div class="card">
+    <h2>Ücret</h2>
+    <div class="row">
+      <label>Aylık brüt çıplak ücret (TL)<input type="number" id="brut" min="0" step="0.01" value="65000"></label>
+      <label>Düzenli ek ödemeler, aylık (TL)<small>Yemek, yol, prim vb. ve yıllık ikramiyenin 1/12'si</small><input type="number" id="ek" min="0" step="0.01" value="6000"></label>
+    </div>
+    <label>Kıdem tazminatı tavanı (TL)<small>01.07.2026 – 31.12.2026 dönemi: 73.729,87 TL</small><input type="number" id="tavan" min="0" step="0.01" value="73729.87"></label>
+    <label>Yıl içi kümülatif gelir vergisi matrahı (TL)<small>Çıkış ayından önceki aylar dahil, bordrodaki birikmiş matrah</small><input type="number" id="kum" min="0" step="0.01" value="600000"></label>
+  </div>
+
+  <div class="card">
+    <h2>Yıllık izin</h2>
+    <div class="row">
+      <label>Hak edilen toplam izin (gün)<small>Boş bırakılırsa kıdeme göre otomatik</small><input type="number" id="hakGun" min="0" placeholder="otomatik"></label>
+      <label>Kullanılan izin (gün)<input type="number" id="kullanilan" min="0" value="70"></label>
+    </div>
+    <label class="chk"><input type="checkbox" id="yas"> İşçi 18 yaşından küçük veya 50 yaş ve üstü (en az 20 gün)</label>
+  </div>
+
+  <details class="card">
+    <summary>Vergi ayarları (2026)</summary>
+    <div class="row">
+      <label>Damga vergisi (‰)<input type="number" id="dv" step="0.01" value="7.59"></label>
+      <label>SGK işçi + işsizlik (%)<input type="number" id="sgk" step="0.1" value="15"></label>
+    </div>
+    <label>Gelir vergisi dilim sınırları (ücret, TL)<small>%15 / %20 / %27 / %35 / %40 — virgülle ayırın</small><input type="text" id="dilim" value="190000,400000,1500000,5300000"></label>
+  </details>
+</div>
+
+<div class="sticky">
+  <div class="card" aria-live="polite">
+    <div class="sub">Toplam net ödeme</div>
+    <div class="total" id="tNet">0 TL</div>
+    <div class="sub" id="tBrut"></div>
+    <div class="bar" id="bar"><span style="background:var(--k)"></span><span style="background:var(--i)"></span><span style="background:var(--z)"></span></div>
+    <div class="legend" id="leg"></div>
+    <div class="facts" id="facts"></div>
+    <div class="warn" id="warn"></div>
+    <table>
+      <thead><tr><th>Kalem</th><th>Brüt</th><th>Kesinti</th><th>Net</th></tr></thead>
+      <tbody id="tb"></tbody>
+    </table>
+    <div class="btns"><button type="button" id="copy">Özeti kopyala</button><button type="button" class="ghost" id="reset">Örneğe dön</button></div>
+  </div>
+  <div class="card">
+    <h2>Nasıl hesaplanır</h2>
+    <ul class="notes">
+      <li><b>Kıdem:</b> En az 1 yıl çalışma şartı. Her tam yıl için 30 günlük giydirilmiş brüt ücret; artan ay ve günler oranlanır. Ücret tavanı aşarsa tavan esas alınır. Gelir vergisinden istisnadır, yalnızca damga vergisi kesilir.</li>
+      <li><b>İhbar:</b> 6 aya kadar 2 hafta, 6 ay–1,5 yıl 4 hafta, 1,5–3 yıl 6 hafta, 3 yıldan fazla 8 hafta. Giydirilmiş brüt ücret üzerinden, tavan yoktur. Gelir ve damga vergisi kesilir, SGK primi kesilmez.</li>
+      <li><b>İzin ücreti:</b> Kullanılmayan gün × (çıplak brüt ÷ 30). SGK, işsizlik, gelir ve damga vergisi kesilir. Hak: 1–5 yıl 14 gün, 5–15 yıl 20 gün, 15 yıl ve üstü 26 gün.</li>
+      <li>Gelir vergisi kümülatif matrah üzerinden dilim dilim hesaplanır. Asgari ücret gelir/damga vergisi istisnası, çıkış ayı maaşıyla birlikte bordroda uygulandığından burada düşülmemiştir; gerçek net biraz daha yüksek olabilir.</li>
+      <li>Bu araç bilgi amaçlıdır; kesin tutar için bordro uzmanı veya mali müşavire danışın.</li>
+    </ul>
+  </div>
+</div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const ids=['giris','cikis','neden','ihbarVerildi','brut','ek','tavan','kum','hakGun','kullanilan','yas','dv','sgk','dilim'];
+const DEF={};ids.forEach(k=>{const e=$(k);DEF[k]=e.type==='checkbox'?e.checked:e.value});
+const tl=n=>new Intl.NumberFormat('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2}).format(n||0)+' TL';
+const num=k=>parseFloat($(k).value)||0;
+
+function load(){try{const s=JSON.parse(localStorage.getItem('kii-v1')||'null');if(s)ids.forEach(k=>{if(k in s){const e=$(k);e.type==='checkbox'?e.checked=s[k]:e.value=s[k]}})}catch(e){}}
+function save(){try{const s={};ids.forEach(k=>{const e=$(k);s[k]=e.type==='checkbox'?e.checked:e.value});localStorage.setItem('kii-v1',JSON.stringify(s))}catch(e){}}
+
+function sure(a,b){
+  let y=b.getFullYear()-a.getFullYear(),m=b.getMonth()-a.getMonth(),d=b.getDate()-a.getDate()+1;
+  if(d<0){m--;d+=new Date(b.getFullYear(),b.getMonth(),0).getDate()}
+  const dim=new Date(b.getFullYear(),b.getMonth()+1,0).getDate();
+  if(d>=dim&&d>=30){m++;d=0}
+  if(m<0){y--;m+=12}
+  if(m>=12){y++;m-=12}
+  return{y,m,d,toplamGun:Math.round((b-a)/864e5)+1};
+}
+function gv(kum,matrah){
+  const s=$('dilim').value.split(',').map(x=>parseFloat(x)).filter(x=>x>0);
+  const r=[.15,.2,.27,.35,.4];
+  const f=x=>{let t=0,alt=0;for(let i=0;i<r.length;i++){const ust=i<s.length?s[i]:Infinity;if(x>alt)t+=(Math.min(x,ust)-alt)*r[i];alt=ust}return t};
+  return f(kum+matrah)-f(kum);
+}
+
+function hesap(){
+  const g=new Date($('giris').value),c=new Date($('cikis').value),w=$('warn');
+  if(isNaN(g)||isNaN(c)||c<g){w.textContent='Geçerli bir giriş ve çıkış tarihi girin (çıkış, girişten sonra olmalı).';return}
+  const S=sure(g,c),neden=$('neden').value;
+  const brut=num('brut'),giy=brut+num('ek'),tavan=num('tavan'),dv=num('dv')/1000,sgk=num('sgk')/100;
+  let uyar=[];
+
+  const kidemHak=['isveren','isveren_gecerli','isci_hakli','emeklilik','askerlik','evlilik','olum'].includes(neden);
+  const ihbarHak=['isveren','isveren_gecerli'].includes(neden)&&!$('ihbarVerildi').checked;
+  const yilTam=S.y>=1;
+
+  // Kıdem
+  let kBrut=0;
+  const esas=Math.min(giy,tavan);
+  if(kidemHak&&yilTam){kBrut=esas*S.y+esas/12*S.m+esas/365*S.d}
+  if(kidemHak&&!yilTam)uyar.push('Kıdem tazminatı için en az 1 yıl çalışma gerekir.');
+  if(!kidemHak)uyar.push('Seçilen ayrılış nedeninde kıdem tazminatı hakkı doğmaz.');
+  if(giy>tavan&&kBrut>0)uyar.push('Giydirilmiş ücret tavanı aştığı için kıdem tavandan hesaplandı.');
+  const kDV=kBrut*dv,kNet=kBrut-kDV;
+
+  // İzin
+  const hizYil=S.y;
+  let oto=0;for(let k=1;k<=hizYil;k++){let h=k<=5?14:k<15?20:26;if($('yas').checked)h=Math.max(h,20);oto+=h}
+  const hak=$('hakGun').value===''?oto:num('hakGun');
+  $('hakGun').placeholder='otomatik: '+oto;
+  const kalan=Math.max(0,hak-num('kullanilan'));
+  const zBrut=brut/30*kalan,zSgk=zBrut*sgk,zMatrah=zBrut-zSgk;
+  const zGV=gv(num('kum'),zMatrah),zDV=zBrut*dv,zNet=zBrut-zSgk-zGV-zDV;
+
+  // İhbar
+  const ay=S.y*12+S.m+S.d/30;
+  const hafta=ay<6?2:ay<18?4:ay<36?6:8;
+  const iBrut=ihbarHak?giy/30*hafta*7:0;
+  const iGV=gv(num('kum')+zMatrah,iBrut),iDV=iBrut*dv,iNet=iBrut-iGV-iDV;
+  if(!ihbarHak&&['isveren','isveren_gecerli'].includes(neden))uyar.push('İhbar süresi çalışılarak kullandırıldığı için ihbar tazminatı yok.');
+  else if(!ihbarHak)uyar.push('Bu ayrılış nedeninde işçiye ihbar tazminatı ödenmez.');
+
+  const tB=kBrut+iBrut+zBrut,tN=kNet+iNet+zNet;
+  $('tNet').textContent=tl(tN);
+  $('tBrut').textContent='Brüt toplam '+tl(tB)+' · kesinti '+tl(tB-tN);
+  const sp=$('bar').children,pc=x=>tN>0?(x/tN*100)+'%':'0';
+  sp[0].style.width=pc(kNet);sp[1].style.width=pc(iNet);sp[2].style.width=pc(zNet);
+  $('leg').innerHTML=[['Kıdem','--k',kNet],['İhbar','--i',iNet],['İzin','--z',zNet]].map(([n,c,v])=>`<span><i style="background:var(${c})"></i>${n} ${tl(v)}</span>`).join('');
+  $('facts').innerHTML=[
+    ['Hizmet süresi',`${S.y} yıl ${S.m} ay ${S.d} gün`],
+    ['Kıdem esas ücreti',tl(esas)],
+    ['İhbar süresi',ihbarHak?hafta+' hafta ('+hafta*7+' gün)':'—'],
+    ['Kalan izin',`${kalan} gün / ${hak} hak`]
+  ].map(([a,b])=>`<div><span class="sub">${a}</span><b>${b}</b></div>`).join('');
+  const r=(n,b,k,t)=>`<tr${t?' class="t"':''}><td>${n}</td><td>${tl(b)}</td><td>${tl(k)}</td><td>${tl(b-k)}</td></tr>`;
+  $('tb').innerHTML=
+    r('Kıdem tazminatı',kBrut,kDV)+`<tr><td class="sub" colspan="4">Damga vergisi ${tl(kDV)}</td></tr>`+
+    r('İhbar tazminatı',iBrut,iGV+iDV)+`<tr><td class="sub" colspan="4">Gelir vergisi ${tl(iGV)} · damga ${tl(iDV)}</td></tr>`+
+    r('Yıllık izin ücreti',zBrut,zSgk+zGV+zDV)+`<tr><td class="sub" colspan="4">SGK+işsizlik ${tl(zSgk)} · gelir vergisi ${tl(zGV)} · damga ${tl(zDV)}</td></tr>`+
+    r('Toplam',tB,tB-tN,1);
+  w.textContent=uyar.join(' ');
+  window._ozet=`Kıdem/İhbar/İzin hesabı\nHizmet: ${S.y} yıl ${S.m} ay ${S.d} gün\nKıdem: brüt ${tl(kBrut)}, net ${tl(kNet)}\nİhbar: brüt ${tl(iBrut)}, net ${tl(iNet)}\nİzin (${kalan} gün): brüt ${tl(zBrut)}, net ${tl(zNet)}\nToplam: brüt ${tl(tB)}, net ${tl(tN)}`;
+}
+
+load();hesap();
+document.addEventListener('input',()=>{save();hesap()});
+document.addEventListener('change',()=>{save();hesap()});
+$('copy').addEventListener('click',async()=>{const b=$('copy');try{await navigator.clipboard.writeText(window._ozet);b.textContent='Kopyalandı'}catch(e){b.textContent='Kopyalanamadı'}setTimeout(()=>b.textContent='Özeti kopyala',1600)});
+$('reset').addEventListener('click',()=>{ids.forEach(k=>{const e=$(k);e.type==='checkbox'?e.checked=DEF[k]:e.value=DEF[k]});save();hesap()});
+}
+</script>
+</body>
+</html>

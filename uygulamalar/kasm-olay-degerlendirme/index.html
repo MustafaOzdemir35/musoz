@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KASM Olay Değerlendirme</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical, procedural, calm — an official case file, not a verdict.
+   IDEA: a medicine-box style case dossier: one rectangle per step, labelled like a prescription.
+   PICTURE: the working form itself, with the live status column (completion + checks) beside it.
+   COLOUR and TYPE: white, emerald #00a86b for verified facts, pale pink #ffd6e0 for claims/risks, black ink; Schibsted Grotesk.
+   LAYOUT: top band with incident text + Claude draft; sticky step rail left, sections right; report at the end. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0b0b0b,#e9f5ef);--mut:light-dark(#5b615e,#9db3a8);--em:#00a86b;--emd:light-dark(#007a4e,#3fd69b);--pk:light-dark(#ffd6e0,#4a2030);--pki:light-dark(#7a1f38,#ffc2d1);--ln:light-dark(#d9dedb,#1f3a2e);--card:light-dark(#fff,#071d13);--fld:light-dark(#f6f8f7,#0a2419)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+pre,.scroll{overflow-x:auto}html{scroll-padding-top:72px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 8px;font-weight:800;text-wrap:balance}
+h2{font-size:22px;line-height:1.2;margin:0;font-weight:700}
+.top{background:var(--em);color:#fff}
+.top .wrap{max-width:1240px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:32px;align-items:start}
+.top p{margin:0 0 12px;max-width:60ch}
+.warn{display:inline-block;background:#fff;color:#0b0b0b;padding:6px 12px;font-weight:700;border-radius:4px;font-size:14px}
+.olaybox{background:var(--card);color:var(--ink);border-radius:8px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.olaybox label{font-weight:700;display:block;margin-bottom:6px}
+textarea,input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--fld);border:1px solid var(--ln);border-radius:6px;padding:9px 10px;width:100%}
+textarea{resize:vertical;min-height:72px}
+#olay{min-height:150px}
+:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+button{font:inherit;font-size:15px;font-weight:700;min-height:44px;padding:0 16px;border-radius:6px;border:2px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:#0b0b0b;color:#fff;border-color:#0b0b0b}
+button.ghost{border-color:var(--ln)}
+button:disabled{opacity:.5;cursor:wait}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.small{font-size:13px;color:var(--mut)}
+.main{max-width:1240px;margin:auto;display:grid;grid-template-columns:260px minmax(0,1fr);gap:32px;padding:32px max(5vw,16px)}
+.rail{position:sticky;top:16px;align-self:start}
+.meter{height:10px;background:var(--ln);border-radius:5px;overflow:hidden;margin:6px 0 14px}
+.meter i{display:block;height:100%;background:var(--em);transition:width .3s}
+.rail a{display:flex;gap:10px;align-items:center;padding:7px 8px;border-radius:6px;color:var(--ink);text-decoration:none;font-size:15px}
+.rail a:hover{background:var(--fld)}
+.dot{flex:none;width:12px;height:12px;border-radius:50%;border:2px solid var(--mut)}
+.dot.ok{background:var(--em);border-color:var(--em)}
+.dot.part{background:linear-gradient(90deg,var(--em) 50%,transparent 50%);border-color:var(--em)}
+.sec{border:2px solid var(--ink);border-radius:8px;margin-bottom:24px;background:var(--card);overflow:hidden}
+.sec>header{display:flex;gap:12px;align-items:center;padding:14px 18px;border-bottom:2px solid var(--ink)}
+.sec>header .tag{margin-left:auto;font-size:13px;font-weight:700;padding:3px 10px;border-radius:20px;background:var(--fld);white-space:nowrap}
+.sec .body{padding:16px 18px}
+.hint{color:var(--mut);margin:0 0 12px;font-size:15px}
+.part{margin-bottom:18px}
+.part>h3{font-size:16px;margin:0 0 8px;display:flex;gap:8px;align-items:center}
+.k-kesin>h3::before,.k-iddia>h3::before,.k-eksik>h3::before{content:"";width:14px;height:14px;border-radius:3px;background:var(--em)}
+.k-iddia>h3::before{background:var(--pk);border:1px solid var(--pki)}
+.k-eksik>h3::before{background:transparent;border:2px dashed var(--mut)}
+.item{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;padding:12px;border:1px solid var(--ln);border-radius:6px;margin-bottom:8px;position:relative;background:var(--card)}
+.item label{font-size:13px;color:var(--mut);display:block;margin-bottom:2px}
+.item .wide{grid-column:1/-1}
+.item .del{position:absolute;top:6px;right:6px;min-height:32px;width:32px;padding:0;border:0;background:transparent;color:var(--mut);font-size:20px}
+.item:has(.del){padding-right:40px}
+.chk{display:flex;gap:8px;align-items:center;min-height:44px}.chk input{width:22px;height:22px}
+.add{border-style:dashed;border-color:var(--mut);font-weight:500}
+.chip{display:inline-block;padding:2px 10px;border-radius:20px;font-size:13px;font-weight:700;white-space:nowrap}
+.c-h{background:var(--pk);color:var(--pki)}.c-o{background:light-dark(#fff1c9,#3d3410);color:light-dark(#6b4e00,#ffe08a)}.c-d{background:light-dark(#d5f5e7,#0f3b29);color:var(--emd)}
+.heat{display:grid;grid-template-columns:28px repeat(5,minmax(0,1fr));gap:3px;max-width:340px;font-size:13px;margin:4px 0 14px}
+.heat div{aspect-ratio:1.6;display:grid;place-items:center;border-radius:3px;font-weight:700}
+.heat .ax{background:none;color:var(--mut);font-weight:500}
+.checks li{margin-bottom:6px}
+.checks .bad{color:var(--pki)}.checks .good{color:var(--emd)}
+.box{background:var(--pk);color:var(--pki);border-radius:6px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+pre{background:var(--fld);border:1px solid var(--ln);border-radius:6px;padding:14px;max-height:520px;font-size:13px;white-space:pre-wrap}
+.status{font-size:14px;margin-top:8px;min-height:1.4em}
+@media(max-width:900px){.top .wrap,.main{grid-template-columns:minmax(0,1fr)}.rail{position:static}.rail nav{display:flex;overflow-x:auto;gap:4px;padding-bottom:6px}.rail nav a{flex:none;border:1px solid var(--ln)}}
+@media(prefers-reduced-motion:reduce){.meter i{transition:none}}
+</style>
+</head>
+<body>
+<div class="band top">
+  <div class="wrap">
+    <div>
+      <h1>KASM olay değerlendirme dosyası</h1>
+      <p>Olayı tarafsız tanımlar, bilgiyi iddiadan ayırır, riskleri ve seçenekleri yapılandırır. Sonuç bir karar değil, karar vericiye sunulan bir dosyadır.</p>
+      <span class="warn">Bu araç nihai karar üretmez</span>
+      <p class="small" style="color:#e6fff4;margin-top:12px">Veriler yalnızca bu tarayıcıda saklanır. Kişisel veri girmeden önce veri güvenliği sınırını okuyun.</p>
+    </div>
+    <div class="olaybox">
+      <label for="olay">Olayın ham anlatımı</label>
+      <textarea id="olay" data-p="olay" placeholder="Ne oldu, kim, ne zaman, nerede? Elinizdeki bilgiyi yazın."></textarea>
+      <div class="row">
+        <button class="pri" id="draft" hidden>Claude ile taslak çıkar</button>
+        <button class="ghost" id="ornek">Örnek olayı yükle</button>
+        <button class="ghost" id="bos">Yeni boş dosya</button>
+      </div>
+      <div class="status small" id="dstat" aria-live="polite"></div>
+    </div>
+  </div>
+</div>
+
+<div class="main">
+  <aside class="rail">
+    <strong>Tamamlanma <span id="pct">0</span>%</strong>
+    <div class="meter"><i id="bar" style="width:0"></i></div>
+    <nav id="nav" aria-label="Adımlar"></nav>
+  </aside>
+  <div>
+    <div id="secs"></div>
+    <section class="sec" id="s-kontrol">
+      <header><h2>Dosya kontrolleri</h2></header>
+      <div class="body"><ul class="checks" id="checks"></ul></div>
+    </section>
+    <section class="sec" id="s-rapor">
+      <header><h2>Rapor</h2></header>
+      <div class="body">
+        <p class="hint">Markdown rapor; karar vericiye veya kurul dosyasına eklenebilir.</p>
+        <div class="row" style="margin:0 0 12px">
+          <button class="pri" id="copy">Raporu kopyala</button>
+          <button class="ghost" id="dl" hidden>.md indir</button>
+          <button class="ghost" id="dlj" hidden>Dosyayı .json kaydet</button>
+          <label class="ghost" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:2px solid var(--ln);border-radius:6px;font-weight:700;font-size:15px;cursor:pointer">.json yükle<input type="file" id="imp" accept=".json,application/json" hidden></label>
+        </div>
+        <div class="status small" id="rstat" aria-live="polite"></div>
+        <pre id="rapor"></pre>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+{
+const O5=['1','2','3','4','5'];
+const S=[
+ {id:'tanim',t:'Olayın tarafsız tanımı',h:'Ham anlatımdan sıfat, yorum ve suçlama çıkarılmış hali. Kim, ne, ne zaman, nerede, nasıl öğrenildi.',parts:[{key:'tanim',kind:'text',label:'Tarafsız tanım'}]},
+ {id:'bilgi',t:'Kesin bilgi, iddia, eksik bilgi',h:'Her cümle yalnızca bir kutuya girer. Kaynağı belgelenmemiş her şey iddiadır.',parts:[
+  {key:'kesin',kind:'list',label:'Kesin bilgi',f:[['metin','Bilgi','l'],['kaynak','Dayanağı (belge/kayıt)']]},
+  {key:'iddia',kind:'list',label:'İddia',f:[['metin','İddia','l'],['kimden','Kimden / nereden']]},
+  {key:'eksik',kind:'list',label:'Eksik bilgi',f:[['metin','Eksik olan','l'],['nasil','Nasıl tamamlanır']]}]},
+ {id:'baglam',t:'Bağlam',h:'Olayın içinde geçtiği kurumsal, tarihsel ve süreçsel çerçeve. Önceki benzer olaylar.',parts:[{key:'baglam',kind:'text',label:'Bağlam'}]},
+ {id:'aktor',t:'Aktörler',h:'Doğrudan ve dolaylı taraflar, çıkarları ve süreç üzerindeki etkileri.',parts:[{key:'aktorler',kind:'list',label:'Aktörler',f:[['ad','Aktör'],['rol','Rolü'],['cikar','Çıkarı / beklentisi','l'],['etki','Etkisi','s',['Yüksek','Orta','Düşük']]]}]},
+ {id:'beklenti',t:'Yönetim beklentisi',h:'Yönetim bu dosyadan ne bekliyor, hangi süre içinde, hangi soruya yanıt arıyor?',parts:[{key:'beklenti',kind:'text',label:'Yönetim beklentisi'}]},
+ {id:'mevzuat',t:'Mevzuat ve kaynak kontrolü',h:'Madde numarası doğrulanmadan rapora kesin dayanak olarak geçmez. Doğrulayan kişi işaretler.',parts:[
+  {key:'mevzuat',kind:'list',label:'Mevzuat bağlantıları',f:[['ad','Mevzuat / madde'],['ilgi','Olayla ilgisi','l'],['dogru','Resmî metinden doğrulandı','c']]},
+  {key:'kaynak',kind:'list',label:'Kaynak kontrolü gereken noktalar',f:[['nokta','Kontrol edilecek nokta','l'],['kaynak','Bakılacak kaynak'],['durum','Durum','s',['Bekliyor','Doğrulandı','Çelişkili','Ulaşılamadı']]]}]},
+ {id:'belge',t:'Belge ve ispat durumu',h:'Hangi iddia hangi belgeyle destekleniyor, hangisi desteksiz kalıyor?',parts:[{key:'belgeler',kind:'list',label:'Belgeler',f:[['belge','Belge / delil'],['ispat','Neyi gösteriyor','l'],['durum','Durum','s',['Mevcut','Talep edildi','Eksik','Şüpheli']],['guc','İspat gücü','s',['Güçlü','Orta','Zayıf']]]}]},
+ {id:'risk',t:'Risk sınıflandırması',h:'Olasılık × etki (1–5). 15 ve üzeri yüksek, 8–14 orta, altı düşük.',parts:[{key:'riskler',kind:'list',label:'Riskler',f:[['tanim','Risk','l'],['tur','Tür','s',['Hukuki','Operasyonel','İtibar','Mali','Veri / gizlilik','İnsan / güvenlik']],['olas','Olasılık','s',O5],['etki','Etki','s',O5],['onlem','Önlem','l']]}]},
+ {id:'veri',t:'Veri güvenliği sınırı',h:'Bu dosyada hangi veri kimle paylaşılabilir? Kişisel ve özel nitelikli veriler bilmesi gereken ilkesiyle sınırlanır.',parts:[
+  {key:'veri',kind:'list',label:'Veri sınıfları',f:[['veri','Veri'],['sinif','Sınıf','s',['Paylaşılabilir','Sınırlı (bilmesi gereken)','Paylaşılamaz']],['gerekce','Gerekçe / kimler','l']]},
+  {key:'veriNot',kind:'text',label:'Yapay zekâya ve dış sistemlere verilmeyecekler',opt:1}]},
+ {id:'secenek',t:'Karar seçenekleri',h:'En az üç seçenek. Biri “şimdilik işlem yapmama / bilgi toplama” olabilir. Öneri sırası verilmez.',min:3,parts:[{key:'secenekler',kind:'list',label:'Seçenekler',f:[['baslik','Seçenek'],['aciklama','Ne içerir','l'],['arti','Güçlü yanı','l'],['eksi','Zayıf yanı','l'],['kosul','Hangi koşulda uygun']]}]},
+ {id:'rol',t:'Rol testi',h:'Her seçeneğe farklı bir rolün gözüyle bakın: mağdur, ilgili personel, denetçi, hukukçu, kamuoyu, üst yönetim.',parts:[{key:'rol',kind:'list',label:'Rol testi',f:[['rol','Rol'],['secenek','Seçenek','o'],['bakis','Bu rol nasıl görür','l'],['sonuc','Sonuç','s',['Geçer','Tartışmalı','Geçmez']]]}]},
+ {id:'nemesis',t:'Nemesis kontrolü',h:'Bu analize en sert itirazı kim, nasıl yapar? Kör noktalar, doğrulama yanlılığı, aceleyle kurulan sebep-sonuç.',parts:[{key:'nemesis',kind:'list',label:'Karşı argümanlar',f:[['secenek','Hedef (seçenek / analiz)','o'],['itiraz','En güçlü itiraz','l'],['kor','Kör nokta','l'],['yanit','Dosyanın yanıtı / açık kalan','l']]}]},
+ {id:'onay',t:'İnsan onayı gereken noktalar',h:'Hiçbir adım yetkili bir insanın açık onayı olmadan uygulanmaz.',parts:[{key:'onay',kind:'list',label:'Onay noktaları',f:[['nokta','Onay gereken konu','l'],['yetkili','Yetkili makam / kişi'],['durum','Durum','s',['Bekliyor','Onaylandı','Reddedildi']]]}]},
+ {id:'izleme',t:'İzleme ve kurumsal öğrenme',h:'Karar sonrası neyin, kim tarafından, hangi göstergeyle izleneceği; kurumun bu olaydan ne öğreneceği.',parts:[
+  {key:'izleme',kind:'list',label:'İzleme adımları',f:[['adim','Adım','l'],['sorumlu','Sorumlu'],['tarih','Tarih','d'],['gosterge','Gösterge']]},
+  {key:'ogrenme',kind:'text',label:'Kurumsal öğrenme'}]}
+];
+const PARTS=S.flatMap(s=>s.parts);
+const empty=()=>{const o={olay:''};PARTS.forEach(p=>o[p.key]=p.kind==='list'?[]:'');return o};
+const ORNEK={olay:"Kurgusal örnek. 12 Kasım'da bir ilçe belediyesinin sosyal yardım biriminde çalışan bir personelin, yardım başvurusu yapan 40 kişinin ad, telefon ve adres bilgisini içeren bir listeyi 30 kişilik bir mahalle mesajlaşma grubunda paylaştığı ileri sürüldü. Şikâyeti bir vatandaş ekran görüntüsüyle yaptı. Personel listeyi bir muhtarla koordinasyon için gönderdiğini, grubu yanlış seçtiğini söylüyor. Yerel bir haber sitesi konuyu 'skandal' başlığıyla duyurdu. Yönetim 3 gün içinde ne yapılacağına dair bir değerlendirme istiyor.",
+ tanim:"12 Kasım tarihinde, sosyal yardım biriminde görevli bir personel tarafından 40 başvuru sahibine ait ad, telefon ve adres bilgisi içeren bir listenin yaklaşık 30 üyeli bir mesajlaşma grubunda paylaşıldığı bildirilmiştir. Bildirim bir vatandaşın ekran görüntüsüyle yaptığı şikâyetle gelmiştir.",
+ kesin:[{metin:'Bir vatandaş ekran görüntüsü ekli şikâyet başvurusu yaptı.',kaynak:'Şikâyet kaydı'}],
+ iddia:[{metin:'Listeyi gönderen kişi birim personelidir.',kimden:'Şikâyetçi'},{metin:'Gönderim yanlış grup seçimiyle oldu.',kimden:'İlgili personel (sözlü)'}],
+ eksik:[{metin:'Mesajın kaç kişi tarafından görüldüğü, silinip silinmediği',nasil:'Grup yöneticisinden bilgi'},{metin:'Listenin hangi sistemden, kim tarafından üretildiği',nasil:'Bilgi işlem erişim kayıtları'}],
+ baglam:'',aktorler:[{ad:'Başvuru sahipleri (40 kişi)',rol:'Verisi paylaşılan kişiler',cikar:'Mahremiyet, damgalanmama, yardımın sürmesi',etki:'Yüksek'}],beklenti:'Üç gün içinde olası işlem seçeneklerini ve bildirim yükümlülüklerini gösteren bir değerlendirme.',
+ mevzuat:[{ad:'6698 sayılı KVKK — veri güvenliği yükümlülükleri ve ihlal bildirimi',ilgi:'Kişisel verinin yetkisiz kişilere açıklanması',dogru:false}],kaynak:[],belgeler:[{belge:'Ekran görüntüsü',ispat:'Mesajın grupta göründüğünü',durum:'Mevcut',guc:'Orta'}],
+ riskler:[{tanim:'Kişisel veri ihlali bildirim süresinin kaçırılması',tur:'Hukuki',olas:'3',etki:'5',onlem:'Bildirim süresini ve sorumluyu bugün netleştir'},{tanim:'Haberin yayılmasıyla güven kaybı',tur:'İtibar',olas:'4',etki:'3',onlem:''}],
+ veri:[{veri:'Başvuru sahiplerinin kimlik ve iletişim bilgisi',sinif:'Paylaşılamaz',gerekce:'Analiz için gerekmiyor; sayı yeterli'}],veriNot:'Başvuru sahiplerinin adları, telefonları ve personelin kimliği yapay zekâya gönderilmez.',
+ secenekler:[{baslik:'Önce bilgi toplama',aciklama:'48 saat içinde kayıt ve tanık bilgisi toplanır',arti:'Yanlış işlem riskini azaltır',eksi:'Bildirim süresini zorlayabilir',kosul:'Süre yeterliyse'}],rol:[],nemesis:[],onay:[],izleme:[],ogrenme:''};
+const LS='kasm-dosya-v1';
+let st;try{st=JSON.parse(localStorage.getItem(LS))}catch(e){}
+if(!st||typeof st!=='object')st=JSON.parse(JSON.stringify(ORNEK));
+st={...empty(),...st};
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(st))}catch(e){}};
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const optList=()=>(st.secenekler||[]).map((o,i)=>o.baslik?`${i+1}. ${o.baslik}`:`Seçenek ${i+1}`).concat(['Analizin tamamı']);
+const score=r=>(+r.olas||0)*(+r.etki||0);
+const cls=s=>s>=15?['Yüksek','c-h']:s>=8?['Orta','c-o']:s>0?['Düşük','c-d']:['—',''];
+const filledRow=r=>Object.values(r).some(v=>typeof v==='string'&&v.trim());
+function partOk(p,sec){const v=st[p.key];if(p.kind==='text')return !!String(v).trim();const n=(v||[]).filter(filledRow).length;return n>=(sec.min||1)}
+function secState(s){const req=s.parts.filter(p=>!p.opt);const ok=req.filter(p=>partOk(p,s)).length;const any=s.parts.some(p=>p.kind==='text'?String(st[p.key]).trim():(st[p.key]||[]).some(filledRow));return ok===req.length?'ok':any?'part':''}
+
+function ctl(p,i,f,r){const [k,lab,t,opts]=f,v=r[k]??'',a=`data-p="${p.key}" data-i="${i}" data-f="${k}"`,id=`f-${p.key}-${i}-${k}`;
+ if(t==='c')return `<div class="chk"><input type="checkbox" id="${id}" ${a} ${v?'checked':''}><label for="${id}" style="margin:0;color:var(--ink);font-size:15px">${lab}</label></div>`;
+ let c;
+ if(t==='s'||t==='o'){const os=t==='o'?optList():opts;c=`<select id="${id}" ${a}><option value="">Seçin</option>${os.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}${v&&!os.includes(v)?`<option selected>${esc(v)}</option>`:''}</select>`}
+ else if(t==='l')c=`<textarea id="${id}" ${a} rows="2">${esc(v)}</textarea>`;
+ else c=`<input id="${id}" ${a} type="${t==='d'?'date':'text'}" value="${esc(v)}">`;
+ return `<div class="${t==='l'?'wide':''}"><label for="${id}">${lab}</label>${c}</div>`}
+function heat(){const cnt={};(st.riskler||[]).forEach(r=>{if(r.olas&&r.etki){const k=r.olas+'-'+r.etki;cnt[k]=(cnt[k]||0)+1}});
+ let h='<div class="ax"></div>'+O5.map(e=>`<div class="ax">E${e}</div>`).join('');
+ [...O5].reverse().forEach(o=>{h+=`<div class="ax">O${o}</div>`+O5.map(e=>{const c=cls(o*e)[1],n=cnt[o+'-'+e]||'';return `<div class="${c}" title="Olasılık ${o}, etki ${e}">${n}</div>`}).join('')});
+ return `<div class="heat" aria-label="Risk matrisi">${h}</div>`}
+function partHTML(p,s){
+ if(p.kind==='text')return `<div class="part"><h3><label for="t-${p.key}">${p.label}</label></h3><textarea id="t-${p.key}" data-p="${p.key}" rows="4">${esc(st[p.key])}</textarea></div>`;
+ const rows=(st[p.key]||[]).map((r,i)=>`<div class="item">${p.f.map(f=>ctl(p,i,f,r)).join('')}${p.key==='riskler'?`<div><label>Skor</label><span class="chip ${cls(score(r))[1]}">${score(r)||'—'} · ${cls(score(r))[0]}</span></div>`:''}<button class="del" data-del="${p.key}" data-i="${i}" aria-label="Satırı sil">×</button></div>`).join('');
+ const minTxt=s.min?` <span class="small">(en az ${s.min}; şu an ${(st[p.key]||[]).filter(filledRow).length})</span>`:'';
+ return `<div class="part k-${p.key}"><h3>${p.label}${minTxt}</h3>${p.key==='riskler'?heat():''}${rows||'<p class="small">Henüz kayıt yok.</p>'}<button class="add" data-add="${p.key}">+ ${p.label} ekle</button></div>`}
+function secHTML(s){const tag={ok:'Tamam',part:'Kısmen','':'Boş'}[secState(s)];
+ const extra=s.id==='veri'?'<div class="box">Kimlik numarası, sağlık, adli sicil gibi özel nitelikli verileri ve kişi adlarını bu araca, özellikle Claude taslağına yazmayın; rol veya sayı kullanın.</div>':s.id==='onay'?'<div class="box">Karar, yaptırım, bildirim ve kamuoyu açıklaması her zaman insan onayı gerektirir.</div>':'';
+ return `<section class="sec" id="s-${s.id}"><header><h2>${s.t}</h2><span class="tag" id="tag-${s.id}">${tag}</span></header><div class="body"><p class="hint">${s.h}</p>${extra}${s.parts.map(p=>partHTML(p,s)).join('')}</div></section>`}
+function renderSec(id){const s=S.find(x=>x.id===id),el=$('s-'+id);if(el)el.outerHTML=secHTML(s)}
+function renderAll(){$('olay').value=st.olay||'';$('secs').innerHTML=S.map(secHTML).join('');status()}
+
+const BIAS=['kesinlikle','açıkça','şüphesiz','tartışmasız','suçlu','skandal','rezalet','yalan','haksız','kusurlu','ihmal etti','ihmal etmiştir','karar verilmiştir','derhal','utanç','sorumsuz'];
+function checks(){const out=[],T=[st.tanim,st.baglam,...(st.kesin||[]).map(r=>r.metin)].join(' ').toLocaleLowerCase('tr');
+ const hits=BIAS.filter(w=>T.includes(w));
+ out.push(hits.length?['bad',`Tarafsızlık: tanım, bağlam veya kesin bilgide yargı yüklü ifade var: ${hits.join(', ')}`]:['good','Tarafsızlık: tanımda yargı yüklü ifade bulunmadı.']);
+ const ns=(st.secenekler||[]).filter(filledRow).length;out.push(ns>=3?['good',`${ns} karar seçeneği var.`]:['bad',`Karar seçeneği ${ns}; en az 3 gerekli.`]);
+ const kn=(st.kesin||[]).filter(r=>r.metin&&!String(r.kaynak||'').trim()).length;if(kn)out.push(['bad',`${kn} kesin bilgi dayanaksız; kaynak yoksa iddiaya taşıyın.`]);
+ const mv=(st.mevzuat||[]).filter(r=>r.ad&&!r.dogru).length;out.push(mv?['bad',`${mv} mevzuat bağlantısı resmî metinden doğrulanmadı.`]:['good','Mevzuat bağlantıları doğrulandı ya da yok.']);
+ const hr=(st.riskler||[]).filter(r=>score(r)>=15&&!String(r.onlem||'').trim()).length;if(hr)out.push(['bad',`${hr} yüksek riskin önlemi yazılmamış.`]);
+ const ro=(st.secenekler||[]).filter(filledRow).map((o,i)=>optList()[i]).filter(n=>!(st.rol||[]).some(r=>r.secenek===n));if(ns&&ro.length)out.push(['bad',`Rol testinden geçmeyen seçenek: ${ro.join(', ')}`]);
+ if(!(st.nemesis||[]).some(filledRow))out.push(['bad','Nemesis kontrolü yapılmadı.']);
+ const on=(st.onay||[]).filter(filledRow);out.push(on.length?['good',`${on.length} insan onayı noktası tanımlı; ${on.filter(r=>r.durum!=='Onaylandı').length} tanesi onay bekliyor.`]:['bad','İnsan onayı gereken nokta tanımlanmadı.']);
+ if(!(st.veri||[]).some(filledRow))out.push(['bad','Veri güvenliği sınırı çizilmedi.']);
+ return out}
+function status(){let ok=0;S.forEach(s=>{const k=secState(s);if(k==='ok')ok++;const t=$('tag-'+s.id);if(t)t.textContent={ok:'Tamam',part:'Kısmen','':'Boş'}[k]});
+ const pct=Math.round(ok/S.length*100);$('pct').textContent=pct;$('bar').style.width=pct+'%';
+ $('nav').innerHTML=S.map(s=>`<a href="#s-${s.id}"><span class="dot ${secState(s)}"></span>${s.t}</a>`).join('')+'<a href="#s-kontrol"><span class="dot"></span>Kontroller ve rapor</a>';
+ $('checks').innerHTML=checks().map(([c,t])=>`<li class="${c}">${c==='good'?'✓':'!'} ${esc(t)}</li>`).join('');
+ $('rapor').textContent=report()}
+
+function cell(v){return String(v??'').replace(/\|/g,'/').replace(/\n+/g,' ').trim()||'—'}
+function report(){const d=new Date().toLocaleDateString('tr-TR');let m=`# KASM Olay Değerlendirme Dosyası\n\nTarih: ${d}\n\n> Bu dosya nihai karar içermez. Karar yetkisi, aşağıda belirtilen insan onay noktalarındaki yetkili mercilere aittir.\n\n`;
+ S.forEach(s=>{m+=`## ${s.t}\n\n`;s.parts.forEach(p=>{if(s.parts.length>1)m+=`### ${p.label}\n\n`;
+  if(p.kind==='text'){m+=(String(st[p.key]).trim()||'_Doldurulmadı._')+'\n\n';return}
+  const rows=(st[p.key]||[]).filter(filledRow);if(!rows.length){m+='_Kayıt yok._\n\n';return}
+  const hd=p.f.map(f=>f[1]).concat(p.key==='riskler'?['Skor','Sınıf']:[]);
+  m+=`| ${hd.join(' | ')} |\n|${hd.map(()=>'---').join('|')}|\n`;
+  rows.forEach(r=>{const c=p.f.map(f=>f[2]==='c'?(r[f[0]]?'Evet':'HAYIR — doğrulanmalı'):cell(r[f[0]]));if(p.key==='riskler')c.push(score(r)||'—',cls(score(r))[0]);m+=`| ${c.join(' | ')} |\n`});m+='\n'})});
+ m+=`## Dosya kontrolleri\n\n`+checks().map(([c,t])=>`- ${c==='good'?'[x]':'[ ]'} ${t}`).join('\n')+'\n';return m}
+
+document.addEventListener('input',e=>{const el=e.target,p=el.dataset&&el.dataset.p;if(!p)return;
+ const v=el.type==='checkbox'?el.checked:el.value;if(el.dataset.i!==undefined)st[p][+el.dataset.i][el.dataset.f]=v;else st[p]=v;save();status()});
+document.addEventListener('change',e=>{const p=e.target.dataset&&e.target.dataset.p;if(p==='riskler')renderSec('risk');if(p==='secenekler'){renderSec('rol');renderSec('nemesis')}status()});
+document.addEventListener('click',e=>{const a=e.target.closest('[data-add]'),d=e.target.closest('[data-del]');
+ if(a){const k=a.dataset.add;st[k].push({});save();const s=S.find(x=>x.parts.some(p=>p.key===k));renderSec(s.id);status();const items=document.querySelectorAll(`#s-${s.id} .k-${k} .item`);items[items.length-1]?.querySelector('input,textarea,select')?.focus()}
+ if(d){const k=d.dataset.del;st[k].splice(+d.dataset.i,1);save();const s=S.find(x=>x.parts.some(p=>p.key===k));renderSec(s.id);if(k==='secenekler'){renderSec('rol');renderSec('nemesis')}status()}});
+let armed=0;
+$('bos').onclick=()=>{if(!armed){armed=1;$('dstat').textContent='Tüm alanlar silinecek. Onaylamak için tekrar basın.';setTimeout(()=>{armed=0},4000);return}armed=0;st=empty();save();renderAll();$('dstat').textContent='Yeni boş dosya açıldı.'};
+$('ornek').onclick=()=>{st={...empty(),...JSON.parse(JSON.stringify(ORNEK))};save();renderAll();$('dstat').textContent='Kurgusal örnek olay yüklendi.'};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(report());$('rstat').textContent='Rapor panoya kopyalandı.'}catch(e){const r=document.createRange();r.selectNodeContents($('rapor'));getSelection().removeAllRanges();getSelection().addRange(r);$('rstat').textContent='Kopyalama izni yok; metin seçildi, Ctrl+C ile kopyalayın.'}};
+$('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(typeof j!=='object'||!j)throw 0;st={...empty()};Object.keys(st).forEach(k=>{if(k in j)st[k]=Array.isArray(st[k])?(Array.isArray(j[k])?j[k].filter(x=>x&&typeof x==='object'):[]):String(j[k]??'')});save();renderAll();$('rstat').textContent='Dosya yüklendi.'}catch(_){$('rstat').textContent='Geçerli bir KASM .json dosyası değil.'}e.target.value=''};
+
+const stamp=()=>new Date().toISOString().slice(0,10);
+(async()=>{let dl=null;try{dl=await window.claude?.use('downloads')}catch(e){}if(!dl)return;
+ $('dl').hidden=false;$('dlj').hidden=false;
+ const sv=async(filename,data)=>{try{await dl.save({filename,data});$('rstat').textContent=filename+' kaydedildi.'}catch(e){$('rstat').textContent='İndirme yapılmadı.'}};
+ $('dl').onclick=()=>sv(`kasm-rapor-${stamp()}.md`,report());$('dlj').onclick=()=>sv(`kasm-dosya-${stamp()}.json`,JSON.stringify(st,null,2))})();
+
+const SCHEMA=PARTS.map(p=>p.kind==='text'?`"${p.key}": string`:`"${p.key}": [{${p.f.map(f=>`"${f[0]}": ${f[2]==='c'?'false':f[2]==='s'?f[3].map(o=>JSON.stringify(o)).join('|'):'string'}`).join(', ')}}]`).join(',\n');
+(async()=>{let sample=null;try{sample=await window.claude?.use('sample')}catch(e){}if(!sample)return;const b=$('draft');b.hidden=false;
+ b.onclick=async()=>{const olay=$('olay').value.trim();if(olay.length<40){$('dstat').textContent='Önce olayı en az birkaç cümleyle yazın.';return}
+  b.disabled=true;$('dstat').textContent='Claude taslak hazırlıyor; bu birkaç dakika sürebilir…';
+  const prompt=`Sen bir kamu kurumunda olay değerlendirme uzmanısın. Aşağıdaki olayı KASM formatında değerlendir. Türkçe yaz.
+KURALLAR: Nihai karar verme, seçenekleri sıralama veya önerme. Olayı tarafsız tanımla; yargı yüklü sıfat kullanma. Belgelenmemiş her şeyi "iddia"ya koy; kesin bilgiye yalnızca metinde dayanağı olanı yaz ve dayanağını belirt. Bilmediğin şeyi uydurma, "eksik" bilgiye yaz. Mevzuatı yalnızca emin olduğun kanun adlarıyla öner, madde numarasından emin değilsen yazma; "dogru" alanı daima false olsun ve her mevzuat için "kaynak" listesine bir kontrol noktası ekle. En az üç karar seçeneği üret, biri bilgi toplama/bekleme olabilir. Rol testinde her seçeneği en az iki farklı rolle sına; "secenek" alanına "1. <seçenek başlığı>" biçiminde yaz. Nemesis kontrolünde analizin kendisine de itiraz et. Karar, yaptırım, bildirim ve açıklama adımlarını insan onayı noktası yap (durum "Bekliyor"). olas ve etki "1".."5" arası metin. Kişi adlarını tekrar etme, rol kullan. Kurumsal öğrenmede süreç iyileştirmesi öner.
+Yalnızca şu anahtarlara sahip tek bir JSON nesnesi döndür:
+{${SCHEMA}}
+
+OLAY:
+"""${olay}"""`;
+  try{const j=await sample.json(prompt,{modelTier:'complex'});if(!j||typeof j!=='object')throw {message:'boş yanıt'};
+   const nx={...empty(),olay};Object.keys(nx).forEach(k=>{if(k==='olay'||!(k in j))return;nx[k]=Array.isArray(nx[k])?(Array.isArray(j[k])?j[k].filter(x=>x&&typeof x==='object').map(x=>{const o={};Object.entries(x).forEach(([a,v])=>o[a]=typeof v==='boolean'?false:String(v??''));return o}):[]):String(j[k]??'')});
+   st=nx;save();renderAll();$('dstat').textContent='Taslak hazır. Her alanı gözden geçirin; mevzuat doğrulanmadı olarak işaretli.'}
+  catch(e){$('dstat').textContent=e&&e.code==='not_granted'?'Claude erişimine izin verilmedi.':e&&e.code==='rate_limited'?'Çok fazla istek; biraz sonra tekrar deneyin.':'Taslak alınamadı: '+String(e&&e.message||e)}
+  finally{b.disabled=false}}})();
+
+renderAll();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KASM Asistanı – Kurumsal Olay Analiz Programı</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f5f6f8;--panel:#fff;--ink:#1d2330;--muted:#5d6678;--line:#dfe3ea;
+  --accent:#1f4e79;--accent2:#2f6fa8;--soft:#eaf1f8;
+  --hi:#b42318;--hiBg:#fdecea;--mid:#b54708;--midBg:#fef4e6;--lo:#027a48;--loBg:#e7f6ee;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#12151b;--panel:#1b2029;--ink:#e6e9ef;--muted:#9aa3b5;--line:#2c3340;
+  --accent:#8fb8e3;--accent2:#6ea3d8;--soft:#1f2a38;
+  --hi:#f97066;--hiBg:#3a1d1b;--mid:#fdb022;--midBg:#3a2c14;--lo:#47cd89;--loBg:#14301f;}
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14.5px;line-height:1.5}
+header{background:var(--accent);color:#fff;padding:14px 22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+@media (prefers-color-scheme:dark){header{background:#16304d}}
+header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.2px}
+header .sub{font-size:12.5px;opacity:.85}
+header .sp{flex:1}
+.badge{font-size:12px;padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.18)}
+.wrap{display:grid;grid-template-columns:380px 1fr;gap:18px;padding:18px;max-width:1500px;margin:0 auto}
+@media (max-width:980px){.wrap{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.card h2{font-size:15px;margin:0 0 10px;color:var(--accent)}
+label{display:block;font-weight:600;font-size:12.5px;margin:10px 0 4px;color:var(--muted)}
+input[type=text],input[type=date],select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);font:inherit}
+textarea{resize:vertical;min-height:70px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:99px;padding:3px 10px;font-size:12.5px;cursor:pointer;user-select:none;background:var(--bg)}
+.chip input{margin:0}
+.chip.on{background:var(--soft);border-color:var(--accent2);color:var(--accent)}
+button{font:inherit;border:1px solid var(--accent2);background:var(--accent);color:#fff;padding:8px 14px;border-radius:7px;cursor:pointer;font-weight:600}
+button.sec{background:transparent;color:var(--accent);border-color:var(--line)}
+button.sm{padding:4px 9px;font-size:12.5px}
+button:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hint{font-size:12px;color:var(--muted)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:12px;border-bottom:1px solid var(--line)}
+.tab{padding:8px 12px;border:none;background:none;color:var(--muted);border-bottom:2px solid transparent;border-radius:0;font-weight:600}
+.tab.on{color:var(--accent);border-bottom-color:var(--accent)}
+section.step{margin-bottom:18px}
+section.step h3{font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+section.step h3 .n{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px}
+@media (prefers-color-scheme:dark){section.step h3 .n{color:#12151b}}
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin:6px 0}
+th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+th{background:var(--soft);font-weight:600;color:var(--accent)}
+td[contenteditable]:focus,div[contenteditable]:focus,li[contenteditable]:focus{outline:2px solid var(--accent2);outline-offset:-2px}
+.lvl{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.lvl.Yüksek{background:var(--hiBg);color:var(--hi)}
+.lvl.Orta{background:var(--midBg);color:var(--mid)}
+.lvl.Düşük{background:var(--loBg);color:var(--lo)}
+.note{background:var(--soft);border-left:4px solid var(--accent2);padding:10px 12px;border-radius:6px;margin:8px 0}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media (max-width:1200px){.cols3{grid-template-columns:1fr}}
+.opt{border:1px solid var(--line);border-radius:8px;padding:10px}
+.opt h4{margin:0 0 6px;font-size:14px}
+.opt.rec{border-color:var(--accent2);box-shadow:0 0 0 2px var(--soft)}
+.opt table td:first-child{width:38%;font-weight:600;color:var(--muted)}
+ul.ed{margin:4px 0;padding-left:20px}
+.empty{color:var(--muted);text-align:center;padding:50px 10px}
+.status{font-size:12.5px;color:var(--muted);min-height:18px}
+.doc{white-space:pre-wrap;font-family:Inter,system-ui,sans-serif;border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--bg);min-height:200px}
+.mem-item{border:1px solid var(--line);border-radius:7px;padding:8px 10px;margin-bottom:6px;display:flex;gap:8px;align-items:center}
+.mem-item .t{flex:1;min-width:0}
+.mem-item .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;place-items:center;z-index:9}
+.overlay.on{display:grid}
+.dlg{background:var(--panel);border-radius:10px;padding:18px;max-width:420px;width:92%}
+.disclaimer{font-size:12px;color:var(--muted);margin-top:8px}
+@media print{header,.wrap>aside,.tabs,.noprint{display:none!important}.wrap{display:block;padding:0}.card{border:none}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>KASM Asistanı</h1>
+    <div class="sub">Kurumsal Olay Analizi · Karar Destek · Belge Üretimi · Kurumsal Hafıza</div>
+  </div>
+  <div class="sp"></div>
+  <span class="badge" id="modeBadge">Kural tabanlı mod</span>
+</header>
+
+<div class="wrap">
+<aside>
+  <div class="card">
+    <h2>Olay Girişi</h2>
+    <label for="f_baslik">Olay başlığı</label>
+    <input type="text" id="f_baslik" placeholder="Örn. Servis aracında öğrencinin unutulması">
+    <label for="f_metin">Olayın anlatımı</label>
+    <textarea id="f_metin" rows="7" placeholder="Ne oldu? Kim, ne zaman, nerede? Kim ne söylüyor? Hangi bilgi kesin, hangisi duyum?"></textarea>
+    <div class="row">
+      <div style="flex:1"><label for="f_kurum">Kurum türü</label>
+        <select id="f_kurum">
+          <option>Özel okul / eğitim kurumu</option><option>Kolej (çok kampüslü)</option>
+          <option>Anaokulu / kreş</option><option>Kurs / etüt merkezi</option>
+          <option>Şirket / işletme</option><option>Sağlık kurumu</option><option>Diğer</option>
+        </select></div>
+      <div style="flex:1"><label for="f_tarih">Olay tarihi</label><input type="date" id="f_tarih"></div>
+    </div>
+    <label for="f_yer">Olay yeri</label>
+    <input type="text" id="f_yer" placeholder="Örn. B blok koridor, servis aracı, yemekhane">
+    <label for="f_onceki">Önceki süreçler / geçmiş</label>
+    <input type="text" id="f_onceki" placeholder="Örn. Aynı kişi hakkında 2025'te sözlü uyarı">
+
+    <label>Taraflar</label>
+    <div class="chips" id="c_taraf"></div>
+    <label>Mevcut kanıt / kayıt</label>
+    <div class="chips" id="c_kanit"></div>
+    <label>Olayın boyutları</label>
+    <div class="chips" id="c_boyut"></div>
+
+    <div class="row" style="margin-top:14px">
+      <button id="btnAnaliz">KASM Analizi Oluştur</button>
+      <button class="sec" id="btnOrnek" title="Örnek bir olayla formu doldurur">Örnek olay</button>
+      <button class="sec" id="btnTemizle">Temizle</button>
+    </div>
+    <div class="row" style="margin-top:8px" id="aiRow" hidden>
+      <label class="chip" style="margin:0"><input type="checkbox" id="useAI" checked> Claude ile derin analiz</label>
+    </div>
+    <div class="status" id="status"></div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <h2>Kurumsal Hafıza</h2>
+    <div class="hint" style="margin-bottom:8px">Kaydedilen olaylar yalnızca bu tarayıcıda saklanır.</div>
+    <div id="memList"></div>
+  </div>
+</aside>
+
+<main class="card">
+  <div class="tabs noprint">
+    <button class="tab on" data-tab="analiz">Analiz (1–8)</button>
+    <button class="tab" data-tab="belge">9 · Belgeye Dönüştür</button>
+    <button class="tab" data-tab="ogrenme">10 · Öğrenme Notu</button>
+  </div>
+  <div class="row noprint" id="toolbar" hidden style="margin-bottom:12px">
+    <button class="sec sm" id="btnKaydet">Hafızaya kaydet</button>
+    <button class="sec sm" id="btnKopya">Raporu kopyala</button>
+    <button class="sec sm" id="btnIndir" hidden>Word olarak indir</button>
+    <span class="hint">Tablolardaki hücreler düzenlenebilir; risk seviyesine tıklayarak değiştirebilirsiniz.</span>
+  </div>
+
+  <div id="pane-analiz"><div class="empty">Soldan olayı girip <b>KASM Analizi Oluştur</b>'a basın.<br>Analiz; tanım, bağlam, taraflar, mevzuat, risk, seçenekler, yönetim özeti ve uygulama planı adımlarıyla üretilir.</div></div>
+
+  <div id="pane-belge" hidden>
+    <div class="row">
+      <select id="docType" style="max-width:340px"></select>
+      <button id="btnBelge">Belge oluştur</button>
+      <button class="sec sm" id="btnBelgeKopya">Kopyala</button>
+      <button class="sec sm" id="btnBelgeIndir" hidden>Word olarak indir</button>
+    </div>
+    <div class="status" id="docStatus"></div>
+    <div class="doc" id="docOut" contenteditable="true"></div>
+  </div>
+
+  <div id="pane-ogrenme" hidden><div class="empty">Önce analiz oluşturun.</div></div>
+  <div class="disclaimer">KASM çıktıları karar destek amaçlıdır; kesin hukuki görüş yerine geçmez. Kritik kararlarda hukuk birimi görüşü alınmalıdır.</div>
+</main>
+</div>
+
+<div class="overlay" id="ov"><div class="dlg"><div id="ovMsg"></div><div class="row" style="margin-top:14px;justify-content:flex-end"><button class="sec" id="ovNo">Vazgeç</button><button id="ovYes">Tamam</button></div></div></div>
+
+<script>
+/* ---------- Sabitler ---------- */
+const TARAFLAR=["İşçi / çalışan","İşveren / kurum yönetimi","İnsan kaynakları","Resmi süreç ve uyum birimi","Hukuk birimi","İSG birimi","Okul müdürlüğü","Kurucu / genel müdürlük","Öğrenci","Veli","Alt işveren","Ziyaretçi","Güvenlik görevlisi","Teknik servis personeli"];
+const KANITLAR=["Yazılı belge","Tanık","Kamera kaydı","Yazışma / e-posta","Tutanak","Görev tanımı","Dijital kayıt / log"];
+const BOYUTLAR=["Çocuk güvenliği","İş güvenliği (İSG)","KVKK / kişisel veri","Kurumsal itibar","Disiplin","Alt işverenlik","Özel güvenlik","Olası suç unsuru","Sosyal güvenlik"];
+const DOCS=["Yönetici özeti","ISO bilgi notu","Kurumsal değerlendirme notu","Risk ön değerlendirme formu","Olay inceleme formu","Savunma istem yazısı","Tutanak taslağı","Birimlere gönderilecek iç yazı","Kurucuya bilgi notu","Hukuk birimine görüş talep yazısı","KVKK ön değerlendirme notu","İSG olay değerlendirme notu","Disiplin süreci kontrol listesi","Resmi yazı taslağı","Kurumsal politika metni","Eğitim senaryosu","KASM senaryo kartı"];
+const RISK_ALANLARI=["Hukuki Risk","İdari Risk","KVKK Riski","İSG Riski","Çocuk Güvenliği Riski","Kurumsal İtibar Riski","İletişim Riski","Operasyonel Risk"];
+const LVLS=["Düşük","Orta","Yüksek"];
+
+let sampleFn=null, downloads=null, current=null;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function chips(id,list){const el=$(id);el.innerHTML=list.map(x=>`<label class="chip"><input type="checkbox" value="${esc(x)}">${esc(x)}</label>`).join("");
+  el.addEventListener("change",e=>e.target.closest(".chip").classList.toggle("on",e.target.checked));}
+chips("#c_taraf",TARAFLAR);chips("#c_kanit",KANITLAR);chips("#c_boyut",BOYUTLAR);
+$("#docType").innerHTML=DOCS.map(d=>`<option>${d}</option>`).join("");
+const checked=id=>[...document.querySelectorAll(id+" input:checked")].map(i=>i.value);
+function setChecked(id,vals){document.querySelectorAll(id+" input").forEach(i=>{i.checked=vals.includes(i.value);i.closest(".chip").classList.toggle("on",i.checked)})}
+
+function form(){return{baslik:$("#f_baslik").value.trim(),metin:$("#f_metin").value.trim(),kurum:$("#f_kurum").value,tarih:$("#f_tarih").value,yer:$("#f_yer").value.trim(),onceki:$("#f_onceki").value.trim(),taraflar:checked("#c_taraf"),kanit:checked("#c_kanit"),boyut:checked("#c_boyut")}}
+function setForm(f){$("#f_baslik").value=f.baslik||"";$("#f_metin").value=f.metin||"";$("#f_kurum").value=f.kurum||$("#f_kurum").options[0].value;$("#f_tarih").value=f.tarih||"";$("#f_yer").value=f.yer||"";$("#f_onceki").value=f.onceki||"";setChecked("#c_taraf",f.taraflar||[]);setChecked("#c_kanit",f.kanit||[]);setChecked("#c_boyut",f.boyut||[])}
+
+/* ---------- Kural tabanlı motor ---------- */
+const has=(f,k)=>f.boyut.includes(k);
+const okulMu=f=>/okul|kolej|anaokulu|kreş|kurs/i.test(f.kurum);
+const TARAF_BILGI={
+ "İşçi / çalışan":["Olayın doğrudan tarafı / ilgili kişi","Kendi gözlemi ve eylemi","Görev tanımına uygun davranma, talimatlara uyma","Yazılı savunma ve açıklama sunması","Delil karartmamalı, diğer taraflarla olay hakkında baskı kurmamalı"],
+ "İşveren / kurum yönetimi":["Karar verici ve gözetim yükümlüsü","Kurumsal kayıtlar, önceki süreçler","Gözetim borcu, ölçülü ve eşit işlem","Süreci başlatmak, belge temelinde karar vermek","Savunma alınmadan sonuç ilan etmemeli; kişiselleştirmemeli"],
+ "İnsan kaynakları":["Süreç yürütücüsü","Özlük dosyası, görev tanımı, geçmiş uyarılar","Usule uygun yazışma ve süre takibi","Savunma istemi, tutanak, dosyalama","Karar makamı yerine geçmemeli; özlük verisini gereksiz paylaşmamalı"],
+ "Resmi süreç ve uyum birimi":["Uyum ve resmi yazışma takipçisi","Mevzuat yükümlülükleri, bildirim süreleri","Resmi bildirim ve denetim uyumu","Gerekli bildirimlerin süresinde yapılmasını sağlamak","Resmi makamlara doğrulanmamış bilgi iletmemeli"],
+ "Hukuk birimi":["Görüş veren birim","Mevzuat ve içtihat bilgisi","Hukuki riskin doğru tespiti","Yazılı görüş vermek, belge dilini kontrol etmek","Olgular netleşmeden kesin hüküm kurmamalı"],
+ "İSG birimi":["İş güvenliği değerlendiricisi","Risk analizi, eğitim kayıtları, ekipman bilgisi","İSG mevzuatına uyumun takibi","Olay/kaza kök neden analizi, düzeltici faaliyet","Disiplin kararı vermemeli; teknik tespitle sınırlı kalmalı"],
+ "Okul müdürlüğü":["Eğitim kurumunun yerel yöneticisi","Öğrenci kayıtları, nöbet çizelgesi, iç işleyiş","Öğrenci güvenliği ve MEB'e karşı sorumluluk","Veli iletişimi, ilk müdahale, bilgilendirme","Soruşturma yürütürken taraf tutmamalı; veliye kesinleşmemiş bilgi vermemeli"],
+ "Kurucu / genel müdürlük":["Üst karar makamı","Kurumsal strateji ve itibar bilgisi","Nihai onay ve kaynak tahsisi","Bilgilendirilmek, stratejik karar vermek","Süreç tamamlanmadan doğrudan müdahale ile usulü bozmamalı"],
+ "Öğrenci":["Etkilenen / tanık / ilgili kişi","Kendi deneyimi","Yaşına uygun korunma hakkı","Pedagojik destekle dinlenmek (rehberlik eşliğinde)","Tekrarlı sorgulanmamalı; ikincil mağduriyete uğratılmamalı"],
+ "Veli":["Bilgi talep eden / şikâyetçi taraf","Çocuğun anlatımı, kendi gözlemi","Kurumla işbirliği","Yazılı başvuru, görüşmeye katılım","Diğer öğrenci/çalışan verilerine erişmemeli"],
+ "Alt işveren":["Hizmet alımı kapsamında işveren","Kendi personelinin özlük ve görev bilgisi","Kendi işçisine karşı işveren yükümlülükleri; asıl işverenle müteselsil sorumluluk","Kendi personeli için süreç başlatmak, bilgi paylaşmak","Asıl işveren alt işveren personeline doğrudan disiplin cezası vermemeli"],
+ "Ziyaretçi":["Kurum dışı üçüncü kişi","Kendi gözlemi","Kurum kurallarına uyma","Beyan vermesi (gönüllü)","Kurum içi kayıtlara erişmemeli"],
+ "Güvenlik görevlisi":["Güvenlik hizmeti / ilk tespit","Giriş-çıkış, kamera ve nöbet kayıtları","Özel güvenlik mevzuatı kapsamında yetki ve görev","Tutanak tutmak, kaydı muhafaza etmek","Yetkisini aşan müdahale ve kayıt paylaşımı yapmamalı"],
+ "Teknik servis personeli":["Teknik tespit / bakım sorumlusu","Bakım kayıtları, arıza geçmişi","Ekipman güvenliği","Teknik rapor sunmak","Olay yerini teknik tespit öncesi değiştirmemeli"]
+};
+
+function kuralMotoru(f){
+  const okul=okulMu(f);
+  const kesin=[],iddia=[],belirsiz=[];
+  if(f.kanit.length)kesin.push("Mevcut kayıtlar: "+f.kanit.join(", ")+" (içerikleri ayrıca doğrulanmalıdır).");
+  if(f.tarih)kesin.push("Olay tarihi: "+f.tarih+(f.yer?" · Yer: "+f.yer:""));
+  iddia.push("Taraf beyanları ve anlatımlar, belgeyle desteklenene kadar iddia/duyum düzeyinde değerlendirilmelidir.");
+  if(!f.kanit.includes("Tanık"))belirsiz.push("Olayın tanığı olup olmadığı");
+  if(!f.kanit.includes("Kamera kaydı"))belirsiz.push("Kamera kaydı bulunup bulunmadığı ve saklama süresi");
+  if(!f.kanit.includes("Görev tanımı"))belirsiz.push("İlgili kişilerin yazılı görev tanımları");
+  if(!f.kanit.includes("Yazılı belge")&&!f.kanit.includes("Tutanak"))belirsiz.push("Olay anına ilişkin yazılı tutanak");
+  belirsiz.push("Olay akışının dakika dakika sıralaması");
+
+  const baglam=[
+    ["Kurum türü",f.kurum],["İşin niteliği",okul?"Eğitim-öğretim hizmeti; öğrenciye karşı artırılmış gözetim yükümlülüğü":"Kurumsal hizmet / üretim faaliyeti"],
+    ["Tarafların görevleri",f.taraflar.length?f.taraflar.join(", "):"Belirtilmedi – netleştirilmeli"],
+    ["Zaman",f.tarih||"Belirtilmedi"],["Yer",f.yer||"Belirtilmedi"],["Önceki süreçler",f.onceki||"Bilgi yok – özlük dosyası ve geçmiş kayıtlar kontrol edilmeli"],
+    ["Yazılı belge",f.kanit.some(k=>/Yazılı|Tutanak|Yazışma/.test(k))?"Var":"Yok / belirsiz"],
+    ["Tanık / kayıt",[f.kanit.includes("Tanık")?"Tanık var":"Tanık belirsiz",f.kanit.includes("Kamera kaydı")?"Kamera kaydı var":"Kamera kaydı belirsiz"].join(" · ")],
+    ["Etkilenen kesimler",["Öğrenci","Veli","İşçi / çalışan","İşveren / kurum yönetimi","Ziyaretçi"].filter(x=>f.taraflar.includes(x)).join(", ")||"Netleştirilmeli"],
+    ["Özel boyutlar",f.boyut.length?f.boyut.join(", "):"Belirtilmedi"]
+  ].map(([unsur,aciklama])=>({unsur,aciklama}));
+
+  const taraflar=(f.taraflar.length?f.taraflar:["İşveren / kurum yönetimi","İşçi / çalışan"]).map(t=>{const b=TARAF_BILGI[t];return{taraf:t,rol:b[0],bilgi:b[1],sorumluluk:b[2],beklenen:b[3],sinir:b[4]}});
+
+  const m=[];
+  const calisan=f.taraflar.some(t=>/çalışan|İşveren|İnsan|Güvenlik|Teknik|Alt/.test(t))||has(f,"Disiplin");
+  if(calisan)m.push(["İş Kanunu (4857)","Fesih (md. 17-25), savunma alınması (md. 19), eşit davranma (md. 5). Haklı nedenle fesihte 6 iş günü / 1 yıl süresi (md. 26) gözetilmeli."]);
+  if(has(f,"Disiplin"))m.push(["Disiplin mevzuatı / iç yönetmelik","Disiplin yönetmeliği ve iş sözleşmesindeki hükümler; savunma hakkı, ölçülülük ve kademeli yaptırım."]);
+  if(has(f,"İş güvenliği (İSG)"))m.push(["İSG Kanunu (6331)","İşverenin genel yükümlülüğü (md. 4), risk değerlendirmesi (md. 10), iş kazası kayıt ve bildirimi (md. 14)."]);
+  if(has(f,"İş güvenliği (İSG)")||has(f,"Sosyal güvenlik"))m.push(["Sosyal güvenlik mevzuatı (5510)","İş kazasının SGK'ya 3 iş günü içinde bildirimi (md. 13); geç bildirim idari para cezası doğurabilir."]);
+  if(has(f,"KVKK / kişisel veri")||f.kanit.includes("Kamera kaydı")||f.kanit.includes("Dijital kayıt / log"))m.push(["KVKK (6698)","Kamera kaydı ve kişisel verilerin amaçla sınırlı işlenmesi (md. 4), aydınlatma (md. 10), özel nitelikli veri (md. 6), veri güvenliği (md. 12). Kayıt yalnızca yetkili kişilerce, tutanakla izlenmeli."]);
+  if(okul)m.push(["Özel öğretim kurumları mevzuatı (5580 ve Yönetmelik)","Kurum müdürü ve kurucunun öğrenci güvenliğine ilişkin sorumlulukları; MEB'e bildirim ve denetim süreçleri."]);
+  if(has(f,"Çocuk güvenliği")||f.taraflar.includes("Öğrenci"))m.push(["Çocuk güvenliği yükümlülükleri (5395 ÇKK, MEB düzenlemeleri)","Çocuğun üstün yararı; koruma ihtiyacı olan çocuk durumunda bildirim; öğrencinin pedagojik destekle dinlenmesi."]);
+  if(has(f,"Olası suç unsuru")||has(f,"Çocuk güvenliği"))m.push(["Türk Ceza Kanunu (5237)","Suç şüphesinde bildirim yükümlülüğü (md. 278-280 – kamu görevlisi/sağlık mesleği bakımından); suç şüphesi varsa iç soruşturma adli süreci engellememeli."]);
+  if(has(f,"Alt işverenlik")||f.taraflar.includes("Alt işveren"))m.push(["Alt işverenlik düzenlemeleri (4857 md. 2, Alt İşverenlik Yönetmeliği)","Asıl işveren–alt işveren müteselsil sorumluluğu; alt işveren işçisine yönelik işlemler alt işveren üzerinden yürütülmeli."]);
+  if(has(f,"Özel güvenlik")||f.taraflar.includes("Güvenlik görevlisi"))m.push(["Özel güvenlik mevzuatı (5188)","Özel güvenlik görevlisinin yetkileri (md. 7) ve sınırları; kayıt ve tutanak usulü."]);
+  m.push(["Borçlar Kanunu (6098)","İşverenin işçiyi koruma borcu (md. 417), adam çalıştıranın sorumluluğu (md. 66), sözleşmeden doğan sorumluluk."]);
+  m.push(["Kurumsal politika ve iç yönergeler","Disiplin yönergesi, öğrenci güvenliği politikası, KVKK politikası, iletişim/kriz yönergesi kontrol edilmeli."]);
+  const mevzuat=m.map(([baslik,not])=>({baslik,not}));
+
+  const L=(c)=>c>=2?"Yüksek":c===1?"Orta":"Düşük";
+  const r=(a,c,t)=>({alan:a,seviye:L(c),degerlendirme:t});
+  const az=f.kanit.length<2;
+  const riskler=[
+    r("Hukuki Risk",(has(f,"Olası suç unsuru")?2:0)+(has(f,"Çocuk güvenliği")||has(f,"İş güvenliği (İSG)")?1:0)+(has(f,"Disiplin")?1:0)+(az?1:0),"Usulsüz işlem, savunma alınmadan karar, ispat eksikliği nedeniyle dava/işe iade veya tazminat riski."+(az?" Kanıt sınırlı; karar ispat yükü açısından zayıf kalabilir.":"")),
+    r("İdari Risk",(okul?1:0)+(has(f,"Sosyal güvenlik")||has(f,"İş güvenliği (İSG)")?1:0),"Resmi bildirim süreleri, MEB/SGK/denetim yazışmaları ve iç usulün eksiksiz yürütülmesi."),
+    r("KVKK Riski",(has(f,"KVKK / kişisel veri")?2:0)+(f.kanit.includes("Kamera kaydı")?1:0),"Kamera kaydı, öğrenci/çalışan verisi ve dijital kayıtların izinsiz paylaşımı veya amaç dışı kullanımı."),
+    r("İSG Riski",has(f,"İş güvenliği (İSG)")?2:0,"İş kazası/ramak kala niteliği, risk değerlendirmesinin güncelliği, eğitim kayıtları."),
+    r("Çocuk Güvenliği Riski",(has(f,"Çocuk güvenliği")?2:0)+(f.taraflar.includes("Öğrenci")?1:0),"Öğrencinin korunması, gözetim eksikliği, tekrarlama riski ve ikincil mağduriyet."),
+    r("Kurumsal İtibar Riski",(has(f,"Kurumsal itibar")?2:0)+(f.taraflar.includes("Veli")?1:0),"Veli toplulukları, sosyal medya, basın ve çalışan güveni üzerindeki etki."),
+    r("İletişim Riski",(f.taraflar.includes("Veli")?1:0)+(f.taraflar.length>4?1:0),"Kesinleşmemiş bilginin paylaşılması, suçlayıcı üslup, kişiselleştirme ve çelişkili açıklamalar."),
+    r("Operasyonel Risk",(f.kanit.includes("Görev tanımı")?0:1)+(az?1:0),"Görev paylaşımı, nöbet/vardiya düzeni, takip sorumlusu ve belge düzeninin belirsizliği.")
+  ];
+
+  const ciddi=has(f,"Olası suç unsuru")||riskler.filter(x=>x.seviye==="Yüksek").length>=3;
+  const secenekler=[
+    {kod:"A",ad:"Katı / Kural Merkezli Yaklaşım",ne:"Mevzuat ve disiplin yönergesi doğrudan uygulanır; ilgili kişi geçici olarak görevden uzaklaştırılır veya görev yeri değiştirilir, savunma istenir, ağır yaptırım (yazılı ihtar / fesih) değerlendirilir.",guclu:"Caydırıcıdır; kurumun ciddiyetini ve çocuk/çalışan güvenliğine önceliğini net gösterir.",zayif:"Olgular netleşmeden uygulanırsa orantısız kalabilir; çalışan bağlılığını zedeleyebilir.",hukuki:"Savunma ve ispat eksikse işe iade / tazminat riski yüksektir; fesih süreleri kaçırılmamalıdır.",kurumsal:"Dışarıya güçlü mesaj verir, içeride korku kültürü oluşturabilir.",uygun:"Ağır ihlal, suç şüphesi, çocuk güvenliğini doğrudan tehdit eden ve kanıtla desteklenen durumlar.",dikkat:"Geçici tedbir ile nihai yaptırım ayrılmalı; tedbir 'ceza' gibi duyurulmamalı."},
+    {kod:"B",ad:"Süreç Odaklı / Dengeli Yaklaşım",ne:"Olay inceleme ekibi oluşturulur; tutanak, tanık beyanı, kamera kaydı ve görev tanımları toplanır; yazılı savunma alınır; hukuk/İSG/KVKK görüşleriyle ölçülü karar verilir.",guclu:"Hukuken savunulabilir, belgeye dayalı ve adil; kurumsal hafıza oluşturur.",zayif:"Zaman alır; süreç uzarsa veli/çalışan tarafında belirsizlik ve sabırsızlık doğabilir.",hukuki:"En düşük hukuki risk; usul ve ispat güvence altına alınır.",kurumsal:"Adalet algısını güçlendirir, profesyonel yönetim imajı verir.",uygun:"Olguların kısmen belirsiz olduğu, birden fazla tarafın ve riskin bulunduğu çoğu olay.",dikkat:"Süreler (savunma, bildirim, fesih) takvimlendirilmeli; ara bilgilendirme yapılmalı."},
+    {kod:"C",ad:"Esnek / Onarıcı Yaklaşım",ne:"Görüşme, rehberlik, sözlü/yazılı uyarı, eğitim ve takip planı uygulanır; taraflar arası onarıcı diyalog kurulur; süreç iyileştirmesine odaklanılır.",guclu:"İlişkileri korur, öğrenme ve kurum kültürünü güçlendirir, hızlı uygulanır.",zayif:"Ağır ihlallerde yetersiz kalır; 'görmezden gelme' algısı oluşturabilir.",hukuki:"Ciddi bir ihlalde kurumun gözetim yükümlülüğünü yerine getirmediği iddiasına açık kalabilir.",kurumsal:"Çalışan memnuniyetini artırır; tekrarı halinde itibar riskini büyütür.",uygun:"İlk kez yaşanan, kastı olmayan, zarar doğurmamış veya düşük riskli durumlar.",dikkat:"Uyarı ve eğitim mutlaka yazılı kayda geçirilmeli; takip tarihi belirlenmeli."}
+  ];
+  const onerilen=ciddi?"A":"B";
+
+  const belgeler=["Olay akışı (saat bazlı)","Tanık beyanları","İlgili kişilerin yazılı savunmaları","Görev tanımları ve nöbet çizelgeleri"];
+  if(f.kanit.includes("Kamera kaydı")||has(f,"KVKK / kişisel veri"))belgeler.push("Kamera kaydı izleme tutanağı (KVKK'ya uygun)");
+  if(has(f,"İş güvenliği (İSG)"))belgeler.push("İSG olay/kaza tespit raporu");
+  const gorus=["Hukuk birimi"];if(has(f,"İş güvenliği (İSG)"))gorus.push("İSG birimi");if(has(f,"KVKK / kişisel veri")||f.kanit.includes("Kamera kaydı"))gorus.push("KVKK sorumlusu");if(calisan)gorus.push("İnsan kaynakları");if(okul)gorus.push("Okul müdürlüğü / rehberlik servisi");gorus.push("Resmi süreç ve uyum birimi");
+  const yonetim={
+    metin:"Bu aşamada kurum açısından en sağlıklı yol, olayın kişiselleştirilmeden, belge ve süreç temelinde ele alınmasıdır. Karar verilmeden önce olay akışı, varsa kamera kaydı, tanık beyanları, ilgili yazışmalar ve görev tanımları birlikte değerlendirilmelidir."+(ciddi?" Olayın ağırlığı nedeniyle, nihai karar beklenmeden koruyucu geçici tedbirlerin (görev değişikliği, temasın kesilmesi, kayıtların muhafazası) derhal alınması önerilir.":""),
+    dengeli:onerilen==="A"?"Seçenek A (koruyucu tedbirlerle) – ancak nihai yaptırım Seçenek B'nin usul adımları tamamlandıktan sonra verilmelidir.":"Seçenek B – Süreç Odaklı / Dengeli Yaklaşım; inceleme sonucuna göre A veya C'ye geçiş yapılabilir.",
+    belgeler,gorus,
+    yazili:["Olay tutanağı","Savunma istem yazısı ve tebliğ kaydı","Alınan geçici tedbirler","Veli/çalışan bilgilendirme metni","Nihai karar ve gerekçesi"],
+    acele:["Fesih veya ağır disiplin cezası","Kamuya / velilere açıklama içeriği","Kamera kaydı ve kişisel verilerin paylaşımı","Kişiler hakkında suçlayıcı nitelendirme"]
+  };
+
+  const plan=[
+    {islem:"Olay yerinin, kamera ve dijital kayıtların muhafaza altına alınması",sorumlu:has(f,"Özel güvenlik")||f.taraflar.includes("Güvenlik görevlisi")?"Güvenlik / Bilgi işlem":"Bilgi işlem / İdari işler",belge:"Kayıt muhafaza tutanağı",oncelik:"Acil"},
+    {islem:"Olay tespit tutanağının düzenlenmesi ve ilk bilgilendirme",sorumlu:okul?"Okul müdürlüğü":"Birim yöneticisi",belge:"Tutanak",oncelik:"Acil"},
+    ...(has(f,"Çocuk güvenliği")||f.taraflar.includes("Öğrenci")?[{islem:"Öğrencinin güvenliğinin sağlanması ve rehberlik desteği",sorumlu:"Okul müdürlüğü / Rehberlik",belge:"Görüşme notu",oncelik:"Acil"}]:[]),
+    ...(has(f,"İş güvenliği (İSG)")?[{islem:"İSG tespiti ve gerekiyorsa SGK'ya iş kazası bildirimi (3 iş günü)",sorumlu:"İSG birimi / İK",belge:"İş kazası bildirim formu",oncelik:"Acil"}]:[]),
+    {islem:"Tanık beyanlarının alınması",sorumlu:"İnceleme ekibi / İK",belge:"Beyan formları",oncelik:"Yüksek"},
+    {islem:"İlgili kişilerden yazılı savunma istenmesi",sorumlu:"İnsan kaynakları",belge:"Savunma istem yazısı",oncelik:"Yüksek"},
+    {islem:"Hukuk"+(has(f,"KVKK / kişisel veri")?", KVKK":"")+" ve ilgili birimlerden görüş alınması",sorumlu:"Resmi süreç ve uyum birimi",belge:"Görüş talep yazısı",oncelik:"Yüksek"},
+    {islem:"Kurucuya / üst yönetime bilgi notu sunulması",sorumlu:"Genel müdürlük",belge:"Bilgi notu",oncelik:"Orta"},
+    {islem:"Kararın verilmesi, tebliği ve dosyalanması",sorumlu:"Kurum yönetimi / İK",belge:"Karar yazısı",oncelik:"Orta"},
+    {islem:"Düzeltici faaliyet, eğitim ve takip",sorumlu:"İlgili birimler",belge:"DÖF kaydı / eğitim katılım listesi",oncelik:"Orta"}
+  ].map((p,i)=>({adim:i+1,...p}));
+
+  const ogrenme={
+    ogretti:"Olayın erken aşamada belge temelli ele alınması ve tarafların rollerinin netliği, hem hukuki hem de kurumsal riski azaltır.",
+    eksik:[!f.kanit.includes("Görev tanımı")&&"Yazılı görev tanımları",!f.kanit.includes("Tutanak")&&"Olay anı tutanak alışkanlığı",has(f,"KVKK / kişisel veri")&&"Kayıtlara erişim yetkilendirmesi"].filter(Boolean).join(", ")||"Olay bildirim ve eskalasyon süreci gözden geçirilmeli",
+    belge:[has(f,"Çocuk güvenliği")&&"Çocuk koruma politikası",has(f,"İş güvenliği (İSG)")&&"Risk değerlendirmesi",has(f,"KVKK / kişisel veri")&&"KVKK aydınlatma metni ve kamera politikası","Disiplin yönergesi / olay müdahale prosedürü"].filter(Boolean).join(", "),
+    egitim:[has(f,"Çocuk güvenliği")&&"Çocuk güvenliği ve gözetim eğitimi",has(f,"İş güvenliği (İSG)")&&"İSG tazeleme eğitimi",has(f,"KVKK / kişisel veri")&&"KVKK farkındalık eğitimi","Yöneticiler için olay yönetimi ve iletişim eğitimi"].filter(Boolean).join(", "),
+    hafiza:"Olay, kişisel veriler anonimleştirilerek 'KASM senaryo kartı' biçiminde kurumsal hafıza kütüphanesine kaydedilmeli; benzer olaylar için referans ve eğitim materyali olarak kullanılmalıdır."
+  };
+
+  const ozet=(f.baslik?f.baslik+": ":"")+(f.metin?f.metin.slice(0,400)+(f.metin.length>400?"…":""):"Olay anlatımı girilmedi.");
+  return{tanim:{ozet,kesin,iddia,belirsiz},baglam,taraflar,mevzuat,riskler,secenekler,onerilen,yonetim,plan,ogrenme};
+}
+
+/* ---------- Claude ile analiz ---------- */
+const MODEL_TALIMAT=`Sen KASM Asistanısın: Türkiye'de özel eğitim kurumları ve işletmeler için kurumsal olay analizi yapan, tarafsız, ölçülü, resmi ama insani dil kullanan bir karar destek asistanısın. Kesin hukuki hüküm kurmazsın; ilgili mevzuat başlıklarını gösterirsin. İddia, gözlem, belge, duyum ve kesinleşmiş bilgiyi ayırırsın. Olayı kişiselleştirmezsin.
+Analiz yapısı: 1) Olayın tanımı (kesin/iddia/belirsiz ayrımı) 2) Bağlam (kurum türü, işin niteliği, görevler, zaman, yer, önceki süreçler, belge, tanık/kayıt, etkilenenler, çocuk güvenliği/İSG/KVKK/itibar) 3) Taraf ve rol analizi (rol, bilgi, sorumluluk, beklenen işlem, aşmaması gereken sınır) 4) Mevzuat zemini (İş K. 4857, 5510, İSG 6331, KVKK 6698, 5580 özel öğretim, TBK 6098, TCK 5237, disiplin, alt işverenlik, özel güvenlik 5188, çocuk güvenliği, iç yönergeler – yalnızca ilgili olanlar, kısa ve uygulanabilir) 5) Risk değerlendirmesi – tam şu 8 alan: Hukuki Risk, İdari Risk, KVKK Riski, İSG Riski, Çocuk Güvenliği Riski, Kurumsal İtibar Riski, İletişim Riski, Operasyonel Risk; seviye Düşük/Orta/Yüksek 6) Üç seçenek: A Katı/Kural Merkezli, B Süreç Odaklı/Dengeli, C Esnek/Onarıcı – her biri için ne yapılır, güçlü, zayıf, hukuki risk, kurumsal etki, uygun olduğu durum, dikkat edilecek nokta 7) Yönetim ne bekliyor (doğrudan yöneticiye hitap eden sade özet) 8) Uygulama planı 10) Öğrenme notu.
+YALNIZCA geçerli JSON döndür, açıklama veya kod bloğu ekleme. Şema:
+{"tanim":{"ozet":"","kesin":[""],"iddia":[""],"belirsiz":[""]},"baglam":[{"unsur":"","aciklama":""}],"taraflar":[{"taraf":"","rol":"","bilgi":"","sorumluluk":"","beklenen":"","sinir":""}],"mevzuat":[{"baslik":"","not":""}],"riskler":[{"alan":"","seviye":"Düşük|Orta|Yüksek","degerlendirme":""}],"secenekler":[{"kod":"A","ad":"","ne":"","guclu":"","zayif":"","hukuki":"","kurumsal":"","uygun":"","dikkat":""}],"onerilen":"A|B|C","yonetim":{"metin":"","dengeli":"","belgeler":[""],"gorus":[""],"yazili":[""],"acele":[""]},"plan":[{"adim":1,"islem":"","sorumlu":"","belge":"","oncelik":"Acil|Yüksek|Orta|Düşük"}],"ogrenme":{"ogretti":"","eksik":"","belge":"","egitim":"","hafiza":""}}`;
+
+function olayMetni(f){return `OLAY BAŞLIĞI: ${f.baslik||"-"}
+ANLATIM: ${f.metin||"-"}
+KURUM TÜRÜ: ${f.kurum}
+TARİH: ${f.tarih||"belirtilmedi"} | YER: ${f.yer||"belirtilmedi"}
+ÖNCEKİ SÜREÇLER: ${f.onceki||"bilgi yok"}
+TARAFLAR: ${f.taraflar.join(", ")||"belirtilmedi"}
+MEVCUT KANIT/KAYIT: ${f.kanit.join(", ")||"yok/belirsiz"}
+BOYUTLAR: ${f.boyut.join(", ")||"belirtilmedi"}`}
+
+function parseJSON(t){t=t.trim().replace(/^```(?:json)?/i,"").replace(/```$/,"");const a=t.indexOf("{"),b=t.lastIndexOf("}");return JSON.parse(t.slice(a,b+1))}
+
+async function claudeAnaliz(f){
+  const res=await sampleFn(MODEL_TALIMAT+"\n\n"+olayMetni(f),{modelTier:"complex",onText:({text})=>{$("#status").textContent="Claude analiz yazıyor… ("+text.length+" karakter)"}});
+  const j=parseJSON(res.text);
+  const base=kuralMotoru(f);
+  for(const k of Object.keys(base))if(j[k]==null)j[k]=base[k];
+  return j;
+}
+
+/* ---------- Görüntüleme ---------- */
+const ce=v=>`<td contenteditable="true">${esc(v)}</td>`;
+const ul=a=>`<ul class="ed">${(a||[]).map(x=>`<li contenteditable="true">${esc(x)}</li>`).join("")||"<li contenteditable='true'>—</li>"}</ul>`;
+function render(){
+  const a=current.analiz;
+  const sec=a.secenekler.map(s=>`<div class="opt ${s.kod===a.onerilen?"rec":""}"><h4>Seçenek ${esc(s.kod)} – ${esc(s.ad)}${s.kod===a.onerilen?' <span class="lvl Düşük">Önerilen</span>':""}</h4><table>
+    ${[["Ne yapılır?","ne"],["Güçlü yönü","guclu"],["Zayıf yönü","zayif"],["Hukuki riski","hukuki"],["Kurumsal etkisi","kurumsal"],["Uygun olduğu durum","uygun"],["Dikkat edilmesi gereken nokta","dikkat"]].map(([l,k])=>`<tr><td>${l}</td>${ce(s[k])}</tr>`).join("")}</table></div>`).join("");
+  $("#pane-analiz").innerHTML=`
+  <h2 style="margin-top:0">${esc(current.form.baslik||"Adsız olay")} <span class="hint">· ${esc(current.mod)}</span></h2>
+  <section class="step"><h3><span class="n">1</span>Olayın Tanımı</h3>
+    <div contenteditable="true">${esc(a.tanim.ozet)}</div>
+    <div class="note">Bu aşamada olayın kesinleşmiş yönleri ile açıklığa kavuşturulması gereken yönleri ayrı tutulmalıdır.</div>
+    <table><tr><th>Kesinleşmiş bilgi / belge</th><th>İddia / duyum / gözlem</th><th>Açıklığa kavuşturulacak</th></tr>
+    <tr><td>${ul(a.tanim.kesin)}</td><td>${ul(a.tanim.iddia)}</td><td>${ul(a.tanim.belirsiz)}</td></tr></table></section>
+  <section class="step"><h3><span class="n">2</span>Bağlamın Kurulması</h3>
+    <table><tr><th style="width:28%">Bağlam unsuru</th><th>Açıklama</th></tr>${a.baglam.map(b=>`<tr>${ce(b.unsur)}${ce(b.aciklama)}</tr>`).join("")}</table></section>
+  <section class="step"><h3><span class="n">3</span>Taraf ve Rol Analizi</h3>
+    <div style="overflow-x:auto"><table><tr><th>Taraf</th><th>Rolü</th><th>Sahip olduğu bilgi</th><th>Olası sorumluluğu</th><th>Beklenen işlem</th><th>Aşmaması gereken sınır</th></tr>
+    ${a.taraflar.map(t=>`<tr>${ce(t.taraf)}${ce(t.rol)}${ce(t.bilgi)}${ce(t.sorumluluk)}${ce(t.beklenen)}${ce(t.sinir)}</tr>`).join("")}</table></div></section>
+  <section class="step"><h3><span class="n">4</span>Mevzuat ve Norm Zemini</h3>
+    <table><tr><th style="width:32%">Mevzuat başlığı</th><th>Uygulama notu</th></tr>${a.mevzuat.map(m=>`<tr>${ce(m.baslik)}${ce(m.not)}</tr>`).join("")}</table>
+    <div class="hint">Mevzuat kutusu yön göstericidir; kesin hüküm kurulmamıştır.</div></section>
+  <section class="step"><h3><span class="n">5</span>Risk ve Etki Değerlendirmesi</h3>
+    <table id="riskT"><tr><th style="width:24%">Risk alanı</th><th style="width:90px">Seviye</th><th>Değerlendirme</th></tr>
+    ${a.riskler.map((r,i)=>`<tr>${ce(r.alan)}<td><span class="lvl ${esc(r.seviye)}" data-i="${i}">${esc(r.seviye)}</span></td>${ce(r.degerlendirme)}</tr>`).join("")}</table></section>
+  <section class="step"><h3><span class="n">6</span>Karar Seçenekleri</h3><div class="cols3">${sec}</div></section>
+  <section class="step"><h3><span class="n">7</span>Yönetim Ne Bekliyor?</h3>
+    <div class="note" contenteditable="true">${esc(a.yonetim.metin)}</div>
+    <p><b>Daha dengeli görünen seçenek:</b> <span contenteditable="true">${esc(a.yonetim.dengeli)}</span></p>
+    <table><tr><th>Tamamlanmadan karar verilmemesi gereken belgeler</th><th>Görüş alınacak birimler</th><th>Yazılı hale getirilecek işlemler</th><th>Acele edilmemesi gereken alanlar</th></tr>
+    <tr><td>${ul(a.yonetim.belgeler)}</td><td>${ul(a.yonetim.gorus)}</td><td>${ul(a.yonetim.yazili)}</td><td>${ul(a.yonetim.acele)}</td></tr></table></section>
+  <section class="step"><h3><span class="n">8</span>Uygulama Planı</h3>
+    <table id="planT"><tr><th style="width:50px">Adım</th><th>Yapılacak işlem</th><th>Sorumlu birim</th><th>Belge/Kayıt</th><th>Öncelik</th></tr>
+    ${a.plan.map(p=>`<tr>${ce(p.adim)}${ce(p.islem)}${ce(p.sorumlu)}${ce(p.belge)}${ce(p.oncelik)}</tr>`).join("")}</table>
+    <button class="sec sm noprint" id="addRow">+ Adım ekle</button></section>`;
+  $("#riskT").addEventListener("click",e=>{const s=e.target.closest(".lvl");if(!s)return;const n=LVLS[(LVLS.indexOf(s.textContent)+1)%3];s.className="lvl "+n;s.textContent=n;a.riskler[+s.dataset.i].seviye=n});
+  $("#addRow").onclick=()=>{const t=$("#planT");const tr=t.insertRow();tr.innerHTML=ce(t.rows.length-1)+ce("")+ce("")+ce("")+ce("Orta")};
+  const o=a.ogrenme;
+  $("#pane-ogrenme").innerHTML=`<h2 style="margin-top:0">Kurumsal Hafıza ve Öğrenme Notu</h2>
+   <table id="ogrT"><tr><th style="width:30%">Öğrenme başlığı</th><th>Not</th></tr>
+   ${[["Bu olay ne öğretti?",o.ogretti],["Hangi süreç eksik kaldı?",o.eksik],["Hangi belge güncellenmeli?",o.belge],["Hangi eğitim ihtiyacı doğdu?",o.egitim],["Kurumsal hafızaya nasıl kaydedilmeli?",o.hafiza]].map(([l,v])=>`<tr><td><b>${l}</b></td>${ce(v)}</tr>`).join("")}</table>
+   <div class="row noprint"><button class="sec sm" id="ogrKaydet">Hafızaya kaydet</button></div>`;
+  $("#ogrKaydet").onclick=kaydet;
+  $("#toolbar").hidden=false;
+}
+
+/* Düzenlenmiş tabloları metne çevir */
+function raporMetni(){
+  const p=$("#pane-analiz").cloneNode(true);p.querySelectorAll(".noprint").forEach(x=>x.remove());
+  const lines=[];
+  const walk=el=>{for(const n of el.children){
+    if(n.tagName==="H2")lines.push("# "+n.innerText.trim(),"");
+    else if(n.tagName==="H3")lines.push("","## "+n.innerText.trim());
+    else if(n.tagName==="TABLE")[...n.rows].forEach(r=>lines.push("| "+[...r.cells].map(c=>c.innerText.trim().replace(/\n+/g,"; ")).join(" | ")+" |"));
+    else if(n.children.length&&!/^(P|LI|SPAN)$/.test(n.tagName)&&!n.isContentEditable)walk(n);
+    else{const t=n.innerText.trim();if(t)lines.push(t)}}};
+  walk(p);
+  const og=$("#ogrT");if(og){lines.push("","## 10. Kurumsal Hafıza ve Öğrenme Notu");[...og.rows].forEach(r=>lines.push("| "+[...r.cells].map(c=>c.innerText.trim()).join(" | ")+" |"))}
+  return lines.join("\n");
+}
+function wordHTML(title,bodyHtml){return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${esc(title)}</title><style>body{font-family:Calibri,Arial;font-size:11pt}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px;vertical-align:top}th{background:#e8eef5}</style></head><body>${bodyHtml}</body></html>`}
+
+/* ---------- Belge üretimi (9) ---------- */
+function bugun(){return new Date().toLocaleDateString("tr-TR")}
+function belgeSablon(tur){
+  const f=current.form,a=current.analiz,B=f.baslik||"[Olay başlığı]",T=f.tarih||"[tarih]",Y=f.yer||"[yer]";
+  const yuksek=a.riskler.filter(r=>r.seviye==="Yüksek").map(r=>r.alan).join(", ")||"—";
+  const planTxt=a.plan.map(p=>`${p.adim}. ${p.islem} – ${p.sorumlu} (${p.belge}) [${p.oncelik}]`).join("\n");
+  const ust=`${f.kurum.toUpperCase()}\n\nTarih: ${bugun()}\nSayı: [....]\nKonu: ${tur} – ${B}\n\n`;
+  const imza=`\n\n[Ad Soyad]\n[Unvan]\n[İmza]`;
+  const S={
+  "Yönetici özeti":`YÖNETİCİ ÖZETİ\nKonu: ${B}\nTarih: ${bugun()}\n\n1. Olay\n${a.tanim.ozet}\n\n2. Öne çıkan riskler\nYüksek riskli alanlar: ${yuksek}\n\n3. Değerlendirme\n${a.yonetim.metin}\n\n4. Öneri\n${a.yonetim.dengeli}\n\n5. Karar öncesi tamamlanacak belgeler\n- ${a.yonetim.belgeler.join("\n- ")}\n\n6. Görüş alınacak birimler\n- ${a.yonetim.gorus.join("\n- ")}`,
+  "ISO bilgi notu":`ISO BİLGİ NOTU (Uygunsuzluk / Olay Kaydı)\nDoküman No: [....]  Revizyon: 00  Tarih: ${bugun()}\n\nOlay / uygunsuzluk tanımı: ${a.tanim.ozet}\nOlay tarihi ve yeri: ${T} – ${Y}\nEtkilenen süreç(ler): [....]\nKök neden (ön tespit): ${a.ogrenme.eksik}\nRisk seviyesi: Yüksek alanlar – ${yuksek}\nDüzeltici / önleyici faaliyet (DÖF):\n${planTxt}\nEtkinlik kontrolü tarihi: [....]\nGüncellenecek doküman: ${a.ogrenme.belge}`,
+  "Kurumsal değerlendirme notu":`${ust}KURUMSAL DEĞERLENDİRME NOTU\n\nOlayın tanımı:\n${a.tanim.ozet}\n\nKesinleşen hususlar:\n- ${a.tanim.kesin.join("\n- ")||"—"}\n\nAçıklığa kavuşturulacak hususlar:\n- ${a.tanim.belirsiz.join("\n- ")}\n\nRisk değerlendirmesi:\n${a.riskler.map(r=>`- ${r.alan}: ${r.seviye} – ${r.degerlendirme}`).join("\n")}\n\nKarar seçenekleri:\n${a.secenekler.map(s=>`- Seçenek ${s.kod} (${s.ad}): ${s.ne}`).join("\n")}\n\nSonuç ve öneri:\n${a.yonetim.dengeli}${imza}`,
+  "Risk ön değerlendirme formu":`RİSK ÖN DEĞERLENDİRME FORMU\nOlay: ${B}   Tarih: ${T}   Yer: ${Y}\nDeğerlendiren: [....]\n\n${a.riskler.map(r=>`[${r.seviye.padEnd(6)}] ${r.alan}\n          ${r.degerlendirme}`).join("\n")}\n\nAcil tedbir gerekli mi? ${yuksek!=="—"?"EVET":"Değerlendirilecek"}\nGenel risk düzeyi: ${a.riskler.some(r=>r.seviye==="Yüksek")?"Yüksek":"Orta/Düşük"}\nİmza: ...........`,
+  "Olay inceleme formu":`OLAY İNCELEME FORMU\n\n1. Olay bilgileri\nBaşlık: ${B}\nTarih/Saat: ${T} / [....]\nYer: ${Y}\nKurum: ${f.kurum}\n\n2. Taraflar\n${a.taraflar.map(t=>`- ${t.taraf}: ${t.rol}`).join("\n")}\n\n3. Olay akışı (saat bazlı)\n[..:..] ....\n[..:..] ....\n\n4. Mevcut kanıtlar\n${f.kanit.map(k=>"☐ "+k).join("\n")||"☐ —"}\n\n5. Tanık beyanları alındı mı?  ☐ Evet ☐ Hayır\n6. Savunma alındı mı?  ☐ Evet ☐ Hayır\n7. Açık kalan hususlar\n- ${a.tanim.belirsiz.join("\n- ")}\n\n8. İnceleme ekibi\n[Ad Soyad – Unvan – İmza]`,
+  "Savunma istem yazısı":`${ust}Sayın [Ad Soyad],\n\n${T} tarihinde ${Y} konumunda meydana geldiği bildirilen "${B}" konulu olayla ilgili olarak kurumumuzca bir inceleme başlatılmıştır.\n\nSöz konusu olaya ilişkin bilgi, gözlem ve açıklamalarınızı içeren yazılı savunmanızı, işbu yazının tebliğinden itibaren [....] iş günü içinde İnsan Kaynakları Birimine teslim etmenizi rica ederiz.\n\nBu yazı bir yaptırım niteliği taşımamakta olup, 4857 sayılı İş Kanunu'nun 19. maddesi ve kurum iç yönergeleri çerçevesinde savunma hakkınızı kullanabilmeniz amacıyla gönderilmektedir. Belirtilen süre içinde savunma vermemeniz halinde, savunma hakkınızdan vazgeçmiş sayılacağınızı ve değerlendirmenin mevcut bilgi ve belgeler üzerinden yapılacağını bilgilerinize sunarız.\n\nSaygılarımızla,${imza}\n\nTEBELLÜĞ EDEN\nAd Soyad: ..........  Tarih: ..........  İmza: ..........`,
+  "Tutanak taslağı":`TUTANAKTIR\n\nTarih: ${T}   Saat: [..:..]   Yer: ${Y}\n\n${T} tarihinde saat [..:..] sularında ${Y} konumunda, aşağıda imzası bulunanlar huzurunda şu hususlar tespit edilmiştir:\n\n1. ....................................................\n2. ....................................................\n3. ....................................................\n\nTespit edilen hususlar, yalnızca görülen ve doğrudan bilinen olgularla sınırlı olarak kayda geçirilmiştir. Yorum ve değerlendirme içermemektedir.\n\nİşbu tutanak ... nüsha olarak düzenlenip okunarak imza altına alınmıştır.\n\nTutanağı Düzenleyen        Tanık        Tanık\n[Ad Soyad / İmza]          [Ad Soyad / İmza]   [Ad Soyad / İmza]`,
+  "Birimlere gönderilecek iç yazı":`${ust}İLGİLİ BİRİMLERE\n\n"${B}" konulu olayla ilgili olarak kurumumuzda inceleme süreci başlatılmıştır. Sürecin sağlıklı yürütülebilmesi için aşağıdaki işlemlerin belirtilen birimlerce yerine getirilmesini rica ederim:\n\n${planTxt}\n\nOlaya ilişkin bilgi ve belgelerin gizlilik ilkesine uygun şekilde muhafaza edilmesi, kesinleşmemiş bilgilerin paylaşılmaması önemle rica olunur.${imza}`,
+  "Kurucuya bilgi notu":`KURUCUYA BİLGİ NOTU\nTarih: ${bugun()}\nKonu: ${B}\n\nSayın Kurucumuz,\n\n${a.tanim.ozet}\n\nBu aşamada olayın kesinleşmiş yönleri ile açıklığa kavuşturulması gereken yönleri ayrı tutulmaktadır. Öne çıkan risk alanları: ${yuksek}.\n\nAlınan / alınacak ilk tedbirler:\n${a.plan.slice(0,4).map(p=>"- "+p.islem).join("\n")}\n\nÖnerimiz: ${a.yonetim.dengeli}\n\nSüreç hakkında gelişmeler oldukça bilginize sunulacaktır.\n\nSaygılarımla,${imza}`,
+  "Hukuk birimine görüş talep yazısı":`${ust}HUKUK BİRİMİNE\n\n"${B}" konulu olaya ilişkin hukuki görüşünüze ihtiyaç duyulmaktadır.\n\nOlay özeti:\n${a.tanim.ozet}\n\nİlgili olabilecek mevzuat:\n${a.mevzuat.map(m=>"- "+m.baslik).join("\n")}\n\nGörüşünüze sunulan sorular:\n1. Değerlendirilen seçenekler (A/B/C) bakımından hukuki risk düzeyi nedir?\n2. Savunma, bildirim ve fesih süreleri bakımından dikkat edilmesi gereken tarihler nelerdir?\n3. Kamera kaydı ve kişisel verilerin delil olarak kullanımı mümkün müdür?\n4. Resmi makamlara bildirim yükümlülüğü doğmakta mıdır?\n\nEkler: ${f.kanit.join(", ")||"[....]"}\n\nGörüşünüzün [....] tarihine kadar yazılı olarak iletilmesini rica ederim.${imza}`,
+  "KVKK ön değerlendirme notu":`KVKK ÖN DEĞERLENDİRME NOTU\nOlay: ${B}   Tarih: ${bugun()}\n\n1. İşlenen kişisel veri kategorileri: [kimlik, görüntü, sağlık, öğrenci bilgisi …]\n2. Özel nitelikli veri var mı? ☐ Evet ☐ Hayır  (6698 md. 6)\n3. İşleme amacı: Olayın incelenmesi ve hukuki yükümlülüklerin yerine getirilmesi\n4. Hukuki dayanak (md. 5): ☐ Hukuki yükümlülük ☐ Hakkın tesisi ☐ Meşru menfaat\n5. Kamera kaydı: ${f.kanit.includes("Kamera kaydı")?"Mevcut – yalnızca yetkili kişilerce, tutanakla izlenmeli; kopya sayısı sınırlı tutulmalı.":"Belirsiz"}\n6. Erişim yetkisi olan kişiler: [....]\n7. Üçüncü kişilere aktarım: Yalnızca yetkili makamlara, talep halinde\n8. Saklama süresi ve imha: [....]\n9. Veri ihlali şüphesi var mı? ☐ Evet (72 saat içinde Kurul bildirimi değerlendirilmeli) ☐ Hayır\n\nDeğerlendiren: [KVKK sorumlusu]`,
+  "İSG olay değerlendirme notu":`İSG OLAY DEĞERLENDİRME NOTU\nOlay: ${B}   Tarih/Yer: ${T} – ${Y}\n\nOlay türü: ☐ İş kazası ☐ Ramak kala ☐ Meslek hastalığı şüphesi ☐ Tehlikeli durum\nYaralanma: ☐ Var ☐ Yok   Tıbbi müdahale: ☐ Var ☐ Yok\nSGK bildirimi (5510 md. 13 – 3 iş günü): ☐ Gerekli ☐ Gerekli değil  Son tarih: [....]\n\nDoğrudan neden: [....]\nKök neden: [....]\nRisk değerlendirmesinde yer alıyor mu? ☐ Evet ☐ Hayır\nİlgili eğitim kayıtları: [....]\nDüzeltici faaliyetler:\n- [....]\n\nİSG Uzmanı: [....]   İşyeri Hekimi: [....]`,
+  "Disiplin süreci kontrol listesi":`DİSİPLİN SÜRECİ KONTROL LİSTESİ – ${B}\n\n☐ Olay tutanağı düzenlendi\n☐ Kanıtlar (kamera, yazışma, kayıt) muhafaza altına alındı\n☐ Tanık beyanları yazılı alındı\n☐ Görev tanımı ve ilgili yönerge maddesi tespit edildi\n☐ Savunma istem yazısı tebliğ edildi (tarih: ....)\n☐ Savunma süresi (.... iş günü) doldu / savunma alındı\n☐ Önceki disiplin kayıtları incelendi\n☐ Hukuk birimi görüşü alındı\n☐ Ölçülülük ve eşit işlem değerlendirmesi yapıldı\n☐ Fesih söz konusuysa 6 iş günü / 1 yıl süresi (İK md. 26) kontrol edildi\n☐ Disiplin kurulu kararı gerekçeli yazıldı\n☐ Karar ilgiliye yazılı tebliğ edildi\n☐ Özlük dosyasına işlendi\n☐ KVKK uyumlu arşivleme yapıldı`,
+  "Resmi yazı taslağı":`T.C.\n${f.kurum.toUpperCase()}\n\nSayı : [....]\nKonu : ${B}\n\n[İLGİLİ MAKAM]\n\nİlgi: [....]\n\nKurumumuzda ${T} tarihinde meydana gelen olaya ilişkin bilgiler aşağıda sunulmuştur.\n\n${a.tanim.ozet}\n\nOlayla ilgili olarak kurumumuzca gerekli inceleme başlatılmış ve aşağıdaki tedbirler alınmıştır:\n${a.plan.slice(0,3).map(p=>"- "+p.islem).join("\n")}\n\nBilgilerinize arz ederim.${imza}\n\nEk: [....]`,
+  "Kurumsal politika metni":`KURUMSAL POLİTİKA – OLAY YÖNETİMİ VE BİLDİRİM\n\n1. Amaç\nKurumumuzda yaşanabilecek olayların tarafsız, belge temelli, ölçülü ve hızlı biçimde ele alınmasını sağlamak.\n\n2. Kapsam\nTüm çalışanlar, alt işveren personeli, öğrenciler, veliler ve ziyaretçiler.\n\n3. İlkeler\n- Çocuğun üstün yararı ve can güvenliği her şeyden önce gelir.\n- Olaylar kişiselleştirilmeden, belge ve süreç temelinde değerlendirilir.\n- Kesinleşmiş bilgi ile iddia ve duyum birbirinden ayrılır.\n- Savunma hakkı ve kişisel verilerin korunması güvence altındadır.\n- Kararlar yazılı ve gerekçelidir.\n\n4. Bildirim\nOlayı fark eden her çalışan, derhal birim yöneticisine bildirir; tutanak en geç aynı gün düzenlenir.\n\n5. Sorumluluklar\n${a.taraflar.map(t=>`- ${t.taraf}: ${t.beklenen}`).join("\n")}\n\n6. Kayıt ve öğrenme\nHer önemli olay sonrası öğrenme notu hazırlanır ve kurumsal hafızaya kaydedilir.\n\n7. Yürürlük\nBu politika onay tarihinde yürürlüğe girer.`,
+  "Eğitim senaryosu":`EĞİTİM SENARYOSU – ${B}\n\nHedef kitle: ${a.taraflar.map(t=>t.taraf).join(", ")}\nSüre: 45 dk\n\nSenaryo:\n${a.tanim.ozet}\n\nTartışma soruları:\n1. Bu olayda kesin bilgi nedir, iddia nedir?\n2. İlk 1 saatte ne yapılmalıydı?\n3. Hangi kayıtlar korunmalıydı?\n4. Veliye / çalışana nasıl bir dille bilgi verilmeli?\n5. Seçenek A, B ve C'den hangisi neden tercih edilir?\n\nÖğrenme çıktıları:\n- ${a.ogrenme.ogretti}\n- Rol ve sorumlulukların ayrımı\n- Belge temelli karar alma\n\nEğitmen notu: ${a.ogrenme.egitim}`,
+  "KASM senaryo kartı":`KASM SENARYO KARTI\n━━━━━━━━━━━━━━━━━━━━━━━━\nBaşlık   : ${B}\nKurum    : ${f.kurum}\nBoyutlar : ${f.boyut.join(", ")||"—"}\nRisk     : ${yuksek}\n━━━━━━━━━━━━━━━━━━━━━━━━\nOLAY\n${a.tanim.ozet}\n\nKRİTİK SORU\nYönetim bu olayda hangi kararı, hangi belgelere dayanarak vermeli?\n\nSEÇENEKLER\nA – ${a.secenekler[0].ad}\nB – ${a.secenekler[1].ad}\nC – ${a.secenekler[2].ad}\nÖnerilen: ${a.onerilen}\n\nÖĞRENME\n${a.ogrenme.ogretti}\n\nGÜNCELLENECEK BELGE\n${a.ogrenme.belge}\n━━━━━━━━━━━━━━━━━━━━━━━━`
+  };
+  return S[tur];
+}
+async function belgeOlustur(){
+  if(!current){$("#docStatus").textContent="Önce analiz oluşturun.";return}
+  const tur=$("#docType").value;
+  if(sampleFn&&$("#useAI").checked){
+    $("#btnBelge").disabled=true;$("#docStatus").textContent="Claude belge hazırlıyor…";
+    try{
+      const res=await sampleFn(`Sen KASM Asistanısın. Aşağıdaki olay ve analize dayanarak Türkçe bir "${tur}" hazırla. Sade, ölçülü, resmi ama insani dil kullan; kesin hukuki hüküm kurma; bilinmeyen yerleri [....] ile bırak; kişisel verileri gereksiz yere tekrar etme. Yalnızca belge metnini düz metin olarak yaz (Markdown kullanma).\n\n${olayMetni(current.form)}\n\nANALİZ (JSON):\n${JSON.stringify(current.analiz).slice(0,12000)}\n\nŞablon örneği:\n${belgeSablon(tur)}`,{onText:({text})=>{$("#docOut").innerText=text}});
+      $("#docOut").innerText=res.text;$("#docStatus").textContent=tur+" hazır (Claude). Metni doğrudan düzenleyebilirsiniz.";
+    }catch(e){$("#docOut").innerText=belgeSablon(tur);$("#docStatus").textContent="Claude kullanılamadı ("+(e.code||e.message||"hata")+"); şablon kullanıldı."}
+    $("#btnBelge").disabled=false;
+  }else{$("#docOut").innerText=belgeSablon(tur);$("#docStatus").textContent=tur+" şablondan hazırlandı. Metni doğrudan düzenleyebilirsiniz."}
+}
+
+/* ---------- Analiz akışı ---------- */
+async function analizEt(){
+  const f=form();
+  if(!f.metin&&!f.baslik){$("#status").textContent="Lütfen en azından olay başlığı veya anlatımı girin.";return}
+  $("#btnAnaliz").disabled=true;
+  let analiz,mod="Kural tabanlı analiz";
+  if(sampleFn&&$("#useAI").checked){
+    $("#status").textContent="Claude analiz ediyor…";
+    try{analiz=await claudeAnaliz(f);mod="Claude destekli analiz"}
+    catch(e){if(e&&e.code==="not_granted"){$("#aiRow").hidden=true;sampleFn=null}
+      $("#status").textContent="Claude analizi alınamadı ("+(e.code||e.message||"hata")+"); kural tabanlı analiz kullanıldı.";}
+  }
+  if(!analiz)analiz=kuralMotoru(f);
+  current={id:Date.now(),tarihKayit:new Date().toISOString(),form:f,analiz,mod};
+  render();$("#btnAnaliz").disabled=false;
+  if(mod.startsWith("Claude"))$("#status").textContent="Analiz hazır.";else if(!$("#status").textContent.includes("alınamadı"))$("#status").textContent="Analiz hazır (kural tabanlı).";
+  showTab("analiz");
+}
+
+/* ---------- Hafıza ---------- */
+const MK="kasm_hafiza_v1";
+function memGet(){try{return JSON.parse(localStorage.getItem(MK)||"[]")}catch{return[]}}
+function memSet(v){try{localStorage.setItem(MK,JSON.stringify(v));return true}catch{return false}}
+function syncEdits(){ // ekrandaki öğrenme notu düzenlemelerini kaydet
+  const og=$("#ogrT");if(og){const r=[...og.rows].slice(1).map(x=>x.cells[1].innerText.trim());const o=current.analiz.ogrenme;[o.ogretti,o.eksik,o.belge,o.egitim,o.hafiza]=r}
+  current.rapor=raporMetni();
+}
+function kaydet(){if(!current)return;syncEdits();const m=memGet().filter(x=>x.id!==current.id);m.unshift(current);if(memSet(m.slice(0,50))){$("#status").textContent="Kurumsal hafızaya kaydedildi.";memRender()}else $("#status").textContent="Bu tarayıcıda kayıt yapılamıyor."}
+function memRender(){const m=memGet();$("#memList").innerHTML=m.length?m.map(x=>`<div class="mem-item"><div class="t"><b>${esc(x.form.baslik||"Adsız olay")}</b><span class="hint">${new Date(x.tarihKayit).toLocaleDateString("tr-TR")} · ${esc(x.mod)}</span></div><button class="sec sm" data-ac="${x.id}">Aç</button><button class="sec sm" data-sil="${x.id}">Sil</button></div>`).join(""):'<div class="hint">Henüz kayıt yok.</div>'}
+$("#memList").addEventListener("click",e=>{const ac=e.target.dataset.ac,sil=e.target.dataset.sil;
+  if(ac){current=memGet().find(x=>String(x.id)===ac);setForm(current.form);render();showTab("analiz")}
+  if(sil)ask("Bu kayıt silinsin mi?",()=>{memSet(memGet().filter(x=>String(x.id)!==sil));memRender()})});
+
+/* ---------- Yardımcılar ---------- */
+function ask(msg,yes){$("#ovMsg").textContent=msg;$("#ov").classList.add("on");$("#ovYes").onclick=()=>{$("#ov").classList.remove("on");yes()};$("#ovNo").onclick=()=>$("#ov").classList.remove("on")}
+async function kopyala(t,el){try{await navigator.clipboard.writeText(t);el.textContent="Kopyalandı ✓";setTimeout(()=>el.textContent=el.dataset.l,1500)}catch{const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");el.textContent="Kopyalandı ✓"}catch{el.textContent="Kopyalanamadı"}ta.remove();setTimeout(()=>el.textContent=el.dataset.l,1500)}}
+async function indir(name,html,el){try{await downloads.save({filename:name,data:new Blob(["\ufeff"+html],{type:"application/msword"})})}catch(e){el.textContent="İndirilemedi";setTimeout(()=>el.textContent=el.dataset.l,1500)}}
+function showTab(t){document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));["analiz","belge","ogrenme"].forEach(x=>$("#pane-"+x).hidden=x!==t)}
+document.querySelectorAll("button").forEach(b=>b.dataset.l=b.textContent);
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+$("#btnAnaliz").onclick=analizEt;
+$("#btnBelge").onclick=belgeOlustur;
+$("#btnKaydet").onclick=kaydet;
+$("#btnKopya").onclick=e=>{syncEdits();kopyala(current.rapor,e.target)};
+$("#btnBelgeKopya").onclick=e=>kopyala($("#docOut").innerText,e.target);
+$("#btnIndir").onclick=e=>{const p=$("#pane-analiz").cloneNode(true);p.querySelectorAll(".noprint,button").forEach(x=>x.remove());p.querySelectorAll("[contenteditable]").forEach(x=>x.removeAttribute("contenteditable"));indir("KASM_Analiz_"+(current.form.baslik||"olay").replace(/[^\wçğıöşüÇĞİÖŞÜ]+/g,"_")+".doc",wordHTML("KASM Analizi",p.innerHTML+($("#ogrT")?"<h3>10. Öğrenme Notu</h3>"+$("#ogrT").outerHTML:"")),e.target)};
+$("#btnBelgeIndir").onclick=e=>indir($("#docType").value.replace(/\s+/g,"_")+".doc",wordHTML($("#docType").value,"<pre style='font-family:Calibri;white-space:pre-wrap'>"+esc($("#docOut").innerText)+"</pre>"),e.target);
+$("#btnTemizle").onclick=()=>ask("Form temizlensin mi?",()=>setForm({}));
+$("#btnOrnek").onclick=()=>setForm({baslik:"Servis aracında anasınıfı öğrencisinin unutulması",metin:"Sabah servis güzergâhı tamamlandıktan sonra 5 yaşındaki bir anasınıfı öğrencisinin araçta uykuya daldığı ve yaklaşık 25 dakika araç içinde kaldığı veli tarafından bildirilmiştir. Servis şoförü ve rehber personel (alt işveren çalışanı) aracı kontrol ettiklerini söylemektedir. Öğrenciyi okulun güvenlik görevlisi fark ederek sınıfına götürmüştür. Veli, olayı sosyal medyada paylaşacağını belirtmiştir. Okul otoparkında kamera bulunmaktadır.",kurum:"Özel okul / eğitim kurumu",tarih:new Date().toISOString().slice(0,10),yer:"Okul otoparkı – 3 no'lu servis aracı",onceki:"Aynı servis firmasına geçen dönem gecikme nedeniyle yazılı uyarı verilmiş",taraflar:["Öğrenci","Veli","Alt işveren","Güvenlik görevlisi","Okul müdürlüğü","Kurucu / genel müdürlük","Hukuk birimi"],kanit:["Kamera kaydı","Tanık"],boyut:["Çocuk güvenliği","Kurumsal itibar","Alt işverenlik","KVKK / kişisel veri"]});
+memRender();
+
+/* ---------- Yetenekler ---------- */
+(async()=>{try{if(!window.claude||!claude.use)return;
+  const [s,d]=await Promise.all([claude.use("sample"),claude.use("downloads")]);
+  if(s){sampleFn=s;$("#aiRow").hidden=false;$("#modeBadge").textContent="Claude destekli mod"}
+  if(d){downloads=d;$("#btnIndir").hidden=false;$("#btnBelgeIndir").hidden=false}
+}catch(e){}})();
+</script>
+</body>
+</html>

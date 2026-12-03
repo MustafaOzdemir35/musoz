@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ara Dinlenmesi Programı</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: kurumsal, ölçülü, denetime hazır; uyum ofisinin çalışma aracı.
+IDEA: müfettişe sunulan çalışma süresi dosyası — bölmeli, etiketli, numaralı tablolar.
+PICTURE: alan bazlı vardiya/mola zaman şeridi (Gantt) ve kapsama açığı işaretleri.
+COLOUR and TYPE: beyaz zemin, mürekkep #101418, yalnız ana bulguda sarı #ffd84a, arduvaz grisi; gece #101418. Manrope.
+LAYOUT: üstte bulgu şeridi, yatay sekmeler, çalışma alanı; Raporlar sekmesinde önizleme + dışa aktarım.
+*/
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#e9edf1);--mut:light-dark(#5b6672,#9aa6b2);--line:light-dark(#dde2e7,#2a323b);--panel:light-dark(#f4f6f8,#171d24);--y:#ffd84a;--bad:light-dark(#b42318,#ff8a7a);--ok:light-dark(#1f6f43,#7fd6a4);--warn:light-dark(#8a5a00,#ffcf66);--acc:light-dark(#2c4a66,#9cc3e6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1{font-size:clamp(26px,3.4vw,40px);line-height:1.08;margin:0 0 6px;text-wrap:balance}
+h2{font-size:22px;margin:22px 0 8px}h3{font-size:17px;margin:18px 0 6px}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+header.band{border-bottom:1px solid var(--line);padding-bottom:18px}
+.sub{color:var(--mut);max-width:70ch;margin:0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.kpi b{display:block;font-size:28px;line-height:1.1}
+.kpi span{font-size:13px;color:var(--mut)}
+.kpi.key{background:var(--y);border-color:var(--y);color:#101418}.kpi.key span{color:#3a3a20}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;padding:8px max(4vw,16px);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+nav.tabs button{flex:none;border:0;background:none;color:var(--mut);font:600 14px Manrope,sans-serif;padding:10px 12px;border-radius:8px;min-height:44px;cursor:pointer}
+nav.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+main{padding:20px max(4vw,16px) 60px;max-width:1400px}
+.note{background:var(--panel);border-radius:10px;padding:12px 14px;font-size:14px;color:var(--mut);margin:10px 0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:700;white-space:nowrap}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ed input,.ed select,.ed textarea{width:100%;min-width:90px;font:15px Manrope,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 7px;min-height:36px}
+.ed textarea{min-width:180px;min-height:36px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.btn{font:700 14px Manrope,sans-serif;border:1px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:8px;padding:9px 14px;min-height:44px;cursor:pointer}
+.btn.pri{background:var(--ink);color:var(--bg)}
+.btn.sm{min-height:34px;padding:4px 10px;font-size:13px}
+.del{border:0;background:none;color:var(--bad);font-size:20px;cursor:pointer;min-width:34px;min-height:34px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:12px 18px}
+.form label{display:block;font-size:13px;font-weight:700;color:var(--mut);margin-bottom:3px}
+.form textarea,.form input,.form select{width:100%;font:15px Manrope,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:44px}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:4px;padding:1px 6px;background:var(--panel);color:var(--acc);white-space:nowrap}
+.bad{color:var(--bad);font-weight:700}.ok{color:var(--ok);font-weight:700}.warn{color:var(--warn);font-weight:700}
+.gantt{border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0}
+.g-row{display:grid;grid-template-columns:90px 1fr;gap:8px;align-items:center;margin:4px 0;font-size:13px}
+.g-track{position:relative;height:22px;background:var(--panel);border-radius:4px}
+.g-shift{position:absolute;top:3px;bottom:3px;background:var(--acc);border-radius:3px;opacity:.85}
+.g-brk{position:absolute;top:0;bottom:0;background:var(--y);border-radius:3px}
+.g-peak{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(45deg,transparent 0 4px,rgba(180,35,24,.25) 4px 8px)}
+.g-def{position:absolute;bottom:-5px;height:4px;background:var(--bad)}
+.g-axis{display:grid;grid-template-columns:90px 1fr;gap:8px;font-size:12px;color:var(--mut)}
+.g-axis div{display:flex;justify-content:space-between}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mut);margin-top:6px}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.rep-wrap{display:grid;grid-template-columns:300px 1fr;gap:20px}
+.rep-side{border:1px solid var(--line);border-radius:10px;padding:14px;align-self:start}
+.rep-side label{display:flex;gap:8px;align-items:flex-start;font-size:14px;padding:3px 0}
+.rep-side select{width:100%;font:15px Manrope,sans-serif;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:6px}
+#preview{border:1px solid var(--line);border-radius:10px;padding:clamp(16px,3vw,40px);background:#fff;color:#101418;overflow-x:auto}
+#preview table{font-size:12.5px}#preview th{color:#4b5560}#preview td,#preview th{border:1px solid #cfd5db}
+#preview h1{font-size:28px}#preview h2{font-size:20px;border-bottom:2px solid #101418;padding-bottom:4px;margin-top:28px}
+#preview .cap{font-size:13px;color:#4b5560;margin:12px 0 4px}
+#preview .cover{border:2px solid #101418;padding:24px;margin-bottom:20px}
+#preview .key{background:#ffd84a;padding:2px 6px}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+#toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+@media(max-width:900px){.rep-wrap{grid-template-columns:1fr}}
+@media(max-width:600px){table{font-size:13px}.g-row,.g-axis{grid-template-columns:60px 1fr}}
+@media print{header,nav,.rep-side,.noprint,#toast{display:none!important}main{padding:0}#preview{border:0;padding:0}.rep-wrap{display:block}}
+</style>
+</head>
+<body>
+<header class="band">
+  <h1>Temizlik ve destek personeli ara dinlenmesi düzenlemesi</h1>
+  <p class="sub">Belge envanteri, çalışma süresi hesabı, molanın serbestlik testi, alan bazında kapsama kontrolü, mevzuat doğrulama takibi ve yönetim raporları. Veriler yalnızca bu tarayıcıda saklanır. Çalışan adı yerine kalıcı kod kullanın (ör. TMZ-01), sağlık verisi girmeyin.</p>
+  <div class="kpis" id="kpis"></div>
+</header>
+<nav class="tabs" id="tabs" role="tablist"></nav>
+<main id="main"></main>
+<div id="toast" role="status"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear()};
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2600)};
+const TAGS=['B','G','M-D','M-DG','V','HG'];
+const TAGN={B:'Belgeden alınan bilgi','G':'Saha gözlemi / çalışan beyanı','M-D':'Güncel kaynaktan doğrulanmış mevzuat','M-DG':'Doğrulanamamış mevzuat – hukuki doğrulama gerekli','V':'Varsayım','HG':'Kurum avukatının görüşü gerekli'};
+
+/* ---------- Varsayılan veri yapısı ---------- */
+const KURUM=[['unvan','Kurum ve işveren unvanı'],['yapi','İşveren yapısı (doğrudan istihdam / grup şirketi / alt işveren)'],['sgk','SGK işyeri sicilinin ait olduğu işveren'],['kampus','Kampüs/bina'],['tis','TİS veya iç yönetmelik var mı'],['gruplar','Personel grupları, kodları ve yaklaşık sayıları'],['istihdam','İstihdam türleri (tam/kısmi süreli, vardiyalı)'],['gunler','Çalışma günleri ve vardiya saatleri'],['sozhafta','Sözleşmedeki haftalık süre'],['molamevcut','Mevcut mola saatleri, süreleri ve bölümleri'],['molayer','Molanın nerede geçirildiği / dinlenme alanı'],['molacagri','Molada telefon/çağrı/görev uygulaması'],['kesilen','Kesilen mola olup olmadığı ve nasıl kaydedildiği'],['alanplan','Alanların karşılanması için mevcut personel planı'],['asgari','Alan bazında asgari görevli sayısı'],['yogunluk','Teneffüs, yemek ve etkinlik yoğunlukları'],['takvim','Takvim varyantları (sınav, tatil, yaz dönemi, hafta sonu)'],['yerlesik','Ücretli mola veya yerleşik uygulama bilgisi (süresi ve dayanağı)'],['kayitdurum','İşe giriş/çıkış, puantaj ve bordro kayıtlarının durumu'],['itiraz','Çalışan itirazları veya talepleri (kişisel veri olmadan)'],['isg','İSG açısından özel koşullar (sağlık verisi eklemeyin)'],['baslangic','İstenen başlangıç tarihi ve pilot süresi'],['sorumlular','Sorumlu yöneticiler ve birimler'],['beklenen','Yönetimden beklenen kararlar']];
+const META=[['raporno','Rapor no / sürüm'],['hazirlayan','Hazırlayan birim'],['rtarih','Rapor tarihi (gg/aa/yyyy)'],['gizlilik','Gizlilik notu']];
+
+const MEVZUAT=[
+['4857 s. İş Kanunu – çalışma süresi (m.63)','Haftalık en çok 45 saat; denkleştirme imkânı','Haftalık net sürenin sınırla karşılaştırılması'],
+['4857 s. İK – fazla çalışma (m.41)','Haftalık 45 saati aşan çalışma; zamlı ücret / serbest zaman; yıllık üst sınır; işçi onayı','Kesilen molalar fazla çalışmaya dönüşebilir; onay ve tahakkuk belgesi'],
+['4857 s. İK – çalışma süresinden sayılan hâller (m.66)','İşçinin her an iş görmeye hazır bekleyerek geçirdiği süreler çalışma süresinden sayılır','Molada çağrıya hazır bekleme uygulaması'],
+['4857 s. İK – uygulama biçimi ve ilan (m.67)','İşe başlama/bitiş ve ara dinlenmesi saatlerinin işyerinde ilanı; farklı saatlerde kullandırma','Duyuru taslağı ve ilan kanıtı'],
+['4857 s. İK – ara dinlenmesi (m.68)','Günlük süreye göre asgari süreler; bölünerek kullandırma; çalışma süresinin ortalama bir zamanında; iş süresinden sayılmaz','Çizelgedeki mola sürelerinin asgari sürelere uygunluğu'],
+['4857 s. İK – gece çalışması (m.69)','Gece süresi ve azami gece çalışması','Erken başlayan / akşam vardiyası varsa'],
+['4857 s. İK – kısmi süreli çalışma (m.13)','Kısmi süreli çalışanın ayrımcılık yasağı ve süre','Kısmi süreli personelin mola hesabı'],
+['4857 s. İK – esaslı değişiklik (m.22)','Yazılı bildirim, kabul süresi, kabul edilmemesinin sonuçları','Mevcut çalışanlar için değişiklik süreci [HG]'],
+['4857 s. İK – asıl işveren / alt işveren (m.2)','Alt işveren ilişkisinde sorumluluk','Kayıtların hangi işverence tutulduğu'],
+['4857 s. İK – süt izni (m.74)','Ara dinlenmesinden ayrı hak; mahsup edilmez','Çizelgede ayrı gösterilmeli (kişisel veri girilmeden)'],
+['4857 s. İK – özlük dosyası (m.75)','İşçi özlük dosyası ve kayıt tutma','Bildirim ve tebellüğ kayıtları'],
+['4857 s. İK – idari para cezası (m.104)','Çalışma sürelerine ilişkin aykırılıklar için yaptırım (tutar doğrulanmadan yazılmaz)','Denetim simülasyonu'],
+['İş Kanununa İlişkin Çalışma Süreleri Yönetmeliği','Çalışma süresi, denkleştirme, ara dinlenmesi uygulama esasları','Hesap yöntemine etkisi'],
+['Fazla Çalışma ve Fazla Sürelerle Çalışma Yönetmeliği','Onay biçimi, serbest zaman, kayıt','Fazla çalışma onay belgeleri'],
+['Postalar hâlinde çalışma yönetmeliği','Vardiyalı çalışma kuralları','Yalnızca vardiya varsa'],
+['6331 s. İSG Kanunu ve İşyeri Bina ve Eklentileri Yönetmeliği','Genel yükümlülük, risk değerlendirmesi, çalışan görüşü, dinlenme yerleri','Dinlenme alanı, tek başına çalışma, kimyasal'],
+['6098 s. Türk Borçlar Kanunu','İşçiyi koruma borcu; işyeri uygulamasının sözleşme içeriğine dönüşmesi','Yerleşik ücretli mola uygulaması [HG]'],
+['6698 s. KVKK','Amaçla sınırlılık, veri minimizasyonu, özel nitelikli veriler','Kodlama, sağlık verisinin dışarıda tutulması'],
+['5510 s. Kanun – SGK bildirimleri','Doğru işveren/işyeri kaydı','Alt işveren / grup şirketi riski'],
+['6356 s. Kanun ve yürürlükteki TİS','TİS hükümleri ile ilişki','Yalnızca TİS varsa']];
+const RISKLER=['Molanın fiilen serbest olmaması ve çalışma süresi sayılması','Görev alanının boş kalması, öğrenci güvenliği ve hijyen etkisi','Mola kesintisinin kayda geçmemesi','Çizelge, puantaj ve bordronun uyuşmaması','Mevcut hak veya yerleşik uygulamanın usulsüz değiştirilmesi','Hatalı işveren veya SGK kaydı','Doğrulanmamış mevzuat veya içtihata dayanılması','Sağlık verisinin gereksiz paylaşılması','Tek başına çalışma, sıcak ortam, fiziksel yük gibi İSG riskleri','Çalışan memnuniyetsizliği ve itiraz'];
+const PLAN=[['Hazırlık','Belge envanteri ve eksik bilgilerin tamamlanması','İnsan Kaynakları'],['Hazırlık','Mevzuatın güncel resmî kaynaklardan doğrulanması','Resmî Süreç ve Uyum'],['Hazırlık','Kurum avukatından yazılı görüş (esaslı değişiklik, yerleşik uygulama, serbestlik)','Kurum avukatı'],['Tasarım','Alan bazlı mola çizelgesi ve kapsama hesabının onayı','Okul/yerleşke yönetimi'],['Tasarım','İSG uzmanı ve işyeri hekimi görüşü (dinlenme alanı, uyarlamalar)','İSG uzmanı / işyeri hekimi'],['Bildirim','Çalışanlara yazılı bildirim, gerekiyorsa kabul eki ve tebellüğ','İnsan Kaynakları'],['Bildirim','Çalışma ve ara dinlenmesi saatlerinin işyerinde ilanı','Temizlik/hizmet sorumlusu'],['Pilot','Pilot uygulamanın başlatılması ve günlük kayıt','Temizlik/hizmet sorumlusu'],['Pilot','Haftalık puantaj–bordro karşılaştırması','Bordro/muhasebe'],['Değerlendirme','Pilot değerlendirmesi ve kalıcılaştırma kararı','Okul yönetimi']];
+const GOST=[['Planlanan molaların fiilen kullandırılma oranı','Kullanılan mola / planlanan mola (günlük kayıt)'],['Haftalık mola kesintisi sayısı ve nedenleri','Kesinti kaydı'],['Görev alanının boş kaldığı olay sayısı','Devir kaydı + saha kontrolü'],['Çizelge–puantaj uyumsuzluğu sayısı','Haftalık karşılaştırma'],['Fazla çalışma saatindeki değişim','Bordro tahakkuku, pilot öncesi/sonrası'],['Çalışan itiraz veya şikâyet sayısı; anonim memnuniyet yoklaması','İtiraz kaydı, kısa anket'],['Hizmet kalitesi şikâyet sayısı (veli, öğretmen, öğrenci)','Şikâyet kaydı']];
+const KARARLAR=['Önerilen mola modelinin (süre, bölüm, saat) onaylanması','Mevcut çalışanlar için bildirim/kabul yönteminin kurum avukatı görüşüyle belirlenmesi','Pilot uygulama süresi ve kapsamı','Ek görevlendirme / ek personel ihtiyacı (kapsama açığı varsa)','Kayıt sistemi sorumlularının atanması','Dinlenme alanının belirlenmesi / iyileştirilmesi'];
+
+const blank=()=>({
+  kurum:{},meta:{gizlilik:'Kurum içi – gizli. Kişisel veriler kodlanmıştır.',rtarih:today(),raporno:'ARA-DİN-01 / Sürüm 1'},
+  params:{sinir:45,e1h:4,e1m:15,e2h:7.5,e2m:30,e3m:60,bolum:0,kenar:60,slot:15,tol:10},
+  belgeler:[],personel:[],alanlar:[],puantaj:[],bordro:[],serbest:[],celiski:[],
+  mevzuat:MEVZUAT.map(m=>({hukum:m[0],oz:m[1],etki:m[2],durum:'M-DG',tarih:'',kaynak:''})),
+  riskler:RISKLER.map(r=>({risk:r,kanit:'',ol:'orta',etki:'orta',onlem:'',sorumlu:'[sorumlu belirlenecek]',tarih:''})),
+  plan:PLAN.map(p=>({asama:p[0],adim:p[1],sorumlu:p[2]+' [doğrulanacak]',tarih:'',cikti:'',kontrol:''})),
+  gost:GOST.map(g=>({g:g[0],olcum:g[1],hedef:'[yönetim belirler]',sonuc:''})),
+  kararlar:KARARLAR.map(k=>({karar:k,sorumlu:'[sorumlu belirlenecek]',tarih:'',kanit:'',durum:'Bekliyor'})),
+  pilot:{sure:'',degerTarih:'',olcut:'Kalıcılaştırma: göstergeler yönetimin hedeflerini karşılıyor ve kapsama açığı yok. Düzeltme: hedeflerden sapma var ama giderilebilir. Durdurma: alanın boş kaldığı ciddi olay veya sistematik mola kesintisi.'}
+});
+const sample=()=>{const s=blank();
+  Object.assign(s.kurum,{unvan:'Örnek Okul (kurgusal veri)',yapi:'Doğrudan istihdam [V]',kampus:'A Blok, Yemekhane, Bahçe',tis:'Yok [V]',gruplar:'TMZ (4), YMK (1), BHC (1)',istihdam:'Tam süreli, belirsiz süreli',gunler:'Pzt–Cum 07:30–16:30',sozhafta:'45 saat',molamevcut:'Öğle 12:30–13:30 (60 dk), tek bölüm',molayer:'Kat ofisi; ayrılmış dinlenme odası yok [G]',molacagri:'Telefon açık, çağrıda dönülüyor [G]',kesilen:'Kaydedilmiyor',yogunluk:'Teneffüsler 10:40–10:50, 11:30–11:40; öğle yemeği 12:00–13:15'});
+  s.belgeler=[{ad:'Personel listesi',tur:'Personel listesi',tarih:'01/11/2026',donem:'Kasım 2026',guven:'Yüksek',dogru:'Evet'},{ad:'Vardiya çizelgesi',tur:'Vardiya çizelgesi',tarih:'01/09/2026',donem:'2026-27 güz',guven:'Orta',dogru:'Evet'},{ad:'Giriş-çıkış kayıtları',tur:'Puantaj',tarih:'14/11/2026',donem:'09–13/11/2026',guven:'Yüksek',dogru:'Evet'},{ad:'2025 ara dinlenmesi raporu',tur:'Önceki rapor',tarih:'15/06/2025',donem:'2025',guven:'Düşük',dogru:'Hayır'}];
+  s.alanlar=[{ad:'A Blok Zemin',asgari:1,yogun:'10:40-10:50;11:30-11:40'},{ad:'A Blok 1. Kat',asgari:1,yogun:'10:40-10:50;11:30-11:40'},{ad:'Yemekhane',asgari:1,yogun:'12:00-13:15'},{ad:'Bahçe',asgari:0,yogun:''}];
+  const P=(kod,grup,alan,mola,mola2,dev)=>({kod,grup,alan,istihdam:'Tam süreli',isveren:'Okul (doğrudan)',soz:45,gun:5,giris:'07:30',cikis:'16:30',mola,giris2:'08:00',cikis2:'16:00',mola2,devralan:dev,uyarlama:'yok',kaynak:'B: Vardiya çizelgesi'});
+  s.personel=[P('TMZ-01','TMZ','A Blok Zemin','09:30-09:45;12:30-13:15','10:00-10:15;12:00-12:45','TMZ-02'),P('TMZ-02','TMZ','A Blok Zemin','10:00-10:15;13:15-14:00','10:30-10:45;12:45-13:30','TMZ-01'),P('TMZ-03','TMZ','A Blok 1. Kat','09:30-09:45;12:30-13:15','10:00-10:15;12:00-12:45','TMZ-04'),P('TMZ-04','TMZ','A Blok 1. Kat','10:00-10:15;12:30-13:15','10:30-10:45;12:45-13:30','TMZ-03'),P('YMK-01','YMK','Yemekhane','10:00-10:30;14:00-14:30','11:00-11:30;13:30-14:00','TMZ-02'),P('BHC-01','BHC','Bahçe','12:00-13:00','12:00-13:00','')];
+  const days=['09/11/2026','10/11/2026','11/11/2026','12/11/2026','13/11/2026'];
+  [['TMZ-01',[60,60,30,60,45]],['TMZ-03',[60,40,60,20,60]],['YMK-01',[30,30,0,30,30]]].forEach(([k,ms])=>days.forEach((d,i)=>s.puantaj.push({kod:k,tarih:d,giris:'07:25',cikis:i==2?'17:10':'16:35',plan:60,fiili:ms[i],kesilen:60-ms[i],neden:ms[i]<60?'Teneffüs sonrası çağrı':'',kaynak:'B: Giriş-çıkış kayıtları'})));
+  s.bordro=[{kod:'TMZ-01',hafta:'2026-W46',fc:0},{kod:'YMK-01',hafta:'2026-W46',fc:0}];
+  s.serbest=[{duzen:'Mevcut öğle molası',grup:'TMZ',tur:'Mevcut',q1:'H',q2:'H',q3:'E',q4:'E',q5:'H',q6:'H',q7:'H',q8:'E',not:'Saha gözlemi [G]'},{duzen:'Önerilen iki bölümlü mola',grup:'TMZ',tur:'Önerilen',q1:'E',q2:'E',q3:'H',q4:'H',q5:'H',q6:'E',q7:'E',q8:'E',not:'Devralan görevli tanımlı'}];
+  return s};
+
+let S;try{S=JSON.parse(localStorage.getItem('aradin-v1'))}catch(e){}
+if(!S)S=sample();
+{const b=blank();for(const k in b)if(S[k]==null)S[k]=b[k];S.params=Object.assign(b.params,S.params)}
+const save=()=>{try{localStorage.setItem('aradin-v1',JSON.stringify(S))}catch(e){}kpis()};
+
+/* ---------- Hesap yardımcıları ---------- */
+const tm=t=>{const m=/^(\d{1,2})[:.](\d{2})$/.exec(String(t||'').trim());return m?+m[1]*60+ +m[2]:null};
+const hm=m=>m==null||isNaN(m)?'—':(m<0?'−':'')+String(Math.floor(Math.abs(m)/60)).padStart(2,'0')+':'+String(Math.round(Math.abs(m)%60)).padStart(2,'0');
+const sa=m=>(m/60).toFixed(2).replace('.',',');
+const brks=str=>String(str||'').split(/[;,]/).map(x=>x.trim()).filter(Boolean).map(x=>{const [a,b]=x.split('-');return{s:tm(a),e:tm(b)}}).filter(b=>b.s!=null&&b.e!=null&&b.e>b.s);
+const reqBreak=work=>{const p=S.params;const h=work/60;return h<=+p.e1h?+p.e1m:h<=+p.e2h?+p.e2m:+p.e3m};
+const pdate=s=>{const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(s||'').trim());return m?new Date(+m[3],+m[2]-1,+m[1]):null};
+const isoW=d=>{const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);const y=new Date(Date.UTC(t.getUTCFullYear(),0,1));return t.getUTCFullYear()+'-W'+String(Math.ceil(((t-y)/864e5+1)/7)).padStart(2,'0')};
+
+function sinif(r){const v=k=>r[k];
+  if(v('q1')==='H'||['q3','q4','q5'].some(k=>v(k)==='E'))return 'Serbest değil – çalışma süresi sayılma riski yüksek [HG]';
+  if(['q1','q2','q3','q4','q5','q6','q7','q8'].some(k=>v(k)!=='E'&&v(k)!=='H')||['q2','q6','q7','q8'].some(k=>v(k)==='H'))return 'Kısmen serbest – risk var';
+  return 'Serbest'}
+const grupSerbestDegil=g=>S.serbest.some(r=>r.tur==='Mevcut'&&r.grup===g&&sinif(r).startsWith('Serbest değil'));
+
+function planCalc(p,v){const gi=tm(v==2?p.giris2:p.giris),ci=tm(v==2?p.cikis2:p.cikis),bl=brks(v==2?p.mola2:p.mola);
+  const brut=gi!=null&&ci!=null?ci-gi:null;const mola=bl.reduce((a,b)=>a+b.e-b.s,0);const net=brut==null?null:brut-mola;
+  const req=net==null?null:reqBreak(net);const gun=+p.gun||0;const hafta=net==null?null:net*gun;const issues=[];
+  if(brut==null)issues.push('Giriş/çıkış saati eksik');
+  else{if(mola<req)issues.push('Mola '+mola+' dk < asgari '+req+' dk [M-DG]');
+    bl.forEach(b=>{if(b.s<gi||b.e>ci)issues.push('Mola vardiya dışında');if(+S.params.bolum&&b.e-b.s<+S.params.bolum)issues.push('Bölüm '+(b.e-b.s)+' dk < '+S.params.bolum+' dk');if(b.s-gi<+S.params.kenar||ci-b.e<+S.params.kenar)issues.push('Mola vardiya başına/sonuna yakın');});
+    const a=S.alanlar.find(x=>x.ad===p.alan);if(a)brks(a.yogun).forEach(y=>bl.forEach(b=>{if(b.s<y.e&&y.s<b.e)issues.push('Yoğun dilimde mola ('+hm(y.s)+'–'+hm(y.e)+')')}));
+    if(p.devralan){const d=S.personel.find(x=>x.kod===p.devralan);if(!d)issues.push('Devralan '+p.devralan+' listede yok');else{const dg=tm(v==2?d.giris2:d.giris),dc=tm(v==2?d.cikis2:d.cikis),db=brks(v==2?d.mola2:d.mola);bl.forEach(b=>{if(dg==null||b.s<dg||b.e>dc)issues.push('Devralan '+d.kod+' o saatte vardiyada değil');if(db.some(x=>x.s<b.e&&b.s<x.e))issues.push('Devralan '+d.kod+' aynı anda molada')})}}
+    if(hafta!=null&&p.soz&&hafta>p.soz*60)issues.push('Planlanan haftalık süre sözleşmeyi aşıyor');
+    if(hafta!=null&&hafta>S.params.sinir*60)issues.push('Planlanan haftalık süre kanuni sınırı aşıyor [M-DG]')}
+  return{gi,ci,bl,brut,mola,net,req,hafta,issues:[...new Set(issues)]}}
+
+function coverage(area,v){const st=S.personel.filter(p=>p.alan===area.ad);const slot=Math.max(5,+S.params.slot||15);
+  const pc=st.map(p=>({p,c:planCalc(p,v)})).filter(x=>x.c.gi!=null);if(!pc.length)return{rows:[],def:0,st:pc,from:0,to:0};
+  const from=Math.min(...pc.map(x=>x.c.gi)),to=Math.max(...pc.map(x=>x.c.ci));const peaks=brks(area.yogun);const rows=[];let def=0;
+  for(let t=from;t<to;t+=slot){const on=pc.filter(x=>x.c.gi<=t&&t<x.c.ci);const br=on.filter(x=>x.c.bl.some(b=>b.s<=t&&t<b.e));const kalan=on.length-br.length;const ok=kalan>=(+area.asgari||0);const peak=peaks.some(y=>y.s<=t&&t<y.e);if(!ok)def++;
+    rows.push({t,vard:on.length,mola:br.map(x=>x.p.kod),kalan,asg:+area.asgari||0,ok,peak})}
+  return{rows,def,st:pc,from,to}}
+
+function actual(){const W={};S.puantaj.forEach(r=>{const g=tm(r.giris),c=tm(r.cikis),d=pdate(r.tarih);if(g==null||c==null||!d)return;const k=r.kod+'|'+isoW(d);
+  const brut=c-g,f=+r.fiili||0,pl=+r.plan||0,ks=+r.kesilen||0;(W[k]=W[k]||{kod:r.kod,hafta:isoW(d),gun:[],brut:0,plan:0,fiili:0,kes:0}).gun.push({tarih:r.tarih,giris:r.giris,cikis:r.cikis,brut,plan:pl,fiili:f,kes:ks,net:brut-f,neden:r.neden,kaynak:r.kaynak});
+  const w=W[k];w.brut+=brut;w.plan+=pl;w.fiili+=f;w.kes+=ks});
+  return Object.values(W).map(w=>{const p=S.personel.find(x=>x.kod===w.kod)||{};w.grup=p.grup||'?';w.net=w.brut-w.fiili;w.netPlan=w.brut-w.plan;w.netC=grupSerbestDegil(w.grup)?w.brut:w.net;w.soz=(+p.soz||0)*60;
+    w.sum=w.gun.reduce((a,g)=>a+g.net,0);w.tutarli=w.sum===w.net;const b=S.bordro.find(x=>x.kod===w.kod&&x.hafta===w.hafta);w.fc=b?+b.fc:null;
+    w.asimSinir=w.net-S.params.sinir*60;w.asimC=w.netC-S.params.sinir*60;w.farkSoz=w.soz?w.net-w.soz:null;return w}).sort((a,b)=>(a.kod+a.hafta).localeCompare(b.kod+b.hafta))}
+
+function autoCeliski(){const out=[];const tol=+S.params.tol||10;
+  actual().forEach(w=>{const p=S.personel.find(x=>x.kod===w.kod);
+    if(!p){out.push({konu:w.kod+' puantajda var, personel listesinde yok',a:'Puantaj',b:'Personel listesi',fark:'—',etki:'Kod tutarlılığı',yol:'Kod anahtar listesini kontrol edin'});return}
+    const pc=planCalc(p,1);
+    if(w.farkSoz!=null&&Math.abs(w.farkSoz)>30)out.push({konu:w.kod+' haftalık süre ('+w.hafta+')',a:'Sözleşme: '+sa(w.soz)+' sa',b:'Puantaj (fiilî net): '+sa(w.net)+' sa',fark:sa(w.farkSoz)+' sa',etki:w.farkSoz>0?'Fazla çalışma / fazla sürelerle çalışma olasılığı':'Eksik çalışma',yol:'Puantaj ve bordro tahakkuku karşılaştırılmalı'});
+    if(w.asimSinir>0&&!(w.fc>0))out.push({konu:w.kod+' kanuni sınır üstü süre ('+w.hafta+')',a:'Puantaj: '+sa(w.net)+' sa',b:'Bordro FÇ tahakkuku: '+(w.fc==null?'kayıt yok':sa(w.fc*60)+' sa'),fark:sa(w.asimSinir)+' sa',etki:'Tahakkuk edilmemiş fazla çalışma riski [M-DG]',yol:'Bordro ve denkleştirme uygulaması netleştirilmeli'});
+    w.gun.forEach(g=>{if(pc.mola&&g.plan&&g.plan!==pc.mola)out.push({konu:w.kod+' planlanan mola '+g.tarih,a:'Çizelge: '+pc.mola+' dk',b:'Puantaj planı: '+g.plan+' dk',fark:(g.plan-pc.mola)+' dk',etki:'Hesap tabanı belirsiz',yol:'Güncel çizelge teyit edilmeli'});
+      const dg=tm(g.giris),dc=tm(g.cikis);if(pc.gi!=null&&dg!=null&&(Math.abs(dg-pc.gi)>tol||Math.abs(dc-pc.ci)>tol))out.push({konu:w.kod+' giriş/çıkış '+g.tarih,a:'Çizelge: '+p.giris+'–'+p.cikis,b:'Kayıt: '+g.giris+'–'+g.cikis,fark:((dc-dg)-(pc.ci-pc.gi))+' dk brüt fark',etki:'Fiilî süre çizelgeden uzun/kısa',yol:'Sorumlu ve çalışanla netleştirilmeli'});
+      if(g.kes>0&&!g.neden)out.push({konu:w.kod+' kesilen mola '+g.tarih,a:'Kesilen: '+g.kes+' dk',b:'Neden kaydı yok',fark:g.kes+' dk',etki:'Kesinti gerekçesiz',yol:'Kesinti kaydı formu kullanılmalı'})})});
+  return out}
+
+function eksikler(){const o=[];KURUM.forEach(([k,l])=>{if(!String(S.kurum[k]||'').trim())o.push({bilgi:l,neden:'Kısa bilgi alanında boş',etki:'Varsayımla ilerlenir [V]',kim:'[sorumlu belirlenecek]'})});
+  if(!S.personel.length)o.push({bilgi:'Personel ve vardiya kayıtları',neden:'Girilmedi',etki:'Hesap yapılamaz',kim:'İK'});
+  S.personel.forEach(p=>{if(!p.soz)o.push({bilgi:p.kod+' sözleşmedeki haftalık süre',neden:'Boş',etki:'Sözleşme farkı hesaplanamaz',kim:'İK'});if(!p.alan)o.push({bilgi:p.kod+' görev alanı',neden:'Boş',etki:'Kapsama hesabına girmez',kim:'Hizmet sorumlusu'});if(!p.kaynak)o.push({bilgi:p.kod+' veri kaynağı',neden:'Etiket yok',etki:'Kanıt değeri belirsiz',kim:'Raporu hazırlayan'})});
+  if(!S.puantaj.length)o.push({bilgi:'Fiilî giriş-çıkış / puantaj (en az 4 hafta önerilir)',neden:'Girilmedi',etki:'Fiilî süre hesaplanamaz',kim:'Bordro/İK'});
+  else{const w=new Set(S.puantaj.map(r=>{const d=pdate(r.tarih);return d?isoW(d):''}));if(w.size<4)o.push({bilgi:'Puantaj örnek dönemi',neden:w.size+' hafta mevcut; 4 hafta önerilir',etki:'Örnek dönem dar',kim:'Bordro/İK'})}
+  const gruplar=[...new Set(S.personel.map(p=>p.grup).filter(Boolean))];gruplar.forEach(g=>{if(!S.serbest.some(r=>r.grup===g&&r.tur==='Mevcut'))o.push({bilgi:g+' grubu mevcut mola serbestlik testi',neden:'Test yapılmadı',etki:'Çalışma süresi sayılma riski değerlendirilemez',kim:'Hizmet sorumlusu + İK'})});
+  S.alanlar.forEach(a=>{if(a.asgari===''||a.asgari==null)o.push({bilgi:a.ad+' asgari görevli sayısı',neden:'Boş',etki:'Kapsama kontrolü yapılamaz',kim:'Okul yönetimi'})});
+  return o}
+
+const SENS=/(hasta|hastalık|gebe|hamile|engell|tanısı|tanı kon|teşhis|ilaç|tedavi|ameliyat|psikiyatr|sendika üye|din[ie] |mezhep|sabıka|t\.?c\.? ?kimlik|\b\d{11}\b)/i;
+function sensScan(){const hits=[];const walk=(o,path)=>{if(typeof o==='string'){if(SENS.test(o))hits.push(path)}else if(o&&typeof o==='object')for(const k in o)walk(o[k],path+'.'+k)};['kurum','personel','puantaj','serbest','celiski','belgeler'].forEach(k=>walk(S[k],k));return hits}
+const kodOk=k=>/^[A-ZÇĞİÖŞÜ]{2,5}-\d{1,3}$/.test(k||'');
+
+function stats(){let issues=0,def=0;S.personel.forEach(p=>{issues+=planCalc(p,1).issues.length});S.alanlar.forEach(a=>{def+=coverage(a,1).def+coverage(a,2).def});
+  const ac=actual();return{issues,def,cel:autoCeliski().length+S.celiski.length,mdg:S.mevzuat.filter(m=>m.durum!=='M-D'||!m.tarih).length,eks:eksikler().length,asim:ac.filter(w=>w.asimSinir>0).length,sens:sensScan().length}}
+function kpis(){const s=stats();const open=s.issues+s.def+s.cel;
+  $('#kpis').innerHTML=`<div class="kpi key"><b>${open}</b><span>açık bulgu (çizelge + kapsama + çelişki)</span></div><div class="kpi"><b>${S.personel.length}</b><span>kodlu çalışan</span></div><div class="kpi"><b>${s.def}</b><span>kapsama açığı olan zaman dilimi</span></div><div class="kpi"><b>${s.asim}</b><span>sınırı aşan çalışan-hafta (fiilî)</span></div><div class="kpi"><b>${s.mdg}/${S.mevzuat.length}</b><span>doğrulanmamış mevzuat başlığı</span></div><div class="kpi"><b>${s.eks}</b><span>eksik bilgi</span></div>${s.sens?`<div class="kpi"><b class="bad">${s.sens}</b><span>olası hassas veri alanı – kontrol edin</span></div>`:''}`}
+
+/* ---------- Düzenlenebilir tablo ---------- */
+const COLS={
+ belgeler:[['ad','Belge adı'],['tur','Tür','sel',['Personel listesi','Vardiya çizelgesi','İş sözleşmesi','Puantaj','Bordro özeti','Saha gözlemi','Ders/teneffüs çizelgesi','Akademik takvim','TİS','İç yönetmelik','Önceki rapor','Diğer']],['tarih','Tarih'],['donem','Kapsadığı dönem'],['guven','Güvenilirlik','sel',['Yüksek','Orta','Düşük']],['dogru','Yeniden doğrulandı','sel',['Hayır','Evet']]],
+ personel:[['kod','Kod'],['grup','Grup'],['alan','Görev alanı','area'],['istihdam','İstihdam','sel',['Tam süreli','Kısmi süreli','Belirli süreli','Vardiyalı']],['isveren','İşveren','sel',['Okul (doğrudan)','Grup şirketi','Alt işveren']],['soz','Sözl. haftalık (sa)','num'],['gun','Gün/hafta','num'],['giris','Giriş (normal)'],['cikis','Çıkış (normal)'],['mola','Mola (normal) ss:dd-ss:dd;…'],['giris2','Giriş (ders dışı)'],['cikis2','Çıkış (ders dışı)'],['mola2','Mola (ders dışı)'],['devralan','Alanı devralan kod'],['uyarlama','İşyeri hekimi uyarlaması','sel',['yok','var']],['kaynak','Kaynak etiketi']],
+ alanlar:[['ad','Alan adı'],['asgari','Asgari görevli','num'],['yogun','Yoğun dilimler (mola verilmez) ss:dd-ss:dd;…']],
+ puantaj:[['kod','Kod'],['tarih','Tarih gg/aa/yyyy'],['giris','Giriş'],['cikis','Çıkış'],['plan','Planlanan mola (dk)','num'],['fiili','Fiilen kullanılan (dk)','num'],['kesilen','Kesilen (dk)','num'],['neden','Kesinti nedeni'],['kaynak','Kaynak etiketi']],
+ bordro:[['kod','Kod'],['hafta','ISO hafta (ör. 2026-W46)'],['fc','FÇ tahakkuku (saat)','num']],
+ serbest:[['duzen','Mola düzeni'],['grup','Grup'],['tur','Tür','sel',['Mevcut','Önerilen']],...['Görev alanından ayrılabiliyor mu','Uygun dinlenme yeri var mı','Telefon açık tutma/çağrıya cevap yükümlülüğü var mı','Çağrıda derhâl dönme beklentisi var mı','Alanı gözetme/öğrenci izleme yükümlülüğü var mı','Kesinti sayısı biliniyor mu','Kesilen mola telafi/kayıt ediliyor mu','Saatler önceden belli ve duyurulmuş mu'].map((q,i)=>['q'+(i+1),(i+1)+'. '+q,'sel',['?','E','H']]),['not','Not / kaynak']],
+ celiski:[['konu','Konu'],['a','Belge A'],['b','Belge B'],['fark','Fark'],['etki','Olası etki'],['yol','Netleştirme yolu']],
+ mevzuat:[['hukum','Hüküm/kaynak','ta'],['oz','Kuralın özü','ta'],['etki','Kurumdaki uygulamaya etkisi','ta'],['durum','Durum','sel',['M-DG','M-D']],['tarih','Kontrol tarihi'],['kaynak','Kaynak (MBS/RG bağlantısı)']],
+ riskler:[['risk','Risk','ta'],['kanit','Kanıt/kaynak'],['ol','Olasılık','sel',['düşük','orta','yüksek']],['etki','Etki','sel',['düşük','orta','yüksek']],['onlem','Önlem','ta'],['sorumlu','Sorumlu'],['tarih','Hedef tarih']],
+ plan:[['asama','Aşama'],['adim','Adım','ta'],['sorumlu','Sorumlu birim/kişi'],['tarih','Hedef tarih'],['cikti','Çıktı/kanıt'],['kontrol','Kontrol noktası']],
+ gost:[['g','Gösterge','ta'],['olcum','Ölçüm yöntemi','ta'],['hedef','Hedef (yönetim)'],['sonuc','Pilot sonucu']],
+ kararlar:[['karar','Karar','ta'],['sorumlu','Sorumlu'],['tarih','Hedef tarih'],['kanit','Kanıt'],['durum','Durum','sel',['Bekliyor','Alındı','Ertelendi']]]};
+function grid(key){const cols=COLS[key];const areas=S.alanlar.map(a=>a.ad);
+  const cell=(r,i,[f,l,t,o])=>{const v=r[f]??'';const a=`data-k="${key}" data-i="${i}" data-f="${f}" aria-label="${esc(l)}"`;
+    if(t==='sel'||t==='area'){const opts=t==='area'?['',...areas]:o;return `<select ${a}>${opts.map(x=>`<option${x==v?' selected':''}>${esc(x)}</option>`).join('')}</select>`}
+    if(t==='ta')return `<textarea ${a} rows="2">${esc(v)}</textarea>`;
+    return `<input ${a} ${t==='num'?'inputmode="decimal"':''} value="${esc(v)}">`};
+  return `<div class="scroll ed"><table><thead><tr>${cols.map(c=>`<th>${esc(c[1])}</th>`).join('')}<th></th></tr></thead><tbody>${S[key].map((r,i)=>`<tr>${cols.map(c=>`<td>${cell(r,i,c)}</td>`).join('')}<td><button class="del" data-del="${key}" data-i="${i}" aria-label="Satırı sil">×</button></td></tr>`).join('')||`<tr><td colspan="${cols.length+1}" class="note">Henüz satır yok.</td></tr>`}</tbody></table></div><div class="row"><button class="btn sm" data-add="${key}">+ Satır ekle</button>${S[key].length?`<button class="btn sm" data-dup="${key}">Son satırı çoğalt</button>`:''}</div>`}
+
+/* ---------- Sekmeler ---------- */
+const TABS=[['kurum','Kurum ve bilgi alanı'],['belgeler','Belge envanteri'],['personel','Personel ve vardiya'],['alanlar','Alanlar'],['puantaj','Puantaj ve bordro'],['serbest','Serbestlik testi'],['analiz','Hesap ve kapsama'],['celiski','Çelişkiler ve eksikler'],['mevzuat','Mevzuat'],['risk','Risk, plan, pilot'],['rapor','Raporlar'],['ayar','Ayarlar ve veri']];
+let tab='rapor';try{tab=localStorage.getItem('aradin-tab')||'rapor'}catch(e){}
+function renderTabs(){$('#tabs').innerHTML=TABS.map(([k,l])=>`<button role="tab" aria-selected="${k===tab}" data-tab="${k}">${l}</button>`).join('')}
+function show(k){tab=k;try{localStorage.setItem('aradin-tab',k)}catch(e){}renderTabs();const m=$('#main');
+ const V={
+ kurum:()=>`<h2>Kurum ve kısa bilgi alanı</h2><p class="note">Masterprompttaki “Kısa bilgi alanı”. Boş bırakılan her alan “Eksik bilgi” tablosuna otomatik düşer. Belgeye dayanan bilgiye [B: belge adı], gözleme [G], varsayıma [V] etiketi ekleyin.</p><div class="form">${[...META,...KURUM].map(([k,l])=>{const src=META.some(x=>x[0]===k)?'meta':'kurum';return `<div><label for="f-${k}">${esc(l)}</label><textarea id="f-${k}" rows="2" data-obj="${src}" data-f="${k}">${esc(S[src][k])}</textarea></div>`}).join('')}</div>`,
+ belgeler:()=>`<h2>Aşama 0 – Belge envanteri</h2><p class="note">Her belgeyi ad, tür, tarih, dönem ve güvenilirlikle listeleyin. Önceki raporlar “yeniden doğrulandı = Evet” olmadan rapora aktarılmamalıdır.</p>${grid('belgeler')}`,
+ personel:()=>`<h2>Personel, vardiya ve önerilen mola</h2><p class="note">Molaları <b>09:30-09:45;12:30-13:15</b> biçiminde bölümler hâlinde yazın. “Normal” = normal ders günü, “ders dışı” = sınav/ara tatil/yaz/etkinlik varyantı. Uyarlama alanına yalnızca var/yok yazılır; ayrıntı işyeri hekimi sürecinde kalır.</p>${grid('personel')}`,
+ alanlar:()=>`<h2>Görev alanları ve asgari görevli</h2><p class="note">Kapsama şartı: görev başında kalan = vardiyadaki − moladaki ≥ asgari görevli. Yoğun dilimlerde (teneffüs başı/sonu, yemek servisi, etkinlik çıkışı) mola planlanırsa uyarı verilir.</p>${grid('alanlar')}`,
+ puantaj:()=>`<h2>Fiilî kayıtlar (puantaj / giriş-çıkış)</h2><p class="note">En az dört haftalık örnek dönem önerilir. CSV içe aktarma sütun sırası: kod;tarih;giris;cikis;plan;fiili;kesilen;neden;kaynak</p><div class="row"><label class="btn sm">CSV içe aktar<input type="file" accept=".csv,.txt" id="csvIn" hidden></label></div>${grid('puantaj')}<h3>Bordro – fazla çalışma tahakkuku</h3>${grid('bordro')}`,
+ serbest:()=>`<h2>Aşama 5 – Molanın serbestçe kullanılıp kullanılmadığı testi</h2><p class="note">E = Evet, H = Hayır, ? = bilinmiyor. Sınıflandırma otomatiktir ve kesin hüküm değildir; sonucun hukuki etkisi kurum avukatınca değerlendirilir [HG].</p>${grid('serbest')}<h3>Sınıflandırma</h3>${tbl(['Mola düzeni','Grup','Tür','Sonuç'],S.serbest.map(r=>[r.duzen,r.grup,r.tur,sinif(r)]))}`,
+ analiz:()=>analizView(),
+ celiski:()=>`<h2>Aşama 1–2 – Eksik bilgiler ve çelişkiler</h2><h3>Otomatik tespit edilen çelişkiler</h3>${tbl(['Konu','Belge A','Belge B','Fark','Olası etki','Netleştirme yolu'],autoCeliski().map(c=>[c.konu,c.a,c.b,c.fark,c.etki,c.yol]))}<h3>Elle eklenen çelişkiler (saha gözlemi, sözleşme metni vb.)</h3>${grid('celiski')}<h3>Eksik bilgi ve doğrulanması gerekenler</h3>${tbl(['Bilgi','Neden','Sonuca etkisi','Kim tamamlar'],eksikler().map(e=>[e.bilgi,e.neden,e.etki,e.kim]))}`,
+ mevzuat:()=>`<h2>Aşama 3 – Hukuki çerçeve ve doğrulama takibi</h2><p class="note">Ön yüklenen başlıklar, madde numaraları ve kuralların özü <b>doğrulanmamış çalışma listesidir</b> [M-DG]. Mevzuat Bilgi Sistemi (mevzuat.gov.tr) ve Resmî Gazete’den kontrol ettikten sonra durumu “M-D” yapın ve kontrol tarihini yazın. Danıştay iptal / yürütmeyi durdurma kararlarını ayrıca kontrol edin. İdari para cezası tutarı yazmayın.</p>${grid('mevzuat')}`,
+ risk:()=>`<h2>Risk ve önlem tablosu</h2>${grid('riskler')}<h2>Uygulama planı</h2>${grid('plan')}<h2>Pilot göstergeleri</h2>${grid('gost')}<div class="form"><div><label>Pilot süresi</label><input data-obj="pilot" data-f="sure" value="${esc(S.pilot.sure)}"></div><div><label>Değerlendirme tarihi</label><input data-obj="pilot" data-f="degerTarih" value="${esc(S.pilot.degerTarih)}"></div><div><label>Kalıcılaştırma / düzeltme / durdurma ölçütleri</label><textarea data-obj="pilot" data-f="olcut" rows="3">${esc(S.pilot.olcut)}</textarea></div></div><h2>Yönetimden beklenen kararlar</h2>${grid('kararlar')}`,
+ rapor:()=>raporView(),
+ ayar:()=>`<h2>Hesap parametreleri</h2><p class="note">Varsayılan değerler yaygın bilinen kanuni eşiklerdir ancak bu programda <b>doğrulanmamıştır [M-DG]</b>. Güncel mevzuatı doğruladıktan sonra kullanın veya düzeltin.</p><div class="form">${[['sinir','Kanuni haftalık üst sınır (saat)'],['e1h','1. eşik: günlük çalışma ≤ (saat)'],['e1m','1. eşikte asgari mola (dk)'],['e2h','2. eşik: günlük çalışma ≤ (saat)'],['e2m','2. eşikte asgari mola (dk)'],['e3m','2. eşiği aşan günlerde asgari mola (dk)'],['bolum','Asgari bölüm süresi (dk, 0 = kontrol yok)'],['kenar','Mola vardiya başı/sonuna en az (dk) uzak olsun'],['slot','Kapsama zaman dilimi (dk)'],['tol','Çizelge–kayıt saat toleransı (dk)']].map(([k,l])=>`<div><label>${l}</label><input inputmode="decimal" data-obj="params" data-f="${k}" value="${esc(S.params[k])}"></div>`).join('')}</div><p class="note">Asgari mola, günlük net çalışma süresi (brüt − planlanan mola) üzerinden hesaplanır. Bu yöntemin uygunluğu doğrulanmalıdır [M-DG].</p>
+ <h2>Veri</h2><div class="row"><button class="btn" id="jsonOut">Projeyi JSON olarak kaydet</button><label class="btn">JSON yükle<input type="file" accept=".json" id="jsonIn" hidden></label><button class="btn" id="loadSample">Örnek veriyi yükle</button><button class="btn" id="clearAll">Boş proje başlat</button></div><div id="confirmBox"></div>
+ <h2>KVKK taraması</h2>${(()=>{const h=sensScan();const bad=S.personel.filter(p=>!kodOk(p.kod));return `<p>${h.length?`<span class="bad">Olası hassas ifade içeren alanlar:</span> ${esc(h.join(', '))}`:'<span class="ok">Hassas ifade bulunmadı.</span>'}</p><p>${bad.length?`<span class="warn">Kod biçimine uymayan kayıtlar:</span> ${esc(bad.map(p=>p.kod||'(boş)').join(', '))}`:'<span class="ok">Tüm çalışan kodları biçime uygun.</span>'}</p>`})()}`};
+ m.innerHTML=V[k]();if(k==='rapor')buildReport()}
+
+const tbl=(h,rows,cls)=>`<div class="scroll"><table${cls?` class="${cls}"`:''}><thead><tr>${h.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map(r=>`<tr>${r.map(c=>typeof c==='object'&&c?`<td class="${c.c||''}">${c.h??esc(c.v)}</td>`:`<td>${esc(c)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${h.length}">Kayıt yok.</td></tr>`}</tbody></table></div>`;
+const N=v=>({v,c:'n'});
+
+function gantt(a,v){const cv=coverage(a,v);if(!cv.st.length)return `<p class="note">${esc(a.ad)}: bu varyantta vardiyası olan personel yok.</p>`;const span=cv.to-cv.from;const x=t=>((t-cv.from)/span*100).toFixed(2)+'%';const w=(s,e)=>((e-s)/span*100).toFixed(2)+'%';const peaks=brks(a.yogun);
+ return `<div class="gantt"><b>${esc(a.ad)}</b> · asgari ${esc(a.asgari)} · ${cv.def?`<span class="bad">${cv.def} dilimde kapsama açığı</span>`:'<span class="ok">kapsama her dilimde sağlanıyor</span>'}
+ ${cv.st.map(({p,c})=>`<div class="g-row"><span>${esc(p.kod)}</span><div class="g-track">${peaks.map(y=>`<div class="g-peak" style="left:${x(y.s)};width:${w(y.s,y.e)}"></div>`).join('')}<div class="g-shift" style="left:${x(c.gi)};width:${w(c.gi,c.ci)}"></div>${c.bl.map(b=>`<div class="g-brk" title="${hm(b.s)}–${hm(b.e)}" style="left:${x(b.s)};width:${w(b.s,b.e)}"></div>`).join('')}</div></div>`).join('')}
+ <div class="g-row"><span>Açık</span><div class="g-track" style="background:none;height:8px">${cv.rows.filter(r=>!r.ok).map(r=>`<div class="g-def" style="left:${x(r.t)};width:${w(r.t,r.t+(+S.params.slot||15))}"></div>`).join('')}</div></div>
+ <div class="g-axis"><span></span><div><span>${hm(cv.from)}</span><span>${hm(cv.from+span/2)}</span><span>${hm(cv.to)}</span></div></div></div>`}
+
+function analizView(){const lg=`<div class="legend"><span><i style="background:var(--acc)"></i>vardiya</span><span><i style="background:var(--y)"></i>mola</span><span><i style="background:repeating-linear-gradient(45deg,transparent 0 3px,rgba(180,35,24,.4) 3px 6px)"></i>yoğun dilim</span><span><i style="background:var(--bad)"></i>kapsama açığı</span></div>`;
+ const ac=actual();
+ return `<h2>Aşama 6 – Alan bazında mola şeridi ve kapsama</h2><h3>Normal ders günü</h3>${lg}${S.alanlar.map(a=>gantt(a,1)).join('')}<h3>Ders dışı gün</h3>${S.alanlar.map(a=>gantt(a,2)).join('')}
+ <h2>Aşama 4 – Planlanan süreler (çizelge)</h2>${planTable(1)}${planTable(2)}
+ <h2>Fiilî süreler (puantaj) ve senaryolar</h2><p class="note">A = fiilî net (brüt − fiilen kullanılan mola). B = çizelgeye göre (brüt − planlanan mola). C = mevcut mola “serbest değil” sınıfındaysa mola çalışma süresi sayılırsa [V].</p>${weekTable(ac)}`}
+function planTable(v){return `<h3>${v==1?'Normal ders günü':'Ders dışı gün'}</h3>`+tbl(['Kod','Alan','Giriş','Çıkış','Brüt','Mola','Asgari mola','Günlük net','Gün','Haftalık net','Sözleşme','Bulgu'],S.personel.map(p=>{const c=planCalc(p,v);return[p.kod,p.alan,v==2?p.giris2:p.giris,v==2?p.cikis2:p.cikis,N(hm(c.brut)),N(c.mola+' dk'),N(c.req==null?'—':c.req+' dk'),N(hm(c.net)),N(p.gun),N(c.hafta==null?'—':sa(c.hafta)+' sa'),N(p.soz?p.soz+' sa':'—'),c.issues.length?{h:`<span class="warn">${esc(c.issues.join('; '))}</span>`}:{h:'<span class="ok">Uygun</span>'}]}))}
+function weekTable(ac){return tbl(['Kod','Hafta','Gün','Brüt','Plan. mola','Fiilî mola','Kesilen','A: Net','B: Çizelge','C: Senaryo','Sözleşme farkı','Sınır farkı (A)','Bordro FÇ','Toplam kontrolü'],ac.map(w=>[w.kod,w.hafta,N(w.gun.length),N(sa(w.brut)),N(w.plan+' dk'),N(w.fiili+' dk'),N(w.kes+' dk'),N(sa(w.net)),N(sa(w.netPlan)),N(sa(w.netC)),N(w.farkSoz==null?'—':sa(w.farkSoz)),{v:sa(w.asimSinir),c:'n '+(w.asimSinir>0?'bad':'')},N(w.fc==null?'kayıt yok':w.fc+' sa'),{h:w.tutarli?'<span class="ok">Tutarlı</span>':'<span class="bad">Fark var</span>'}]))}
+
+/* ---------- Raporlar ---------- */
+const SECT=[['kapak','Kapak'],['ozet','Yönetici özeti'],['kapsam','Amaç, kapsam, belge envanteri'],['mevcut','Mevcut durum, çelişkiler, eksik bilgiler'],['mevzuat','Mevzuat çerçevesi'],['hesap','Çalışma süresi ve mola hesapları'],['serbest','Molanın serbestliği'],['ilke','Önerilen uygulama ilkeleri'],['cizelge','Mola çizelgeleri ve kapsama'],['surec','Sözleşme/yönerge süreci'],['denetim','Denetim simülasyonu'],['risk','Risk ve önlem'],['plan','Uygulama planı'],['pilot','Pilot ve göstergeler'],['karar','Yönetim kararları'],['taslak','Ek: Taslak metinler'],['form','Ek: Kayıt şablonları'],['kaynak','Kaynakça ve doğrulama notları'],['kontrol','Son kontrol listesi ve karar özeti'],['birey','Çalışan bazında haftalık özet']];
+const PRESET={'Tam yönetim raporu':SECT.map(s=>s[0]).filter(s=>s!=='birey'),'Yönetici özeti (1–2 sayfa)':['kapak','ozet','karar','kontrol'],'Çalışma süresi hesap raporu':['kapak','hesap','serbest','kontrol'],'Mola çizelgesi ve kapsama raporu':['kapak','ilke','cizelge'],'Eksik bilgi ve çelişki raporu':['kapak','kapsam','mevcut'],'Hukuki doğrulama raporu (avukata)':['kapak','mevzuat','serbest','surec','kaynak'],'Denetime hazırlık dosyası':['kapak','denetim','hesap','form'],'Risk, plan ve pilot raporu':['kapak','risk','plan','pilot','karar'],'Taslak metinler paketi':['taslak'],'Boş kayıt formları':['form'],'Çalışan bazında özet':['kapak','birey'],'Özel (aşağıdan seçin)':[]};
+let rp={preset:'Tam yönetim raporu',sel:new Set(PRESET['Tam yönetim raporu']),kod:''};
+function raporView(){return `<h2>Raporlar</h2><div class="rep-wrap"><aside class="rep-side noprint"><label for="preset" style="display:block;font-weight:700;margin-bottom:4px">Rapor türü</label><select id="preset">${Object.keys(PRESET).map(p=>`<option${p===rp.preset?' selected':''}>${esc(p)}</option>`).join('')}</select>
+ <p style="font-weight:700;margin:14px 0 4px">Bölümler</p>${SECT.map(([k,l])=>`<label><input type="checkbox" data-sec="${k}"${rp.sel.has(k)?' checked':''}> ${l}</label>`).join('')}
+ <label for="kodSel" style="display:block;font-weight:700;margin:10px 0 4px">Çalışan bazında özet için kod</label><select id="kodSel"><option value="">Tümü</option>${S.personel.map(p=>`<option${p.kod===rp.kod?' selected':''}>${esc(p.kod)}</option>`).join('')}</select>
+ <div style="display:grid;gap:8px;margin-top:14px"><button class="btn pri" id="dlWord">Word için indir</button><button class="btn" id="dlHtml">HTML indir</button><button class="btn" id="dlMd">Metin (.md) indir</button><button class="btn" id="dlCsv">Tabloları CSV indir</button><button class="btn" id="prt">Yazdır / PDF</button><button class="btn" id="cpy">Rapor metnini kopyala</button></div>
+ <p class="note">Claude görünümünde yazdırma kapalıdır: HTML indirip tarayıcıda açın ve “PDF olarak kaydet”i seçin. Word, indirilen HTML dosyasını doğrudan açar.</p></aside><div><div id="preview"></div></div></div>`}
+
+function buildReport(){let tn=0,en=0;const T=(cap,h,rows)=>`<p class="cap"><b>Tablo ${++tn}.</b> ${esc(cap)}</p>`+tbl(h,rows);const E=t=>`Ek-${++en}: ${t}`;
+ const K=S.kurum,M=S.meta,st=stats(),ac=actual(),cel=[...autoCeliski(),...S.celiski],eks=eksikler();const v=x=>esc(x||'[bilgi yok]');
+ const riskTop=S.riskler.filter(r=>r.ol==='yüksek'||r.etki==='yüksek').slice(0,5);
+ const def1=S.alanlar.map(a=>[a,coverage(a,1),coverage(a,2)]);
+ const parts={
+ kapak:()=>`<div class="cover"><h1>Temizlik ve Destek Personeli Ara Dinlenmesi Düzenlemesi – Yönetim Raporu</h1><p><b>Kurum:</b> ${v(K.unvan)}<br><b>Tarih:</b> ${v(M.rtarih)} · <b>Rapor no/sürüm:</b> ${v(M.raporno)}<br><b>Hazırlayan birim:</b> ${v(M.hazirlayan)}<br><b>Gizlilik:</b> ${v(M.gizlilik)}</p><p><b>Rapor türü:</b> ${esc(rp.preset)}</p>${T('Onay alanı',['Görev','Ad-soyad','İmza','Tarih'],[['Hazırlayan','','',''],['Kontrol eden (Resmî Süreç ve Uyum)','','',''],['Kurum avukatı','','',''],['Onaylayan (okul yönetimi)','','','']])}<p style="font-size:12px">Etiketler: ${TAGS.map(t=>`[${t}${t==='B'?': belge adı':''}] ${TAGN[t]}`).join(' · ')}</p></div>`,
+ ozet:()=>`<h2>1. Yönetici özeti</h2><p><b>Mevcut durum.</b> ${v(K.molamevcut)} Mola yeri: ${v(K.molayer)} Molada çağrı uygulaması: ${v(K.molacagri)}</p><p><span class="key"><b>${st.issues+st.def+st.cel} açık bulgu</b></span> tespit edildi: ${st.issues} çizelge bulgusu, ${st.def} kapsama açığı olan zaman dilimi, ${st.cel} belge çelişkisi. Fiilî kayıtlarda ${st.asim} çalışan-haftada net süre doğrulanmamış kanuni sınırı (${S.params.sinir} saat) aşıyor [M-DG]. Mevzuat başlıklarından ${st.mdg}/${S.mevzuat.length} henüz doğrulanmadı.</p><p><b>Öne çıkan riskler.</b></p><ul>${(riskTop.length?riskTop:S.riskler.slice(0,3)).map(r=>`<li>${esc(r.risk)} (olasılık: ${esc(r.ol)}, etki: ${esc(r.etki)})</li>`).join('')}${S.serbest.filter(r=>r.tur==='Mevcut').map(r=>`<li>${esc(r.grup)} – ${esc(r.duzen)}: ${esc(sinif(r))}</li>`).join('')}</ul><p><b>Önerilen model.</b> Alan bazında kademeli, bölümlü ara dinlenmesi; her molada alanı devralan görevli; yoğun dilimlerde mola yok; kesilen molanın günlük kayıt ve telafisi (Bölüm 8–9).</p><p><b>Yönetimden beklenen kararlar.</b></p><ul>${S.kararlar.map(k=>`<li>${esc(k.karar)}</li>`).join('')}</ul>`,
+ kapsam:()=>`<h2>2. Amaç, kapsam ve kullanılan belgeler</h2><p>Amaç: temizlik ve destek personelinin ara dinlenmelerini çalışma saatleri, gerçek iş yükü, okulun ders/teneffüs/yemek düzeni, kesintisiz hizmet ihtiyacı, çalışan hakları ve yürürlükteki mevzuatla birlikte düzenlemek.</p><p>Kapsam dışı (yalnızca etkisi varsa değinilir): ücret düzeyi, yıllık izin, hafta tatili ve genel tatil çalışmaları, disiplin süreçleri, iş sözleşmesinin feshi.</p>${T('Belge envanteri',['Belge','Tür','Tarih','Dönem','Güvenilirlik','Yeniden doğrulandı'],S.belgeler.map(b=>[b.ad,b.tur,b.tarih,b.donem,b.guven,b.dogru]))}`,
+ mevcut:()=>`<h2>3. Mevcut durum, çelişkiler ve doğrulanması gereken bilgiler</h2>${T('Kurum bilgileri özeti',['Konu','Bilgi'],KURUM.map(([k,l])=>[l,K[k]||'[eksik]']))}<p>Aşağıdaki tablo belgeler arasındaki farkları gösterir; hiçbir belge otomatik olarak esas alınmamıştır.</p>${T('Belge çelişkileri',['Konu','Belge A','Belge B','Fark','Olası etki','Netleştirme yolu'],cel.map(c=>[c.konu,c.a,c.b,c.fark,c.etki,c.yol]))}<p>Aşağıdaki tablo sonucu etkileyen eksik bilgileri gösterir.</p>${T('Eksik bilgi ve doğrulanması gerekenler',['Bilgi','Neden','Sonuca etkisi','Kim tamamlar'],eks.map(e=>[e.bilgi,e.neden,e.etki,e.kim]))}`,
+ mevzuat:()=>`<h2>4. Güncel mevzuat çerçevesi</h2><p>Her hükmün doğrulama durumu ve kontrol tarihi gösterilmiştir. [M-DG] işaretli hükümler hukuki doğrulama yapılmadan karar dayanağı yapılmamalıdır.</p>${T('Mevzuat çerçevesi',['Hüküm/kaynak','Kuralın özü','Kurumdaki uygulamaya etkisi','Doğrulama durumu ve tarihi'],S.mevzuat.map(m=>[m.hukum,m.oz,m.etki,'['+m.durum+']'+(m.tarih?' '+m.tarih:' – kontrol tarihi yok')]))}`,
+ hesap:()=>`<h2>5. Çalışma süresi ve ara dinlenmesi hesapları</h2><p>Formüller: Günlük brüt = Çıkış − Giriş; Günlük net = Brüt − fiilen ve serbestçe kullanılan ara dinlenmesi; Haftalık net = günlük netlerin toplamı; Sözleşme farkı = Haftalık net − sözleşmedeki süre; Kanuni sınır farkı = Haftalık net − ${S.params.sinir} saat [M-DG].</p><p>Aşağıdaki tablolar önerilen çizelgeye göre planlanan süreleri gösterir.</p>${['Normal ders günü','Ders dışı gün'].map((n,i)=>T('Planlanan süreler – '+n,['Kod','Alan','Giriş','Çıkış','Brüt','Mola','Asgari [M-DG]','Net','Gün','Haftalık','Sözleşme','Bulgu'],S.personel.map(p=>{const c=planCalc(p,i+1);return[p.kod,p.alan,i?p.giris2:p.giris,i?p.cikis2:p.cikis,N(hm(c.brut)),N(c.mola+' dk'),N(c.req+' dk'),N(hm(c.net)),N(p.gun),N(c.hafta==null?'—':sa(c.hafta)+' sa'),N(p.soz+' sa'),c.issues.join('; ')||'Uygun']}))).join('')}
+  <p>Aşağıdaki tablo fiilî kayıtlardan günlük hesabı gösterir.</p>${T('Fiilî günlük hesap',['Kod','Gün','Giriş','Çıkış','Brüt','Planlanan mola','Fiilen kullanılan','Kesilen','Net','Kaynak','Not'],ac.flatMap(w=>w.gun.map(g=>[w.kod,g.tarih,g.giris,g.cikis,N(hm(g.brut)),N(g.plan+' dk'),N(g.fiili+' dk'),N(g.kes+' dk'),N(hm(g.net)),'['+(g.kaynak||'kaynak yok')+']',g.neden||''])))}
+  <p>Aşağıdaki tablo haftalık toplamları ve alternatif senaryoları gösterir (A fiilî, B çizelge, C serbest olmayan mola çalışma sayılırsa [V]).</p>${T('Haftalık toplamlar ve senaryolar (saat)',['Kod','Hafta','Gün','A: Net','B: Çizelge','C: Senaryo','Sözleşme farkı','Sınır farkı','Bordro FÇ','Yeniden toplama'],ac.map(w=>[w.kod,w.hafta,N(w.gun.length),N(sa(w.net)),N(sa(w.netPlan)),N(sa(w.netC)),N(w.farkSoz==null?'—':sa(w.farkSoz)),N(sa(w.asimSinir)),N(w.fc==null?'kayıt yok':w.fc),w.tutarli?'Tutarlı':'FARK VAR']))}`,
+ serbest:()=>`<h2>6. Molanın serbestliği değerlendirmesi</h2><p>Sınıflandırma eldeki bilgiye dayalı değerlendirmedir; hukuki sonucu kurum avukatınca değerlendirilmelidir [HG].</p>${T('Serbestlik testi',['Düzen','Grup','Tür','1 Ayrılabilir','2 Dinlenme yeri','3 Çağrı yük.','4 Derhâl dönüş','5 Gözetim yük.','6 Kesinti biliniyor','7 Telafi/kayıt','8 Duyurulu','Sonuç'],S.serbest.map(r=>[r.duzen,r.grup,r.tur,r.q1,r.q2,r.q3,r.q4,r.q5,r.q6,r.q7,r.q8,sinif(r)]))}`,
+ ilke:()=>`<h2>7. Önerilen uygulama ilkeleri</h2><ol><li>Mola saatleri önceden belirlenir, işyerinde ilan edilir ve çalışana yazılı bildirilir.</li><li>Molada çalışan görev alanından ayrılabilir; telefonla ulaşılma veya çağrıya hazır bekleme yükümlülüğü yoktur. Acil durum yönetimi molada olmayan görevli üzerinden yürür.</li><li>Her mola için alanı devralan görevli tanımlanır; birbirinin alanını devralan çalışanlar aynı anda molaya çıkmaz.</li><li>Teneffüs başı/sonu, yemek servisi, yemekhane temizliği ve etkinlik çıkışında mola planlanmaz.</li><li>Mola süresi ve bölümleri doğrulanmış asgari şartlara uyar [M-DG]; mola vardiyanın başına veya sonuna yığılmaz.</li><li>Kesilen mola aynı gün kaydedilir, telafi edilir; edilemezse çalışma süresi olarak puantaja işlenir ve fazla çalışma kontrolüne girer.</li><li>Ayrılmış, uygun bir dinlenme yeri belirlenir (İSG uzmanı görüşüyle).</li><li>Süt izni ve işyeri hekimi uyarlamaları ara dinlenmesinden ayrı ve erişimi sınırlı yürütülür.</li></ol>`,
+ cizelge:()=>`<h2>8. Grup/alan bazlı mola çizelgeleri ve kapsama</h2><p>Çizelge örnek niteliğindedir; yalnızca sisteme girilen personel ve alanlar için geçerlidir.</p>${['Normal ders günü','Ders dışı gün'].map((n,i)=>T('Mola çizelgesi – '+n,['Kod','Görev alanı','Vardiya','Mola bölümleri','Toplam','Alanı karşılayan','Asgari görevli','Çakışma / operasyon notu'],S.personel.map(p=>{const c=planCalc(p,i+1);const a=S.alanlar.find(x=>x.ad===p.alan);return[p.kod,p.alan,(i?p.giris2:p.giris)+'–'+(i?p.cikis2:p.cikis),c.bl.map(b=>hm(b.s)+'–'+hm(b.e)).join(', '),N(c.mola+' dk'),p.devralan||'[belirlenecek]',N(a?a.asgari:'—'),c.issues.join('; ')||'Yok']}))).join('')}
+  <p>Aşağıdaki tablolar, molası olan veya açık bulunan zaman dilimlerinde kapsama şartını (vardiyadaki − moladaki ≥ asgari) gösterir.</p>${def1.map(([a,c1,c2])=>[[c1,'Normal'],[c2,'Ders dışı']].map(([c,n])=>T('Kapsama – '+a.ad+' – '+n+' ('+(c.def?c.def+' dilimde açık':'her dilimde sağlanıyor')+')',['Dilim','Vardiyada','Molada','Kalan','Asgari','Sonuç','Yoğun dilim'],c.rows.filter(r=>r.mola.length||!r.ok).map(r=>[hm(r.t)+'–'+hm(r.t+(+S.params.slot||15)),N(r.vard),r.mola.join(', ')||'—',N(r.kalan),N(r.asg),r.ok?'Sağlanıyor':'AÇIK – kaydır / ek görevlendirme',r.peak?'Evet – mola uygun değil':''])) ).join('')).join('')}
+  <p>Ek personel ihtiyacı: ${st.def?'<b>Kapsama açığı bulunan dilimler için molaların kaydırılması veya ek görevlendirme yönetim kararı olarak değerlendirilmelidir.</b>':'Mevcut verilerle ek personel ihtiyacı görünmüyor.'} Çizelge güncellemesi: [sorumlu belirlenecek] hazırlar, okul yönetimi onaylar, panoda ve yazılı olarak duyurulur.</p>`,
+ surec:()=>`<h2>9. Mevcut ve yeni çalışanlar için sözleşme/yönerge süreci</h2><p>Yerleşik uygulama: ${v(K.yerlesik)}</p>${T('Değişikliklerin çalışan açısından niteliği (ön değerlendirme)',['Değişiklik','Lehine / nötr / aleyhine','Esaslı değişiklik riski','İşlem'],[['Molanın bölümlere ayrılması','Nötr [V]','Değerlendirilmeli [HG]','Yazılı bildirim'],['Molada çağrı yükümlülüğünün kaldırılması','Lehine','Düşük [V]','Duyuru'],['Ücretli molanın kaldırılması/kısaltılması (varsa)','Aleyhine','Yüksek [HG]','Yazılı bildirim ve kabul – avukat görüşü'],['Mola saatinin değişmesi','Nötr [V]','Değerlendirilmeli [HG]','Yazılı bildirim']])}<p>Bildirim, yazılı kabul, kabul süresi ve yürürlük tarihi kurum avukatıyla netleştirilecektir [HG]. Yönergenin sözleşme eki mi, işyeri duyurusu mu, iç yönetmelik parçası mı olacağı ve TİS ile ilişkisi (${v(K.tis)}) avukat görüşüyle belirlenir [HG].</p>`,
+ denetim:()=>`<h2>10. Denetim simülasyonu</h2><p>Tablo, önerilen düzenin bir çalışma süreleri denetiminde nasıl görüneceğini gösterir. Yaptırım tutarı yazılmamıştır.</p>${T('Denetim simülasyonu',['Soru','Mevcut durum','Önerilen düzen sonrası','Kalan açık'],[['Çalışma ve ara dinlenmesi saatleri ilan edilmiş mi?',K.molamevcut?'Uygulama var; ilan kanıtı '+(S.belgeler.some(b=>/duyuru|ilan/i.test(b.ad))?'mevcut':'görülmedi'):'[bilgi yok]','İlan + tebellüğ kaydı','İlan fotoğrafı/arşiv'],['Puantaj, giriş-çıkış, çizelge ve bordro tutarlı mı?',cel.length+' çelişki','Haftalık karşılaştırma formu (Ek)',cel.length?'Çelişkiler kapatılmalı':'—'],['Fazla çalışma varsa onay ve tahakkuk mevcut mu?',st.asim+' çalışan-hafta sınır üstü; '+(S.bordro.some(b=>b.fc>0)?'tahakkuk var':'tahakkuk görülmedi'),'Onay + tahakkuk kontrolü','Yıllık onay belgeleri [M-DG]'],['Molanın serbest kullanımı beyan ve saha düzeniyle desteklenebiliyor mu?',S.serbest.filter(r=>r.tur==='Mevcut').map(r=>r.grup+': '+sinif(r)).join('; ')||'Test yok','Dinlenme yeri + çağrı yükümlülüğü yok','Saha doğrulaması'],['Kesilen molalar kayıt altında mı?',v(K.kesilen),'Günlük kesinti kaydı','Telafi takibi'],['Alt işveren varsa kayıtları hangi işveren tutuyor?',v(K.yapi),'Sorumluluk matrisi','[HG]']])}`,
+ risk:()=>`<h2>11. Risk ve önlem tablosu</h2>${T('Risk ve önlem',['Risk','Kanıt/kaynak','Olasılık','Etki','Önlem','Sorumlu','Hedef tarih'],S.riskler.map(r=>[r.risk,r.kanit,r.ol,r.etki,r.onlem,r.sorumlu,r.tarih]))}`,
+ plan:()=>`<h2>12. Uygulama planı</h2>${T('Uygulama planı',['Aşama','Adım','Sorumlu','Hedef tarih','Çıktı/kanıt','Kontrol noktası'],S.plan.map(p=>[p.asama,p.adim,p.sorumlu,p.tarih,p.cikti,p.kontrol]))}`,
+ pilot:()=>`<h2>13. Pilot uygulama ve göstergeler</h2><p>Pilot süresi: ${v(S.pilot.sure)} · Değerlendirme tarihi: ${v(S.pilot.degerTarih)}</p>${T('Pilot göstergeleri',['Gösterge','Ölçüm yöntemi','Hedef','Sonuç'],S.gost.map(g=>[g.g,g.olcum,g.hedef,g.sonuc]))}<p><b>Karar ölçütleri:</b> ${esc(S.pilot.olcut)}</p>`,
+ karar:()=>`<h2>14. Yönetimden beklenen kararlar</h2>${T('Karar özeti',['Karar','Sorumlu','Hedef tarih','Kanıt','Durum'],S.kararlar.map(k=>[k.karar,k.sorumlu,k.tarih,k.kanit,k.durum]))}`,
+ taslak:()=>{const nt='<p><b>Yürürlüğe girmeden önce kurum avukatınca kontrol edilmelidir.</b></p>';return `<h2>${E('Sözleşme maddesi (yeni personel)')}</h2>${nt}<p><b>Madde [__] – Ara dinlenmesi.</b> İşçiye günlük çalışma süresine göre [__ dakika] ara dinlenmesi, [__ bölüm] hâlinde ve her bölüm en az [__ dakika] olmak üzere kullandırılır. Ara dinlenmesi saatleri işyerinde ilan edilen çizelgede gösterilir ve [bildirim yöntemi] ile duyurulur. İşçi ara dinlenmesi süresince işten tamamen serbesttir; görev alanından ayrılabilir, çağrıya cevap verme veya alanı gözetme yükümlülüğü yoktur. İşyerinin zorunlu bir ihtiyacı nedeniyle kesilen ara dinlenmesi kayda geçirilir ve [aynı gün içinde / __] telafi edilir; telafi edilemeyen süre çalışma süresine eklenir ve fazla çalışma hükümleri çerçevesinde değerlendirilir. Çizelgedeki değişiklikler yürürlükteki mevzuata uygun usulle işçiye bildirilir.</p>
+ <h2>${E('Mevcut çalışanlar için değişiklik bildirimi ve kabul eki')}</h2>${nt}<p>Sayın [çalışan kodu / adı-soyadı],</p><p>[Kurum unvanı] bünyesindeki ara dinlenmesi uygulaması [__/__/____] tarihinden itibaren aşağıdaki şekilde düzenlenecektir: süre [__ dakika], bölüm [__ bölüm], saatler [ss:dd–ss:dd; ss:dd–ss:dd], dinlenme yeri [__]. Molada işten tamamen serbest olacaksınız; kesilen mola kaydedilip telafi edilecektir. [Değişiklik mevcut koşulları aleyhe etkiliyorsa: bu bildirim üzerine yazılı kabulünüz için __ iş günü süreniz vardır. Süre ve sonuçlar kurum avukatı görüşüne göre doldurulacaktır [HG].]</p><p>Tebellüğ eden: ______ Tarih: ______ İmza: ______<br>Kabul ediyorum ☐ / Kabul etmiyorum ☐ Tarih: ______ İmza: ______</p>
+ <h2>${E('Çalışma ve ara dinlenmesi saatleri duyurusu')}</h2>${nt}<p><b>DUYURU – Çalışma ve ara dinlenmesi saatleri</b> ([__/__/____] tarihinden itibaren geçerlidir)</p>${T('İlan edilecek saatler',['Grup/alan','İşe başlama','İşi bitirme','Ara dinlenmesi','Alanı karşılayan'],S.personel.map(p=>[p.grup+' / '+p.alan,p.giris,p.cikis,brks(p.mola).map(b=>hm(b.s)+'–'+hm(b.e)).join(', '),p.devralan]))}<p>Ara dinlenmesi süresince çalışan işten serbesttir. Kesinti olursa hizmet sorumlusu kaydeder. Sorular için: [birim].</p>`},
+ form:()=>{const blankRows=(n,c)=>Array.from({length:n},()=>Array(c).fill(''));return `<h2>${E('Günlük puantaj ve kesilen mola kaydı')}</h2>${T('Günlük kayıt',['Tarih','Kod','Giriş','Çıkış','Planlanan mola','Kullanılan','Kesilen (dk)','Kesinti nedeni','Telafi edildi mi','Sorumlu paraf'],blankRows(8,10))}
+ <h2>${E('Mola devir kaydı')}</h2>${T('Devir kaydı',['Tarih','Alan','Molaya çıkan','Saat','Alanı devralan','Dönüş saati','Not'],blankRows(8,7))}
+ <h2>${E('Haftalık çalışma süresi ve fazla çalışma kontrolü')}</h2>${T('Haftalık kontrol',['Hafta','Kod','Puantaj net (sa)','Sözleşme (sa)','Sınır farkı','Bordro FÇ','Uyumlu mu','Kontrol eden'],blankRows(6,8))}
+ <h2>${E('İtiraz, uygunsuzluk ve düzeltici faaliyet')}</h2>${T('İtiraz/uygunsuzluk',['No','Tarih','Kod (isteğe bağlı)','Konu','Düzeltici faaliyet','Sorumlu','Kapanış'],blankRows(5,7))}
+ <h2>${E('Pilot izleme formu ve yönetici onayı')}</h2>${T('Pilot izleme',['Hafta','Kullandırma oranı','Kesinti sayısı','Alan boş kaldı','Çizelge–puantaj uyumsuzluğu','FÇ değişimi','İtiraz','Hizmet şikâyeti','Yönetici onayı'],blankRows(6,9))}
+ <h2>${E('Kayıt sistemi sorumluluk tablosu')}</h2>${T('Kayıtlar',['Kayıt','Tutan','Sıklık','Kontrol eden','Kontrol sıklığı','Saklama yeri','Saklama süresi','Erişim'],[['Ara dinlenmesi yönergesi ve çizelge','İK','Değişiklikte','Okul yönetimi','Dönemlik','İK arşivi','[doğrulanacak]','İK, yönetim'],['Bildirim ve tebellüğ','İK','Değişiklikte','Resmî Süreç ve Uyum','Değişiklikte','Özlük dosyası','[doğrulanacak]','İK'],['Günlük puantaj ve kesinti kaydı','Hizmet sorumlusu','Günlük','İK','Haftalık','İK / sistem','[doğrulanacak]','Sorumlu, İK, bordro'],['Mola devir kaydı','Hizmet sorumlusu','Günlük','Okul yönetimi','Haftalık','Saha klasörü','[doğrulanacak]','Sorumlu, yönetim'],['Haftalık süre ve FÇ kontrolü','Bordro','Haftalık','İK','Aylık','Bordro sistemi','[doğrulanacak]','Bordro, İK'],['İtiraz ve düzeltici faaliyet','İK','Olay bazlı','Resmî Süreç ve Uyum','Aylık','İK arşivi','[doğrulanacak]','İK'],['Pilot izleme formu','Hizmet sorumlusu','Haftalık','Okul yönetimi','Pilot sonu','İK arşivi','[doğrulanacak]','Yönetim']])}<p>KVKK: amaçla sınırlılık, veri minimizasyonu, erişim yetkisi, saklama-imha süresi ve aydınlatma yükümlülüğü ayrıca belirlenmelidir. Kodlar rapor boyunca korunur.</p>`},
+ kaynak:()=>`<h2>Kaynakça ve hukuki doğrulama notları</h2>${T('Kaynak ve doğrulama',['Kaynak','Durum','Kontrol tarihi','Bağlantı/not'],S.mevzuat.map(m=>[m.hukum,m.durum,m.tarih||'—',m.kaynak||'Mevzuat Bilgi Sistemi / Resmî Gazete – kontrol edilecek']))}<p>Mahkeme kararları: tam künyesi ve gerçek sonucu güvenilir kaynaktan doğrulanmadıkça kullanılmamıştır.</p>`,
+ kontrol:()=>{const h=sensScan(),badKod=S.personel.filter(p=>!kodOk(p.kod)),allSum=ac.every(w=>w.tutarli),devc=S.personel.some(p=>[1,2].some(vv=>planCalc(p,vv).issues.some(i=>/Devralan/.test(i))));const gr=[...new Set(S.personel.map(p=>p.grup))];const prev=S.belgeler.filter(b=>b.tur==='Önceki rapor');
+  const R=(k,ok,a)=>[k,ok===null?'Manuel kontrol':ok?'Uygun':'Açık var',a];
+  return `<h2>Son kontrol listesi</h2>${T('Kontrol listesi',['Kontrol','Sonuç','Açıklama'],[R('1. Her grup ve çalışma saati için veri kaynağı belirtilmiş mi?',S.personel.every(p=>p.kaynak),S.personel.filter(p=>!p.kaynak).map(p=>p.kod).join(', ')||'Tümünde kaynak var'),R('2. Günlük ve haftalık hesaplar yeniden toplandığında tutarlı mı?',allSum,allSum?'Günlük netlerin toplamı haftalık nete eşit':'Fark var'),R('3. Mola–devralan çakışması yok ve kapsama her dilimde sağlanıyor mu?',!devc&&!st.def,st.def+' açık dilim'+(devc?'; devralan çakışması var':'')),R('4. Serbestlik ve kesinti kaydı süreci açık mı?',gr.every(g=>S.serbest.some(r=>r.grup===g&&r.tur==='Önerilen'&&sinif(r)==='Serbest')),'Önerilen düzen her grup için “Serbest” olmalı'),R('5. Hukuki atıflar doğrulanmış ve tarihli mi?',!st.mdg,st.mdg+' başlık doğrulanmadı'),R('6. Taslaklar doğrulanmamış hak kaybı / tek taraflı yetki içeriyor mu?',null,'Taslaklar bu riskler gözetilerek yazıldı; avukat kontrolü bekliyor [HG]'),R('7. Kararlar sorumlu, tarih ve kanıtla ilişkili mi?',S.kararlar.every(k=>k.tarih&&k.kanit&&!/belirlenecek/.test(k.sorumlu)),'Eksik alanlar Tablo “Karar özeti”nde'),R('8. Eksikler, varsayımlar ve [HG] konuları etiketli mi?',null,eks.length+' eksik bilgi tabloda'),R('9. Gereksiz kişisel/sağlık verisi yok ve kodlar tutarlı mı?',!h.length&&!badKod.length,(h.length?'Hassas ifade: '+h.join(', ')+'. ':'')+(badKod.length?'Biçime uymayan kod: '+badKod.map(p=>p.kod).join(', '):'')||'Uygun'),R('10. Önceki raporlardan aktarılanlar yeniden doğrulandı mı?',prev.every(b=>b.dogru==='Evet'),prev.length?prev.filter(b=>b.dogru!=='Evet').map(b=>b.ad).join(', ')||'Tümü doğrulandı':'Önceki rapor yok')])}
+  <h2>Karar özeti</h2><p><b>Şimdi alınması gereken kararlar:</b> ${S.kararlar.filter(k=>k.durum!=='Alındı').map(k=>esc(k.karar)).join('; ')||'—'}.</p><p><b>Uygulama öncesi tamamlanacaklar:</b> mevzuatın doğrulanması (${st.mdg} başlık), kurum avukatının yazılı görüşü, İSG uzmanı ve işyeri hekimi görüşü, ${eks.length} eksik bilginin tamamlanması, çalışan bildirimleri.</p><p><b>Pilot değerlendirmesi:</b> ${v(S.pilot.degerTarih)} tarihinde, Bölüm 13’teki göstergeler ve ölçütlerle.</p>`},
+ birey:()=>{const ks=rp.kod?[rp.kod]:S.personel.map(p=>p.kod);return `<h2>Çalışan bazında haftalık özet</h2>`+ks.map(k=>{const p=S.personel.find(x=>x.kod===k)||{};const c=planCalc(p,1);const ws=ac.filter(w=>w.kod===k);return `<h3>${esc(k)} · ${esc(p.grup)} · ${esc(p.alan)}</h3><p>Planlanan: ${esc(p.giris)}–${esc(p.cikis)}, mola ${c.bl.map(b=>hm(b.s)+'–'+hm(b.e)).join(', ')||'—'} (${c.mola} dk), günlük net ${hm(c.net)}, haftalık ${c.hafta==null?'—':sa(c.hafta)} sa. Devralan: ${esc(p.devralan||'—')}. Uyarlama: ${esc(p.uyarlama||'yok')}.</p>`+T(k+' – haftalık fiilî',['Hafta','Gün','Net (A)','Kesilen','Sözleşme farkı','Sınır farkı'],ws.map(w=>[w.hafta,N(w.gun.length),N(sa(w.net)),N(w.kes+' dk'),N(w.farkSoz==null?'—':sa(w.farkSoz)),N(sa(w.asimSinir))]))}).join('')}};
+ const order=SECT.map(s=>s[0]).filter(k=>rp.sel.has(k));
+ $('#preview').innerHTML=order.map(k=>parts[k]()).join('')||'<p>Bölüm seçin.</p>'}
+
+/* ---------- Dışa aktarım ---------- */
+let DL=null;if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{DL=d}).catch(()=>{});
+async function dl(name,data,mime){if(DL){try{await DL.save({filename:name,data});toast('Dosya kaydedildi');return}catch(e){if(e&&e.code==='declined'){toast('İndirme iptal edildi');return}if(e&&e.code==='rate_limited'){toast('Lütfen biraz bekleyip tekrar deneyin');return}}}
+ try{const u=URL.createObjectURL(new Blob([data],{type:mime}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000);toast('İndirme başlatıldı')}catch(e){toast('Bu görünümde indirme yapılamıyor; “Kopyala”yı kullanın')}}
+const fname=ext=>'ara-dinlenmesi-raporu-'+(S.meta.rtarih||today()).replace(/\//g,'-')+'.'+ext;
+const docHtml=word=>`<!DOCTYPE html><html lang="tr"${word?' xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"':''}><head><meta charset="utf-8"><title>Ara Dinlenmesi Raporu</title><style>body{font-family:Calibri,Arial,sans-serif;font-size:11pt;color:#101418;max-width:1000px;margin:24px auto;padding:0 16px}table{border-collapse:collapse;width:100%;margin:4px 0 12px}td,th{border:1px solid #999;padding:4px 6px;font-size:9.5pt;vertical-align:top;text-align:left}th{background:#eef1f4}h1{font-size:20pt}h2{font-size:14pt;border-bottom:1.5pt solid #101418;margin-top:20pt}h3{font-size:12pt}.cap{font-size:10pt;color:#444}.cover{border:2px solid #101418;padding:16px}.key{background:#ffd84a}td.n{text-align:right}@page{size:A4 landscape;margin:1.5cm}</style></head><body>${$('#preview').innerHTML}</body></html>`;
+function toMd(){const out=[];$('#preview').querySelectorAll('h1,h2,h3,p,li,table').forEach(el=>{if(el.closest('table')&&el.tagName!=='TABLE')return;const t=el.tagName;
+ if(t==='TABLE'){const rows=[...el.rows].map(r=>'| '+[...r.cells].map(c=>c.textContent.replace(/\|/g,'/').trim()).join(' | ')+' |');if(rows.length){rows.splice(1,0,'|'+[...el.rows[0].cells].map(()=>' --- |').join(''));out.push(rows.join('\n'))}}
+ else if(t==='LI')out.push('- '+el.textContent.trim());else out.push((t==='H1'?'# ':t==='H2'?'## ':t==='H3'?'### ':'')+el.textContent.trim())});return out.join('\n\n')}
+function toCsv(){const q=s=>'"'+String(s).replace(/"/g,'""')+'"';const out=[];$('#preview').querySelectorAll('table').forEach(tb=>{const cap=tb.closest('.scroll')?.previousElementSibling;out.push(q(cap&&cap.classList.contains('cap')?cap.textContent:'Tablo'));[...tb.rows].forEach(r=>out.push([...r.cells].map(c=>q(c.textContent.trim())).join(';')));out.push('')});return '﻿'+out.join('\r\n')}
+
+/* ---------- Olaylar ---------- */
+document.addEventListener('click',e=>{const b=e.target.closest('button,[data-tab]');if(!b)return;
+ if(b.dataset.tab)return show(b.dataset.tab);
+ if(b.dataset.add){const o={};COLS[b.dataset.add].forEach(c=>o[c[0]]=c[2]==='sel'?c[3][0]:'');S[b.dataset.add].push(o);save();return show(tab)}
+ if(b.dataset.dup){const a=S[b.dataset.dup];a.push(JSON.parse(JSON.stringify(a[a.length-1])));save();return show(tab)}
+ if(b.dataset.del){S[b.dataset.del].splice(+b.dataset.i,1);save();return show(tab)}
+ const id=b.id;
+ if(id==='dlWord')dl(DL?fname('html'):fname('doc'),docHtml(true),'application/msword');
+ if(id==='dlHtml')dl(fname('html'),docHtml(false),'text/html');
+ if(id==='dlMd')dl(fname('md'),toMd(),'text/markdown');
+ if(id==='dlCsv')dl(fname('csv'),toCsv(),'text/csv');
+ if(id==='prt'){try{window.print()}catch(x){}toast('Yazdırma açılmadıysa HTML indirip tarayıcıda yazdırın')}
+ if(id==='cpy'){navigator.clipboard.writeText(toMd()).then(()=>toast('Rapor metni kopyalandı'),()=>toast('Kopyalama reddedildi'))}
+ if(id==='jsonOut')dl('ara-dinlenmesi-proje.json',JSON.stringify(S,null,1),'application/json');
+ if(id==='loadSample'||id==='clearAll'){$('#confirmBox').innerHTML=`<div class="note">Mevcut veriler silinecek. Önce JSON yedeği almanız önerilir. <button class="btn sm pri" id="yes-${id}">Onayla</button> <button class="btn sm" id="noConfirm">Vazgeç</button></div>`}
+ if(id==='yes-loadSample'){S=sample();save();show(tab);toast('Örnek veri yüklendi (kurgusal)')}
+ if(id==='yes-clearAll'){S=blank();save();show(tab);toast('Boş proje başlatıldı')}
+ if(id==='noConfirm')$('#confirmBox').innerHTML=''});
+document.addEventListener('input',e=>{const t=e.target;
+ if(t.dataset.k){const r=S[t.dataset.k][+t.dataset.i];const col=COLS[t.dataset.k].find(c=>c[0]===t.dataset.f);r[t.dataset.f]=col&&col[2]==='num'?(t.value===''?'':+t.value.replace(',','.')):t.value;save();if(t.dataset.k==='serbest'&&t.tagName==='SELECT')show(tab);return}
+ if(t.dataset.obj){S[t.dataset.obj][t.dataset.f]=t.dataset.obj==='params'?+String(t.value).replace(',','.')||0:t.value;save()}});
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.id==='preset'){rp.preset=t.value;if(PRESET[t.value].length)rp.sel=new Set(PRESET[t.value]);show('rapor')}
+ if(t.dataset.sec){t.checked?rp.sel.add(t.dataset.sec):rp.sel.delete(t.dataset.sec);rp.preset='Özel (aşağıdan seçin)';$('#preset').value=rp.preset;buildReport()}
+ if(t.id==='kodSel'){rp.kod=t.value;buildReport()}
+ if(t.id==='jsonIn'&&t.files[0])t.files[0].text().then(x=>{try{const o=JSON.parse(x);const b=blank();for(const k in b)if(o[k]==null)o[k]=b[k];S=o;save();show(tab);toast('Proje yüklendi')}catch(er){toast('JSON okunamadı')}});
+ if(t.id==='csvIn'&&t.files[0])t.files[0].text().then(x=>{let n=0;x.split(/\r?\n/).forEach((ln,i)=>{const c=ln.split(ln.includes(';')?';':',').map(s=>s.trim().replace(/^"|"$/g,''));if(c.length<4||(i===0&&/kod/i.test(c[0])))return;S.puantaj.push({kod:c[0],tarih:c[1],giris:c[2],cikis:c[3],plan:+c[4]||0,fiili:+c[5]||0,kesilen:+c[6]||0,neden:c[7]||'',kaynak:c[8]||'B: CSV içe aktarım'});n++});save();show(tab);toast(n+' satır eklendi')});
+ if(['personel','alanlar','puantaj','bordro'].includes(t.dataset.k)&&tab==='analiz')show(tab)});
+document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('#tabs')&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){const i=TABS.findIndex(x=>x[0]===tab);const n=TABS[(i+(e.key==='ArrowRight'?1:TABS.length-1))%TABS.length][0];show(n);$(`[data-tab="${n}"]`).focus()}});
+
+kpis();show(tab);
+}
+</script>
+</body>
+</html>

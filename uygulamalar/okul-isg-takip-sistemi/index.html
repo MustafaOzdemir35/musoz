@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Okul İSG Takip Sistemi</title>
+<style>
+:root{--bg:#f4f6f9;--card:#fff;--ink:#1d2433;--mut:#6b7385;--line:#e3e7ee;--pri:#1f5fbf;--pri2:#e8f0fc;
+--red:#c62f2f;--redb:#fde8e8;--org:#c76a00;--orgb:#fff1de;--grn:#1d8a4c;--grnb:#e2f5ea;--blu:#2563eb;--blub:#e5eefe;--pur:#7b3fbf;--purb:#f1e8fb;--gry:#5f6675;--gryb:#eef0f3}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+header{background:#14325f;color:#fff;padding:12px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:600}
+header .sp{flex:1}
+header button{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25)}
+header button:hover{background:rgba(255,255,255,.22)}
+nav{background:#fff;border-bottom:1px solid var(--line);display:flex;gap:2px;padding:0 12px;overflow-x:auto;position:sticky;top:0;z-index:5}
+nav a{padding:12px 14px;cursor:pointer;color:var(--mut);border-bottom:3px solid transparent;white-space:nowrap;text-decoration:none}
+nav a.on{color:var(--pri);border-color:var(--pri);font-weight:600}
+main{padding:18px 20px;max-width:1600px;margin:0 auto}
+button,select,input,textarea{font:inherit}
+button{border:1px solid var(--line);background:#fff;padding:6px 12px;border-radius:6px;cursor:pointer;color:var(--ink)}
+button:hover{background:var(--gryb)}
+button.p{background:var(--pri);color:#fff;border-color:var(--pri)}
+button.p:hover{background:#174d9c}
+button.d{color:var(--red)}
+select,input,textarea{border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:#fff;color:var(--ink)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;cursor:pointer}
+.kpi .l{color:var(--mut);font-size:12px}
+.kpi .v{font-size:28px;font-weight:700;margin-top:4px}
+.kpi .s{font-size:12px;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:18px}
+.card h2{font-size:15px;margin:0 0 12px}
+.grid2{display:grid;grid-template-columns:1.4fr 1fr;gap:18px}
+@media(max-width:1000px){.grid2{grid-template-columns:1fr}}
+.bar{height:10px;background:var(--gryb);border-radius:5px;overflow:hidden;display:flex;min-width:120px}
+.bar i{display:block;height:100%}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--mut);font-weight:600;background:#fafbfc;position:sticky;top:0;cursor:pointer;user-select:none;white-space:nowrap}
+tbody tr:hover{background:#f7f9fc}
+tbody tr.click{cursor:pointer}
+.tw{overflow:auto;max-height:calc(100vh - 250px);border:1px solid var(--line);border-radius:10px;background:#fff}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.tools input[type=search]{min-width:240px;flex:1;max-width:380px}
+.tools .cnt{color:var(--mut);margin-left:auto}
+.b{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:600;white-space:nowrap}
+.b-red{background:var(--redb);color:var(--red)}.b-org{background:var(--orgb);color:var(--org)}.b-grn{background:var(--grnb);color:var(--grn)}
+.b-blu{background:var(--blub);color:var(--blu)}.b-pur{background:var(--purb);color:var(--pur)}.b-gry{background:var(--gryb);color:var(--gry)}
+td select{padding:3px 4px;font-size:12px}
+td.wrap{min-width:220px;max-width:420px}
+td.num{text-align:right;color:var(--mut)}
+.mut{color:var(--mut)}
+dialog{border:none;border-radius:12px;padding:0;width:min(820px,95vw);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(10,20,40,.45)}
+.dh{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center}
+.dh h3{margin:0;font-size:16px;flex:1}
+.db{padding:16px 18px;max-height:70vh;overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.db label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut)}
+.db label.full{grid-column:1/-1}
+.db textarea{min-height:56px;resize:vertical}
+.df{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end}
+.df .sp{flex:1}
+.ban{background:var(--orgb);color:var(--org);padding:10px 14px;border-radius:8px;margin-bottom:14px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1d2433;color:#fff;padding:10px 18px;border-radius:8px;opacity:0;transition:.3s;pointer-events:none;z-index:99}
+.toast.on{opacity:1}
+.notes dt{font-weight:600;margin-top:10px}.notes dd{margin:4px 0 0 0;color:#38404f;line-height:1.5}
+a.u{color:var(--pri);word-break:break-all}
+@media print{header,nav,.tools,button{display:none!important}.tw{max-height:none;overflow:visible}main{padding:0}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🛡️ Okul İSG Takip Sistemi</h1>
+  <span class="sp"></span>
+  <span id="durumYazi" style="font-size:12px;opacity:.85"></span>
+  <button id="yedekBtn" onclick="yedekAl()" title="Tüm verileri JSON dosyası olarak indir" hidden>💾 Yedek Al</button>
+  <button id="yukleBtn" onclick="document.getElementById('yukle').click()" title="Yedek dosyasındaki verileri ortak veritabanına geri yükle" hidden>📂 Yedekten Yükle</button>
+  <input type="file" id="yukle" accept=".json" hidden onchange="yedekYukle(this)">
+</header>
+<nav id="nav"></nav>
+<main id="main"></main>
+
+<dialog id="dlg"><form method="dialog" id="dlgForm">
+  <div class="dh"><h3 id="dlgT"></h3><button value="cancel" formnovalidate>✕</button></div>
+  <div class="db" id="dlgB"></div>
+  <div class="df"><button type="button" class="d" id="dlgDel">🗑 Sil</button><span class="sp mut" id="dlgMeta" style="font-size:12px;align-self:center"></span><button value="cancel" formnovalidate>Vazgeç</button><button class="p" value="ok" id="dlgOk">Kaydet</button></div>
+</form></dialog>
+<div class="toast" id="toast"></div>
+<dialog id="onay" style="width:min(420px,92vw)"><div class="db" style="display:block"><p id="onayT" style="margin:0"></p></div><div class="df"><button id="onayH">Vazgeç</button><button class="p" id="onayE">Evet</button></div></dialog>
+
+<script>
+const COLS=['ana','harita','haftalik','denetim','mevzuat'];
+let DB={lists:{},notlar:[],ana:[],harita:[],haftalik:[],denetim:[],mevzuat:[]};
+let db=null,usr=null,me=null,dl=null,yaz=true,yuklendi=false,hata='',bayat=false;
+const NAMES={};
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2400);}
+function onayla(m){return new Promise(res=>{const d=document.getElementById('onay');document.getElementById('onayT').textContent=m;
+ document.getElementById('onayE').onclick=()=>{d.close();res(true)};document.getElementById('onayH').onclick=()=>{d.close();res(false)};d.showModal();});}
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const L=n=>DB.lists[n]||[];
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);};
+const fmtD=d=>d?String(d).split('-').reverse().join('.'):'';
+function gecikme(r,durumK){const h=r['Hedef Tarih'];if(!h||!/^\d{4}-\d\d-\d\d$/.test(h))return 0;if(r[durumK]==='Tamamlandı')return 0;const diff=Math.floor((new Date(today())-new Date(h))/864e5);return diff>0?diff:0;}
+function efDurum(r,k='Durum'){return gecikme(r,k)>0?'Gecikti':r[k];}
+const temiz=r=>{const o={};for(const k in r)if(k!=='_id')o[k]=r[k];return o;};
+function isim(id){return id?(NAMES[id]||'Bir kullanıcı'):'';}
+async function isimleriCoz(){if(!usr)return;const ids=new Set();COLS.forEach(c=>DB[c].forEach(r=>r._by&&ids.add(r._by)));const eks=[...ids].filter(i=>!(i in NAMES));if(!eks.length)return;
+ try{const ps=await usr.profiles(eks);eks.forEach(i=>NAMES[i]=(ps[i]&&ps[i].name)||'Bir kullanıcı');if(yuklendi)render();}catch(e){}}
+function yazHata(e){if(e&&e.code==='invalid_argument'){yaz=false;toast('Bu sayfada değişiklik yapma yetkiniz yok (yalnızca görüntüleme).');render();}else if(e&&e.code==='quota_exceeded')toast('Veritabanı kapasitesi dolu: '+e.message);else toast('Kaydedilemedi, lütfen tekrar deneyin.');}
+async function yazDoc(v,id,data,merge){if(!db||!yaz){toast('Kaydetme şu an kullanılamıyor.');return false;}
+ const ref=db.collection(v).doc(id);const meta={_by:me||'',_at:new Date().toISOString()};
+ try{if(merge)await ref.update({...data,...meta});else await ref.set({...data,...meta});return true;}
+ catch(e){if(e&&e.code==='unavailable'){await new Promise(r=>setTimeout(r,600+Math.random()*800));try{merge?await ref.update({...data,...meta}):await ref.set({...data,...meta});return true;}catch(e2){yazHata(e2);return false;}}yazHata(e);return false;}}
+function durumYazi(){const el=document.getElementById('durumYazi');if(!el)return;
+ el.textContent=!db?'':(!yaz?'👁 Yalnızca görüntüleme':'🟢 Ortak veriler · canlı');}
+async function basla(){
+ const tm=setTimeout(()=>{if(!yuklendi){bayat=true;render();}},10000);
+ try{db=await claude.use('db');}catch(e){db=null;}
+ if(!db){clearTimeout(tm);hata='Ortak verilere ulaşılamadı. Sayfayı claude.ai üzerinde oturum açarak görüntüleyin.';render();return;}
+ try{usr=await claude.use('user');}catch(e){}
+ if(usr){try{me=await usr.id();}catch(e){} try{const c=await usr.can('data.write');if(c===false)yaz=false;}catch(e){}}
+ try{dl=await claude.use('downloads');}catch(e){} if(dl)document.getElementById('yedekBtn').hidden=false;
+ try{if(usr&&await usr.canEdit())document.getElementById('yukleBtn').hidden=false;}catch(e){}
+ durumYazi();
+ const gelen=new Set();const bitir=()=>{if(gelen.size===COLS.length+1&&!yuklendi){yuklendi=true;bayat=false;clearTimeout(tm);render();}};
+ const err=e=>{clearTimeout(tm);if(e&&e.code==='revoked'){hata='Bu sayfaya erişim kaldırıldı.';}else hata='Veriler yüklenemedi ('+(e&&e.code||'hata')+').';render();};
+ db.doc('meta/config').onSnapshot(s=>{const d=s.exists?s.data():{};DB.lists=d.lists||{};DB.notlar=d.notlar||[];if(!s.metadata.fromCache){gelen.add('meta');bitir();}if(yuklendi)render();},err);
+ COLS.forEach(c=>db.collection(c).onSnapshot(s=>{DB[c]=s.docs.map(d=>({...d.data(),_id:d.id})).sort((a,b)=>(a._i??1e9)-(b._i??1e9));
+   if(!s.metadata.fromCache){gelen.add(c);bitir();}if(yuklendi)yenile(c);isimleriCoz();},err));
+}
+let _rt=null;function yenile(c){clearTimeout(_rt);_rt=setTimeout(()=>{if(aktariliyor||document.querySelector('dialog[open]'))return;if(cur===c&&document.getElementById('tb-'+c))tbody(c);else render();},120);}
+const badgeMap={'Acil':'red','Kısa':'org','Orta':'blu','Sürekli':'pur','Yüksek':'red','Düşük':'grn','İzleme':'pur',
+ 'Açık':'blu','Devam Ediyor':'pur','Beklemede':'gry','Tamamlandı':'grn','Gecikti':'red',
+ 'Yapılmadı':'red','Kısmen Yapıldı':'org','Yapıldı':'grn','Uygulanamaz':'gry','Evet':'grn','Hayır':'red','Gerek Yok':'gry'};
+const badge=v=>v?`<span class="b b-${badgeMap[v]||'gry'}">${esc(v)}</span>`:'';
+/* ---------- Görünüm tanımları ---------- */
+const VIEWS = {
+ panel:{ad:'📊 Panel'},
+ ana:{ad:'📋 Ana Takip Listesi', baslik:'Kontrol Maddesi', durumK:'Durum',
+   liste:['Sıra','Ana Başlık','Alt Başlık','Kontrol Maddesi','Sorumlu Birim','Öncelik','Kontrol Sıklığı','Hedef Tarih','Durum','Yapılıp Yapılmadığı'],
+   filtre:['Ana Başlık','Öncelik','Durum','Yapılıp Yapılmadığı','Sorumlu Birim','Kontrol Eden Birim'],
+   inline:{'Durum':'Durum Seçenekleri','Yapılıp Yapılmadığı':'Yapılıp Yapılmadığı'},
+   secim:{'Ana Başlık':'Ana Başlıklar','Öncelik':'Öncelik / Süre','Durum':'Durum Seçenekleri','Yapılıp Yapılmadığı':'Yapılıp Yapılmadığı','Kontrol Sıklığı':'Kontrol Sıklığı','Kontrol Eden Birim':'Kontrol Eden Birimler'},
+   uzun:['Kontrol Maddesi','Riskin Tanımı','Etkilenen Kişiler','Mevzuat Bağlantısı','Alınacak Önlem','Eksiklik Halinde Aksiyon','Nemesis Kontrol Notu','Açıklama'],
+   tarih:['Hedef Tarih'], sira:'Sıra'},
+ harita:{ad:'🗺️ Alan Bazlı Risk Haritası', baslik:'Alt Kontrol Noktası', durumK:'Durum',
+   liste:['Ana Alan','Alt Kontrol Noktası','Muhtemel İSG Riski','Sorumlu Birim','Kontrol Sıklığı','Risk Düzeyi','Hedef Tarih','Durum','Yapıldı mı'],
+   filtre:['Ana Alan','Risk Düzeyi','Durum','Yapıldı mı','Sorumlu Birim'],
+   inline:{'Durum':'Durum Seçenekleri','Yapıldı mı':'Yapılıp Yapılmadığı'},
+   secim:{'Risk Düzeyi':'Risk Düzeyi','Durum':'Durum Seçenekleri','Yapıldı mı':'Yapılıp Yapılmadığı','Kontrol Sıklığı':'Kontrol Sıklığı'},
+   uzun:['Muhtemel İSG Riski','Riskin Görünmeyen Boyutu','Etkilenen Kişiler','Mevcut Kontrol İhtiyacı','Alınacak Önlem','Açıklama / İzleme Notu'],
+   tarih:['Hedef Tarih']},
+ haftalik:{ad:'📅 Haftalık İzleme Formu', baslik:'Risk Başlığı', durumK:'Durum',
+   liste:['Tespit Tarihi','Alan','Alt Kontrol Noktası','Risk Başlığı','Risk Düzeyi','İlk Fotoğraf Var mı?','Sorumlu Birim','Hedef Tarih','Durum','Gecikme'],
+   filtre:['Alan','Risk Düzeyi','Durum','Sorumlu Birim'],
+   inline:{'Durum':'Kapatma Durumu'},
+   secim:{'Alan':'Alanlar','Risk Düzeyi':'Risk Düzeyi','İlk Fotoğraf Var mı?':'Fotoğraf','Durum':'Kapatma Durumu'},
+   uzun:['Risk Başlığı','Kapatma Kanıtı','Kontrol Notu'],
+   tarih:['Tespit Tarihi','Hedef Tarih','Güncel Durum Tarihi'], gizli:['Gecikme Gün Sayısı'], ekle:true},
+ denetim:{ad:'✅ Denetim Hazırlık', baslik:'Kontrol Edilecek Husus', durumK:'Durum',
+   liste:['No','Kontrol Alanı','Kontrol Edilecek Husus','Kanıt / Belge','Sorumlu','Hedef Tarih','Durum'],
+   filtre:['Kontrol Alanı','Durum','Sorumlu'],
+   inline:{'Durum':'Durum Seçenekleri'}, secim:{'Durum':'Durum Seçenekleri'},
+   uzun:['Kontrol Edilecek Husus','Kanıt / Belge','Not'], tarih:['Hedef Tarih'], sira:'No'},
+ mevzuat:{ad:'⚖️ Mevzuat Matrisi', baslik:'Mevzuat / Düzenleme',
+   liste:['Kaynak Türü','Mevzuat / Düzenleme','Kapsam Durumu','Kuruma Uygulanma Nedeni','Kritik Kanıt Belgesi','Kaynak URL'],
+   filtre:['Kaynak Türü','Kapsam Durumu'], inline:{}, secim:{},
+   uzun:['Mevzuat / Düzenleme','Kuruma Uygulanma Nedeni','Listede Karşılığı','Kritik Kanıt Belgesi','Not'], tarih:[], link:['Kaynak URL']},
+ hakkinda:{ad:'ℹ️ Hakkında'}
+};
+let cur = location.hash.slice(1) in VIEWS ? location.hash.slice(1) : 'panel';
+const ST = {}; // her görünüm için filtre/sıralama durumu
+Object.keys(VIEWS).forEach(k=>ST[k]={q:'',f:{},sort:null,dir:1});
+
+function nav(){document.getElementById('nav').innerHTML=Object.entries(VIEWS).map(([k,v])=>`<a class="${k===cur?'on':''}" onclick="go('${k}')">${v.ad}</a>`).join('');}
+function go(k,pre){cur=k;location.hash=k;if(pre){ST[k].f=pre;ST[k].q='';}nav();render();window.scrollTo(0,0);}
+function render(){const m=document.getElementById('main');durumYazi();
+ if(hata){m.innerHTML=`<div class="card">${esc(hata)}</div>`;return;}
+ if(!yuklendi){m.innerHTML=`<div class="card mut">${bayat?'Veriler henüz alınamadı; bağlantı bekleniyor…':'Veriler yükleniyor…'}</div>`;return;}
+ if(aktariliyor){m.innerHTML=`<div class="card"><h2>Veriler aktarılıyor…</h2><p id="ilerleme">${aktariliyor}</p><p class="mut">Bu sayfayı kapatmayın.</p></div>`;return;}
+ if(!DB.ana.length&&cur!=='hakkinda'){m.innerHTML=`<div class="card"><h2>Henüz veri yok</h2>${yaz?`<p>Excel dosyasından aktarılan başlangıç verilerini (384 kontrol maddesi, risk haritası, haftalık izleme, denetim hazırlık ve mevzuat matrisi) ortak veritabanına yükleyebilirsiniz. Bu işlem bir kez yapılır ve 1–2 dakika sürebilir.</p><button class="p" onclick="baslangicYukle()">Başlangıç verilerini yükle</button> <button onclick="document.getElementById('yukle').click()">Yedek dosyasından yükle</button>`:'<p class="mut">Sayfa sahibi verileri henüz yüklemedi.</p>'}</div>`;return;}
+ if(cur==='panel')m.innerHTML=panel();else if(cur==='hakkinda')m.innerHTML=hakkinda();else{m.innerHTML=tablo(cur);}
+}
+
+/* ---------- Panel ---------- */
+function say(arr,fn){return arr.filter(fn).length;}
+function panel(){
+ const a=DB.ana, n=a.length;
+ const tam=say(a,r=>r['Durum']==='Tamamlandı'), gec=say(a,r=>efDurum(r)==='Gecikti'), acil=say(a,r=>r['Öncelik']==='Acil'&&r['Durum']!=='Tamamlandı');
+ const yap=say(a,r=>r['Yapılıp Yapılmadığı']==='Yapıldı'), kis=say(a,r=>r['Yapılıp Yapılmadığı']==='Kısmen Yapıldı');
+ const acik=say(a,r=>r['Durum']!=='Tamamlandı');
+ const yuzde=n?Math.round((yap+kis*0.5)/n*100):0;
+ const hy=DB.harita.filter(r=>r['Risk Düzeyi']==='Yüksek'&&r['Durum']!=='Tamamlandı').length;
+ const hf=DB.haftalik.filter(r=>r['Durum']!=='Tamamlandı').length;
+ const dn=DB.denetim, dnT=say(dn,r=>r['Durum']==='Tamamlandı');
+ let h=`<div class="kpis">
+  <div class="kpi" onclick="go('ana')"><div class="l">Toplam kontrol maddesi</div><div class="v">${n}</div><div class="s">Ana takip listesi</div></div>
+  <div class="kpi" onclick="go('ana',{'Durum':'__acik'})"><div class="l">Açık / devam eden</div><div class="v" style="color:var(--blu)">${acik}</div><div class="s">Tamamlanmamış</div></div>
+  <div class="kpi" onclick="go('ana',{'Durum':'Tamamlandı'})"><div class="l">Tamamlandı</div><div class="v" style="color:var(--grn)">${tam}</div><div class="s">%${n?Math.round(tam/n*100):0}</div></div>
+  <div class="kpi" onclick="go('ana',{'Durum':'Gecikti'})"><div class="l">Geciken</div><div class="v" style="color:var(--red)">${gec}</div><div class="s">Hedef tarihi geçmiş</div></div>
+  <div class="kpi" onclick="go('ana',{'Öncelik':'Acil','Durum':'__acik'})"><div class="l">Açık acil madde</div><div class="v" style="color:var(--org)">${acil}</div><div class="s">Hemen ele alınmalı</div></div>
+  <div class="kpi"><div class="l">Uygulama oranı</div><div class="v">%${yuzde}</div><div class="s">${yap} yapıldı, ${kis} kısmen</div></div>
+  <div class="kpi" onclick="go('harita',{'Risk Düzeyi':'Yüksek'})"><div class="l">Yüksek risk noktası (açık)</div><div class="v" style="color:var(--red)">${hy}</div><div class="s">Alan bazlı risk haritası</div></div>
+  <div class="kpi" onclick="go('denetim')"><div class="l">Denetim hazırlığı</div><div class="v">${dnT}/${dn.length}</div><div class="s">Tamamlanan kontrol</div></div>
+ </div>`;
+ // Ana başlık tablosu
+ const basliklar=[...new Set(a.map(r=>r['Ana Başlık']))];
+ let rows=basliklar.map(b=>{const g=a.filter(r=>r['Ana Başlık']===b);const t=g.length;
+   const c=k=>say(g,r=>r['Öncelik']===k);const tm=say(g,r=>r['Durum']==='Tamamlandı');const gc=say(g,r=>efDurum(r)==='Gecikti');
+   const dv=say(g,r=>r['Durum']==='Devam Ediyor');
+   return `<tr class="click" onclick='go("ana",${JSON.stringify({'Ana Başlık':b})})'><td>${esc(b)}</td><td class="num">${t}</td><td class="num">${c('Acil')}</td><td class="num">${c('Kısa')}</td><td class="num">${c('Orta')}</td>
+   <td class="num">${t-tm}</td><td class="num">${tm}</td><td class="num" style="color:${gc?'var(--red)':''}">${gc}</td>
+   <td><div class="bar" title="Tamamlandı ${tm} · Devam ${dv} · Gecikti ${gc}"><i style="width:${tm/t*100}%;background:var(--grn)"></i><i style="width:${dv/t*100}%;background:var(--pur)"></i><i style="width:${gc/t*100}%;background:var(--red)"></i></div></td></tr>`;}).join('');
+ // Yaklaşan / geciken
+ const tarihli=[...DB.ana.map(r=>({r,v:'ana',k:'Kontrol Maddesi'})),...DB.harita.map(r=>({r,v:'harita',k:'Alt Kontrol Noktası'})),...DB.haftalik.map(r=>({r,v:'haftalik',k:'Risk Başlığı'})),...DB.denetim.map(r=>({r,v:'denetim',k:'Kontrol Edilecek Husus'}))]
+   .filter(x=>x.r['Hedef Tarih']&&x.r['Durum']!=='Tamamlandı').sort((x,y)=>x.r['Hedef Tarih'].localeCompare(y.r['Hedef Tarih'])).slice(0,15);
+ const yak=tarihli.length?`<table><thead><tr><th>Hedef</th><th>Madde</th><th>Bölüm</th></tr></thead><tbody>${tarihli.map(x=>{const g=gecikme(x.r,'Durum');return `<tr><td>${fmtD(x.r['Hedef Tarih'])} ${g?`<span class="b b-red">${g} gün</span>`:''}</td><td>${esc(x.r[x.k])}</td><td class="mut">${VIEWS[x.v].ad.slice(2)}</td></tr>`}).join('')}</tbody></table>`
+   :`<p class="mut">Henüz hedef tarih girilmiş açık madde yok. Maddelere tıklayarak hedef tarih atayabilirsiniz; geciken maddeler otomatik olarak "Gecikti" sayılır.</p>`;
+ // Sorumlu birim dağılımı
+ const sb={};a.filter(r=>r['Durum']!=='Tamamlandı').forEach(r=>{const k=r['Sorumlu Birim']||'—';sb[k]=(sb[k]||0)+1;});
+ const sbl=Object.entries(sb).sort((x,y)=>y[1]-x[1]).slice(0,12);const mx=sbl.length?sbl[0][1]:1;
+ const sbh=sbl.map(([k,v])=>`<tr class="click" onclick='go("ana",${JSON.stringify({'Sorumlu Birim':k})})'><td>${esc(k)}</td><td style="width:45%"><div class="bar"><i style="width:${v/mx*100}%;background:var(--pri)"></i></div></td><td class="num">${v}</td></tr>`).join('');
+ h+=`<div class="grid2"><div class="card"><h2>Ana başlıklara göre durum</h2><div style="overflow:auto"><table><thead><tr><th>Ana Başlık</th><th>Toplam</th><th>Acil</th><th>Kısa</th><th>Orta</th><th>Açık</th><th>Tamam</th><th>Gecikti</th><th>İlerleme</th></tr></thead><tbody>${rows}</tbody></table></div>
+   <p class="mut" style="font-size:12px;margin:8px 0 0">Çubuk: <span style="color:var(--grn)">■</span> Tamamlandı <span style="color:var(--pur)">■</span> Devam ediyor <span style="color:var(--red)">■</span> Gecikti · Satıra tıklayınca liste filtrelenir.</p></div>
+  <div><div class="card"><h2>Yaklaşan ve geciken hedefler</h2>${yak}</div>
+  <div class="card"><h2>Sorumlu birime göre açık maddeler</h2><table><tbody>${sbh}</tbody></table></div>
+  <div class="card"><h2>Haftalık izleme</h2><p>${hf} açık tespit kaydı var. <a class="u" style="cursor:pointer" onclick="go('haftalik')">Forma git →</a></p></div></div></div>`;
+ const son=COLS.flatMap(c=>DB[c].filter(r=>r._at&&r._by).map(r=>({r,c}))).sort((a,b)=>b.r._at.localeCompare(a.r._at)).slice(0,8);
+ if(son.length)h+=`<div class="card"><h2>Son değişiklikler</h2><table><tbody>${son.map(({r,c})=>`<tr class="click" onclick="go('${c}');setTimeout(()=>duzenle('${c}','${r._id}'),50)"><td style="white-space:nowrap" class="mut">${new Date(r._at).toLocaleString('tr-TR')}</td><td>${esc(isim(r._by))}</td><td>${esc(r[VIEWS[c].baslik])}</td><td>${badge(efDurum(r))}</td><td class="mut">${VIEWS[c].ad.slice(2)}</td></tr>`).join('')}</tbody></table></div>`;
+ return h;
+}
+
+/* ---------- Tablo ---------- */
+function veri(v){return DB[v];}
+function filtrele(v){
+ const cfg=VIEWS[v],s=ST[v];let arr=veri(v).map(r=>({r,i:r._id}));
+ for(const [k,val] of Object.entries(s.f)){ if(!val)continue;
+   if(k===cfg.durumK){ if(val==='__acik')arr=arr.filter(x=>x.r[k]!=='Tamamlandı'); else if(val==='Gecikti')arr=arr.filter(x=>efDurum(x.r,k)==='Gecikti'); else arr=arr.filter(x=>x.r[k]===val);}
+   else arr=arr.filter(x=>String(x.r[k])===val);}
+ if(s.q){const q=s.q.toLocaleLowerCase('tr');arr=arr.filter(x=>Object.values(x.r).some(z=>String(z).toLocaleLowerCase('tr').includes(q)));}
+ if(s.sort){const k=s.sort,d=s.dir;arr.sort((x,y)=>{let a=k==='Gecikme'?gecikme(x.r,'Durum'):x.r[k],b=k==='Gecikme'?gecikme(y.r,'Durum'):y.r[k];
+   if(typeof a==='number'&&typeof b==='number')return (a-b)*d;return String(a).localeCompare(String(b),'tr',{numeric:true})*d;});}
+ return arr;
+}
+function tablo(v){
+ const cfg=VIEWS[v],s=ST[v],all=veri(v),arr=filtrele(v);
+ const opts=k=>{let vals=[...new Set(all.map(r=>r[k]).filter(x=>x!==''&&x!=null))].map(String).sort((a,b)=>a.localeCompare(b,'tr'));
+   if(k===cfg.durumK){vals=[...new Set([...L(cfg.secim[k]||'Durum Seçenekleri'),...vals])];}
+   const extra=k===cfg.durumK?`<option value="__acik"${s.f[k]==='__acik'?' selected':''}>Tamamlanmamış</option>`:'';
+   return `<select onchange="setF('${v}','${esc(k)}',this.value)"><option value="">${esc(k)}: tümü</option>${extra}${vals.map(x=>`<option${s.f[k]===x?' selected':''}>${esc(x)}</option>`).join('')}</select>`;};
+ let h=(yaz?'':'<div class="ban">Yalnızca görüntüleme yetkiniz var; değişiklik yapamazsınız.</div>')+`<div class="tools"><input type="search" placeholder="Ara…" value="${esc(s.q)}" oninput="ST['${v}'].q=this.value;tbody('${v}')">
+  ${cfg.filtre.map(opts).join('')}
+  <button onclick="ST['${v}'].f={};ST['${v}'].q='';render()">Temizle</button>
+  ${yaz&&v!=='mevzuat'?`<button class="p" onclick="duzenle('${v}',null)">＋ Yeni kayıt</button>`:''}
+  ${dl?`<button onclick="csv('${v}')" title="Filtrelenmiş listeyi Excel'de açılabilir CSV olarak indir">⬇ Excel (CSV)</button>`:''}
+  <span class="cnt" id="cnt-${v}"></span></div>`;
+ h+=`<div class="tw"><table><thead><tr>${cfg.liste.map(k=>`<th onclick="srt('${v}','${esc(k)}')">${esc(k)}${s.sort===k?(s.dir>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody id="tb-${v}"></tbody></table></div>`;
+ setTimeout(()=>tbody(v));
+ return h;
+}
+function tbody(v){
+ const cfg=VIEWS[v],arr=filtrele(v);
+ document.getElementById('cnt-'+v).textContent=`${arr.length} / ${veri(v).length} kayıt`;
+ document.getElementById('tb-'+v).innerHTML=arr.length?arr.map(({r,i})=>`<tr class="click" onclick="if(!event.target.closest('select,a'))duzenle('${v}','${i}')">${cfg.liste.map(k=>hucre(v,cfg,r,i,k)).join('')}</tr>`).join('')
+   :`<tr><td colspan="${cfg.liste.length}" class="mut" style="padding:24px;text-align:center">Kayıt bulunamadı.</td></tr>`;
+}
+function hucre(v,cfg,r,i,k){
+ if(k==='Gecikme'){const g=gecikme(r,'Durum');return `<td>${g?`<span class="b b-red">${g} gün</span>`:''}</td>`;}
+ const val=r[k];
+ if(cfg.inline[k]){const ls=[...new Set([...L(cfg.inline[k]),val].filter(Boolean))];const ef=k===cfg.durumK&&efDurum(r,k)==='Gecikti'&&val!=='Gecikti';
+   return `<td>${ef?'<span class="b b-red" style="margin-bottom:3px">Gecikti</span><br>':''}<select ${yaz?'':'disabled '}onchange="setVal('${v}','${i}','${esc(k)}',this.value)" style="background:var(--${badgeMap[val]||'gry'}b);color:var(--${badgeMap[val]||'gry'});border-color:transparent;font-weight:600">${ls.map(x=>`<option${x===val?' selected':''}>${esc(x)}</option>`).join('')}</select></td>`;}
+ if(badgeMap[val])return `<td>${badge(val)}</td>`;
+ if(cfg.tarih.includes(k))return `<td style="white-space:nowrap">${fmtD(val)}</td>`;
+ if(cfg.link&&cfg.link.includes(k))return `<td>${val?`<a class="u" href="${esc(val)}" target="_blank" rel="noopener">Bağlantı ↗</a>`:''}</td>`;
+ if(k===cfg.sira||k==='Sıra'||k==='No')return `<td class="num">${esc(val)}</td>`;
+ return `<td class="${(cfg.uzun.includes(k)||k===cfg.baslik)?'wrap':''}">${esc(val)}</td>`;
+}
+function setF(v,k,val){ST[v].f[k]=val;tbody(v);}
+function srt(v,k){const s=ST[v];if(s.sort===k)s.dir*=-1;else{s.sort=k;s.dir=1;}render();}
+async function setVal(v,id,k,val){const r=veri(v).find(x=>x._id===id);if(!r)return;const ch={[k]:val};
+ if(v==='haftalik'&&k==='Durum')ch['Güncel Durum Tarihi']=today();
+ if(k==='Durum'&&val==='Tamamlandı'){ if('Yapılıp Yapılmadığı' in r && r['Yapılıp Yapılmadığı']!=='Yapıldı') ch['Yapılıp Yapılmadığı']='Yapıldı'; if('Yapıldı mı' in r && r['Yapıldı mı']!=='Yapıldı') ch['Yapıldı mı']='Yapıldı';}
+ if(await yazDoc(v,id,ch,true))toast('Kaydedildi');else tbody(v);}
+
+/* ---------- Düzenleme penceresi ---------- */
+function alanlar(v){const s=new Set();veri(v).slice(0,5).forEach(r=>Object.keys(r).forEach(k=>s.add(k)));(VIEWS[v].gizli||[]).forEach(k=>s.delete(k));['_id','_i','_by','_at'].forEach(k=>s.delete(k));return [...s];}
+function duzenle(v,id){
+ const cfg=VIEWS[v],yeni=id==null,keys=alanlar(v);
+ const r=yeni?Object.fromEntries(keys.map(k=>[k,''])):{...veri(v).find(x=>x._id===id)};if(!yeni&&!r._id)return;
+ if(yeni){ if(cfg.sira){r[cfg.sira]=Math.max(0,...veri(v).map(x=>+x[cfg.sira]||0))+1;}
+   if(cfg.durumK)r[cfg.durumK]='Açık'; if('Yapılıp Yapılmadığı' in r)r['Yapılıp Yapılmadığı']='Yapılmadı'; if('Yapıldı mı' in r)r['Yapıldı mı']='Yapılmadı';
+   if(v==='haftalik')r['Tespit Tarihi']=today();
+   for(const [k,val] of Object.entries(ST[v].f)) if(val&&val!=='__acik'&&val!=='Gecikti'&&k in r) r[k]=val; }
+ document.getElementById('dlgT').textContent=yeni?'Yeni kayıt — '+cfg.ad.slice(2):(r[cfg.baslik]||'Kayıt');
+ const dl=(k)=>{const vals=[...new Set([...(cfg.secim[k]?L(cfg.secim[k]):[]),...veri(v).map(x=>x[k])].filter(x=>x!==''&&x!=null).map(String))];return vals;};
+ document.getElementById('dlgB').innerHTML=keys.map((k,j)=>{const val=r[k]??'';
+   if(cfg.secim[k]&&L(cfg.secim[k]).length&&!['Ana Başlık','Kontrol Eden Birim','Alan'].includes(k)){const ls=[...new Set([...L(cfg.secim[k]),String(val)].filter(Boolean))];
+     return `<label>${esc(k)}<select name="${esc(k)}"><option value=""></option>${ls.map(x=>`<option${x===String(val)?' selected':''}>${esc(x)}</option>`).join('')}</select></label>`;}
+   if(cfg.tarih.includes(k))return `<label>${esc(k)}<input type="date" name="${esc(k)}" value="${esc(val)}"></label>`;
+   if(cfg.uzun.includes(k))return `<label class="full">${esc(k)}<textarea name="${esc(k)}">${esc(val)}</textarea></label>`;
+   const lid='dl'+j;return `<label>${esc(k)}<input name="${esc(k)}" value="${esc(val)}" list="${lid}"><datalist id="${lid}">${dl(k).slice(0,80).map(x=>`<option value="${esc(x)}">`).join('')}</datalist></label>`;}).join('');
+ const d=document.getElementById('dlg'),f=document.getElementById('dlgForm');
+ document.getElementById('dlgDel').style.display=yeni||!yaz?'none':'';
+ document.getElementById('dlgOk').style.display=yaz?'':'none';
+ f.querySelectorAll('input,select,textarea').forEach(x=>x.disabled=!yaz);
+ document.getElementById('dlgMeta').textContent=!yeni&&r._at?`Son değişiklik: ${isim(r._by)} · ${new Date(r._at).toLocaleString('tr-TR')}`:'';
+ document.getElementById('dlgDel').onclick=async()=>{d.close();if(await onayla('Bu kayıt silinsin mi?')){try{await db.collection(v).doc(r._id).delete();toast('Silindi');}catch(e){yazHata(e);}}};
+ f.onsubmit=async e=>{ if(e.submitter&&e.submitter.value!=='ok')return;
+   const fd=new FormData(f);for(const k of keys){let x=fd.get(k);if(x===null)continue;if(typeof r[k]==='number'&&x!==''&&!isNaN(+x))x=+x;r[k]=x;}
+   if(v==='haftalik')r['Güncel Durum Tarihi']=r['Güncel Durum Tarihi']||today();
+   const docId=yeni?db.collection(v).doc().id:r._id;
+   if(yeni)r._i=Math.max(0,...veri(v).map(x=>+x._i||0))+1;
+   const data=temiz(r);delete data._by;delete data._at;
+   if(await yazDoc(v,docId,data,false))toast('Kaydedildi');};
+ d.showModal();
+}
+
+/* ---------- Dışa aktarım / yedek ---------- */
+async function indir(ad,icerik){if(!dl){toast('İndirme bu görünümde kullanılamıyor.');return;}try{await dl.save({filename:ad,data:icerik});}catch(e){toast('İndirme iptal edildi.');}}
+function csv(v){const keys=alanlar(v);if(v==='haftalik')keys.push('Gecikme Gün Sayısı');
+ const q=x=>{x=String(x??'');return /[";\n\r]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x;};
+ const rows=filtrele(v).map(({r})=>keys.map(k=>k==='Gecikme Gün Sayısı'?gecikme(r,'Durum'):(k==='Durum'&&VIEWS[v].durumK?efDurum(r):r[k])).map(q).join(';'));
+ indir(`ISG_${v}_${today()}.csv`,'\ufeff'+[keys.map(q).join(';'),...rows].join('\r\n'));}
+function yedekAl(){const o={lists:DB.lists,notlar:DB.notlar};COLS.forEach(c=>o[c]=DB[c].map(temiz));indir(`ISG_Takip_Yedek_${today()}.json`,JSON.stringify(o,null,1));}
+
+
+let aktariliyor='';
+function ilerle(m){aktariliyor=m;const el=document.getElementById('ilerleme');if(el)el.textContent=m;else render();}
+async function tekYaz(ref,data){for(let k=0;k<6;k++){try{await ref.set(data);return;}catch(e){if(e&&(e.code==='unavailable'||e.code==='resource_exhausted')){await new Promise(r=>setTimeout(r,800*(k+1)+Math.random()*500));continue;}throw e;}}throw {code:'unavailable',message:'tekrar denemeler başarısız'};}
+async function iceAktar(o){
+ if(!db||!yaz)return;const meta={_by:me||'',_at:new Date().toISOString()};
+ const isler=[];COLS.forEach(c=>(o[c]||[]).forEach((r,i)=>{const d={...r};delete d._id;delete d._by;delete d._at;if(d._i==null)d._i=i;isler.push([c,'r'+String(i).padStart(4,'0'),{...d,...meta}]);}));
+ // mevcut kayıtları sil
+ const sil=[];COLS.forEach(c=>DB[c].forEach(r=>sil.push([c,r._id])));
+ try{
+  for(let i=0;i<sil.length;i++){if(i%10===0)ilerle(`Eski kayıtlar siliniyor: ${i}/${sil.length}`);await db.collection(sil[i][0]).doc(sil[i][1]).delete();}
+  ilerle('Ayarlar yazılıyor…');await tekYaz(db.doc('meta/config'),{lists:o.lists||DB.lists,notlar:o.notlar||DB.notlar});
+  let n=0;const es=4;
+  async function isci(){while(n<isler.length){const j=n++;const [c,id,d]=isler[j];await tekYaz(db.collection(c).doc(id),d);if(j%10===0)ilerle(`Kayıtlar yazılıyor: ${j}/${isler.length}`);}}
+  await Promise.all(Array.from({length:es},isci));
+  aktariliyor='';render();toast(`${isler.length} kayıt yüklendi`);
+ }catch(e){aktariliyor='';render();yazHata(e);}
+}
+async function baslangicYukle(){if(!await onayla('Excel\'den aktarılan başlangıç verileri ortak veritabanına yüklensin mi?'))return;
+ ilerle('Veri dosyası okunuyor…');try{const r=await fetch('seed.json');if(!r.ok)throw 0;const o=await r.json();await iceAktar(o);}catch(e){aktariliyor='';render();toast('Veri dosyası okunamadı.');}}
+function yedekYukle(inp){const f=inp.files[0];if(!f)return;const rd=new FileReader();rd.onload=async()=>{inp.value='';let d;try{d=JSON.parse(rd.result);if(!d.ana)throw 0;}catch(e){toast('Geçersiz yedek dosyası.');return;}
+ if(!await onayla('Ortak veritabanındaki TÜM kayıtlar silinip yedekteki verilerle değiştirilsin mi? Bu işlem herkesi etkiler.'))return;await iceAktar(d);};rd.readAsText(f);}
+/* ---------- Hakkında ---------- */
+function hakkinda(){return `<div class="card"><h2>Sistem notları</h2><dl class="notes">${DB.notlar.map(n=>`<dt>${esc(n['Başlık'])}</dt><dd>${esc(n['Açıklama'])}</dd>`).join('')}</dl></div>
+ <div class="card"><h2>Kullanım</h2><dl class="notes">
+ <dt>Durum güncelleme</dt><dd>Listelerde Durum ve Yapılıp Yapılmadığı sütunlarını doğrudan değiştirebilirsiniz. Satıra tıklayınca tüm alanları düzenleyebileceğiniz pencere açılır.</dd>
+ <dt>Gecikme takibi</dt><dd>Hedef tarihi geçmiş ve "Tamamlandı" olmayan her kayıt otomatik olarak <b>Gecikti</b> kabul edilir; panelde ve listelerde kırmızı işaretlenir.</dd>
+ <dt>Ortak çalışma</dt><dd>Veriler ortak bir veritabanında tutulur. Sayfayı paylaştığınız herkes aynı verileri görür; birinin yaptığı değişiklik diğerlerinin ekranına anında yansır. Her kaydın son değiştireni ve zamanı tutulur; panelde "Son değişiklikler" listesinde görünür.</dd>
+ <dt>Yetkiler</dt><dd>Paylaşımda "Katkıda bulunan (Contributor)" veya "Düzenleyici (Editor)" yetkisi verilenler değişiklik yapabilir; "Görüntüleyici (Viewer)" yetkisindekiler yalnızca okuyabilir.</dd>
+ <dt>Yedek</dt><dd><b>Yedek Al</b> ile tüm verileri JSON dosyası olarak indirebilirsiniz. Düzenleyiciler <b>Yedekten Yükle</b> ile bir yedeği geri yükleyebilir; bu işlem ortak veritabanındaki tüm kayıtları yedektekilerle değiştirir.</dd>
+ <dt>Excel'e aktarma</dt><dd>Her listede "Excel (CSV)" düğmesi o anki filtrelenmiş listeyi Excel'de açılabilir dosya olarak indirir.</dd></dl></div>`;}
+
+window.addEventListener('hashchange',()=>{const k=location.hash.slice(1);if(k in VIEWS&&k!==cur){cur=k;nav();render();}});
+nav();render();basla();
+</script>
+</body>
+</html>

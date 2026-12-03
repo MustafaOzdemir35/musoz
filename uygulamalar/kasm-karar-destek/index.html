@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KASM Karar Destek</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: kurumsal, sakin, denetim masası; karar verdirmez, gösterir
+   IDEA: olay yeri kontrol paneli — 8 aşamalı akış şeridi, uyarılar kırmızı ışık
+   PICTURE: çalışma alanının kendisi; adım şeridi ve durum göstergeleri
+   COLOUR and TYPE: çelik gri panel, siyah/beyaz, alarm kırmızısı yalnız eksik ve uyarı; Inter Tight + Inter
+   LAYOUT: üstte ince çelik bant, solda adım şeridi (geniş ekran), mobilde yatay şerit */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16191c);--panel:light-dark(#f1f3f5,#1e2327);--steel:light-dark(#d5dbe0,#2a3137);--ink:light-dark(#0d0f11,#eef1f3);--mute:light-dark(#4f5961,#a4adb5);--line:light-dark(#c6cdd3,#39424a);--red:#e8251a;--redink:light-dark(#b3170f,#ff7b70);--redbg:light-dark(#fdebe9,#3a1f1d);--card:light-dark(#ffffff,#1a1f23)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;font-weight:700;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(28px,4vw,40px)}h2{font-size:22px}h3{font-size:17px}
+p{margin:.3em 0}
+.top{background:var(--steel);border-bottom:1px solid var(--line);padding:10px max(4vw,14px);display:flex;align-items:center;gap:14px;flex-wrap:wrap;position:sticky;top:0;z-index:20}
+.mark{font:700 20px "Inter Tight";letter-spacing:.02em;display:flex;align-items:center;gap:8px;background:none;border:0;color:var(--ink);cursor:pointer;padding:6px 0}
+.mark i{width:12px;height:12px;border-radius:50%;background:var(--red);box-shadow:0 0 0 3px light-dark(#fff,#16191c)}
+.mark small{font:500 13px Inter;color:var(--mute)}
+.st{margin-left:auto;font-size:13px;color:var(--mute);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.st b{font-weight:600;color:var(--ink)}.st .err{color:var(--redink)}
+.band{padding:clamp(18px,3vw,40px) max(4vw,14px)}
+.wrap{max-width:1240px;margin:0 auto}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.sp{flex:1}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.g2{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.panel{background:var(--panel);border-radius:10px;padding:16px;border:1px solid var(--line)}
+.muted{color:var(--mute)}.small{font-size:13px}
+button,.btn{font:600 15px Inter;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+button:hover{border-color:var(--ink)}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.ai{border-style:dashed;border-color:var(--mute)}
+button.ai::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--mute);transform:rotate(45deg)}
+button.warn{color:var(--redink);border-color:var(--redink)}
+button.sm{min-height:36px;padding:0 10px;font-size:14px}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.fld{display:flex;flex-direction:column;gap:4px;margin:0 0 12px}
+.fld>span{font-weight:600;font-size:14px}
+.fld small{color:var(--mute);font-size:13px}
+input,select,textarea{font:16px/1.45 Inter;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;width:100%;min-height:44px}
+textarea{resize:vertical}
+input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--ink)}
+input:disabled,textarea:disabled,select:disabled{opacity:.75}
+.req{color:var(--redink);font-style:normal}
+.tag{display:inline-flex;align-items:center;gap:4px;font:600 12px Inter;padding:3px 8px;border-radius:20px;border:1px solid var(--line);white-space:nowrap;background:var(--bg)}
+.tag.miss{background:var(--redbg);color:var(--redink);border-color:transparent}
+.tag.sim{border-style:dashed}
+.tag.ai{border-style:dashed;color:var(--mute)}
+.tag.ok{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tag.dark{background:var(--steel)}
+.note{border-left:3px solid var(--mute);padding:8px 12px;background:var(--panel);border-radius:0 8px 8px 0;font-size:14px;margin:10px 0}
+.note.red{border-color:var(--red);background:var(--redbg)}
+.caseCard{display:flex;flex-direction:column;gap:8px;cursor:pointer;text-align:left;font-weight:400;min-height:0;padding:16px;align-items:stretch}
+.bar{height:6px;background:var(--steel);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ink)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:16px 0}
+.kpi{background:var(--panel);border-radius:10px;padding:12px 14px;border:1px solid var(--line)}
+.kpi b{display:block;font:700 30px "Inter Tight"}.kpi.red b{color:var(--redink)}
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin:14px 0 18px}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;flex:none}
+.tabs button.on{border-bottom-color:var(--red)}
+.ws{display:grid;grid-template-columns:250px minmax(0,1fr);gap:22px;align-items:start}
+.steps{display:flex;flex-direction:column;gap:4px;position:sticky;top:72px}
+.steps button{justify-content:flex-start;text-align:left;border:1px solid transparent;background:none;font-weight:500;padding:6px 10px;gap:10px}
+.steps button.on{background:var(--panel);border-color:var(--line);font-weight:600}
+.steps .n{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font:700 13px "Inter Tight"}
+.steps .done .n{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.steps .stale .n{border-color:var(--red)}
+.list>*+*{margin-top:12px}
+.item{border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--card)}
+.item.sim{border-style:dashed}
+.ihead{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:40px;border-radius:22px;font-weight:500}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
+th{font-weight:600;background:var(--panel)}
+.scroll{overflow-x:auto}
+.entry{border-left:3px solid var(--line);padding:6px 0 6px 12px;margin:10px 0}
+.entry.mod{border-color:var(--ink)}
+.entry .who{font-weight:600}
+.rmx{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:4px;font-size:13px}
+.rmx div{background:var(--panel);border-radius:6px;padding:8px;min-height:48px}
+.rmx .h{background:none;font-weight:600;min-height:0}
+.rmx .hot{background:var(--redbg)}
+.foot{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px;padding-top:16px;border-top:1px solid var(--line)}
+.wiz{display:flex;gap:6px;margin:12px 0 18px}
+.wiz span{flex:1;height:6px;border-radius:4px;background:var(--steel)}.wiz span.on{background:var(--ink)}
+.exec{border:2px solid var(--ink);border-radius:12px;padding:18px}
+.locked{background:var(--ink);color:var(--bg);border-radius:10px;padding:14px 16px}
+.rep{background:#fff;color:#111;border:1px solid var(--line);border-radius:6px;padding:28px;max-width:860px;font:15px/1.55 Inter;outline:0}
+.rep h1{font-size:26px}.rep h2{font-size:19px;margin:22px 0 6px;border-bottom:1px solid #bbb;padding-bottom:4px}.rep h3{font-size:16px;margin:14px 0 4px}
+.rep .lbl{font-size:12px;font-weight:600;color:#8a1c14;margin:2px 0}
+.rep th{background:#eef0f2}.rep td,.rep th{border:1px solid #bbb}
+.modal{position:fixed;inset:0;background:rgb(0 0 0/.45);display:grid;place-items:center;z-index:50;padding:16px}
+.modal .card{max-width:480px;width:100%}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;z-index:60;max-width:min(92vw,560px);font-size:15px}
+.busy{position:fixed;left:0;right:0;bottom:0;background:var(--steel);border-top:1px solid var(--line);padding:10px max(4vw,14px);display:flex;gap:12px;align-items:center;z-index:40}
+.pulse{width:12px;height:12px;border-radius:50%;background:var(--red);animation:p 1s infinite alternate}
+@keyframes p{to{opacity:.25}}
+@media(prefers-reduced-motion:reduce){.pulse{animation:none}}
+.live{min-height:60px;white-space:pre-wrap;background:var(--bg);border:1px dashed var(--mute);border-radius:8px;padding:10px}
+details>summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+html{scroll-padding-top:72px}
+@media(max-width:860px){.ws{grid-template-columns:minmax(0,1fr)}.steps{flex-direction:row;overflow-x:auto;position:static;padding-bottom:6px}.steps button{flex:none}.steps .lbl{display:none}.steps .on .lbl{display:inline}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600;color:var(--mute)}.stack td:empty{display:none}.rep{padding:16px}.rmx{font-size:12px}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <button class="mark" id="home" type="button"><i></i>KASM <small>Karar Anı Simülasyon Modeli</small></button>
+  <div class="st"><span id="mode">Depolama hazırlanıyor…</span><b id="save"></b></div>
+</header>
+<main id="app"><section class="band"><div class="wrap"><p class="muted">Uygulama yükleniyor…</p></div></section></main>
+<div id="ovl"></div>
+<script>
+{
+/* ============ Temel yardımcılar ============ */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nl=s=>esc(s).replace(/\n/g,'<br>');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const now=()=>new Date().toISOString();
+const fmt=iso=>{if(!iso)return '';const d=new Date(iso);return isNaN(d)?iso:d.toLocaleString('tr-TR',{dateStyle:'medium',timeStyle:'short'})};
+const fmtD=iso=>{if(!iso)return '';const d=new Date(iso);return isNaN(d)?iso:d.toLocaleDateString('tr-TR')};
+const today=()=>new Date().toISOString().slice(0,10);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const str=x=>x==null?'':Array.isArray(x)?x.map(y=>'• '+str(y).replace(/^•\s*/,'')).join('\n'):typeof x==='object'?Object.entries(x).map(([k,v])=>k+': '+str(v)).join('\n'):String(x);
+const arr=x=>Array.isArray(x)?x:x?[x]:[];
+
+/* ============ Sabitler ============ */
+const DEFAULT_ROLES=[
+ ['Çalışan','Olaydan veya karardan doğrudan etkilenen ya da süreçte yer alan çalışan bakışı'],
+ ['Yönetici veya işveren temsilcisi','Kurumun yönetim ve işveren sorumluluğu bakışı'],
+ ['İnsan kaynakları','Personel süreçleri, kayıtlar ve iç düzenlemeler bakışı'],
+ ['İlgili kurum birimi veya hizmet sağlayıcı','Konuyla ilgili iç birim ya da dış hizmet sağlayıcı bakışı'],
+ ['Karardan ya da olaydan etkilenen kişi','Sonuçlardan etkilenen kişi veya grup bakışı'],
+ ['Hukuk danışmanı','Hukuki risk ve usul bakışı (kesin hüküm değildir)'],
+ ['Kamu kurumu veya yetkili makam bakışı','Denetim/yetkili makam perspektifinin simülasyonu; resmî görüş değildir']];
+const OPTIONAL_ROLES=['Çocuk / öğrenci','Veli','Ziyaretçi','Alt işveren çalışanı','İş güvenliği uzmanı','İşyeri hekimi'];
+const STEPS=[
+ {k:'s1',n:'1',t:'Senaryoyu tanımla'},{k:'s2',n:'2',t:'Yönetim ne bekliyor?'},{k:'s3',n:'3',t:'Karar dayanakları'},
+ {k:'deb',n:'T',t:'Konu bazlı rol tartışması'},{k:'s4',n:'4',t:'Karar seçenekleri'},{k:'s5',n:'5',t:'Seçenek analizi'},
+ {k:'s6',n:'6',t:'Analitik değerlendirme'},{k:'s7',n:'7',t:'Karar önerisi ve onay'},{k:'s8',n:'8',t:'Belgele, ilet, kapat'}];
+const FACT_KINDS=['Somut bilgi','İddia','Yorum','Varsayım','Bilinmeyen'];
+const EV_STATUS=['Doğrulanmış','Kullanıcı beyanı','Teyit bekliyor','Varsayım','Bilinmiyor'];
+const EV_KINDS=['Belge','Gerçek beyan','Kayıt / veri','Mevzuat','Dış kaynak','Diğer'];
+const LVL=['Belirsiz','Düşük','Orta','Yüksek'];
+const REV=['Belirsiz','Geri döndürülebilir','Kısmen geri döndürülebilir','Geri döndürülemez'];
+const ACT_ST=['Planlandı','Devam ediyor','Tamamlandı','Ertelendi','İptal'];
+const ENTRY_T=['Soru','İtiraz','Destek gerekçesi','Yanıt','Yeni bilgi ihtiyacı','Uzlaşma önerisi'];
+const CHECK=['Değerlendirilmedi','Dayanaklı','Kısmen dayanaklı','Dayanaksız','Yetki sınırını aşıyor'];
+const OUTPUTS=['Yönetici özeti','Sekiz adımın tamamı','Rol görüşleri ve tartışma özeti','Seçenek karşılaştırma tablosu','Risk ve belirsizlik listesi','Karar önerisi','Eylem takip çizelgesi','Kapanış ve öğrenme notu'];
+const URG=['Belirtilmedi','Düşük','Orta','Yüksek','Acil'];
+
+/* ============ Durum ============ */
+let cases=[];
+const st={view:'list',cid:null,tid:null,step:'s1',tab:'konular',wiz:0,q:'',fs:'Tümü',debTab:'roller',sel:new Set(),suggest:null,roleSug:null,newRole:{name:'',context:''},split:null,roundFocus:'',rep:null,repHtml:'',actF:'Açık',confirm:null,loading:true,loadErr:''};
+let S=null,DL=null,DICT=null,aiDenied=false,busy=null;
+const dict={state:'idle',partial:'',buf:'',consent:false,cid:null,reason:''};
+const cur=()=>cases.find(c=>c.id===st.cid);
+const topicOf=(c,id)=>c?.topics.find(t=>t.id===id);
+
+function newCase(){return{id:uid(),title:'',inst:'',unit:'',date:'',narrative:'',decision:'',authority:'',people:'',deadlines:'',urgency:'Belirtilmedi',docs:'',outputs:['Yönetici özeti','Karar önerisi','Eylem takip çizelgesi'],masks:[],maskAI:true,maskReport:false,retainUntil:'',topics:[],history:[],createdAt:now(),updatedAt:now(),last:null,voiceUsed:false}}
+function newTopic(title='',description='',o='k'){return{id:uid(),title,description,_o:o,roles:[],
+ s1:{summary:'',decisionQuestion:'',timeline:'',missing:'',facts:[]},
+ s2:{mgmtIssue:'',authority:'',goal:'',limits:'',stakeholderNeeds:''},
+ evidence:[],evNeeds:[],positions:[],rounds:[],debSum:{common:'',disagreements:'',openQuestions:'',extraInfo:''},
+ options:[],analyses:{},
+ s6:{risks:[],assumptions:'',uncertainties:'',best:'',bestA:'',exp:'',expA:'',worst:'',worstA:'',urgency:'',affected:'',reversibility:'',infoNeeds:''},
+ s7:{optionId:'',rationale:'',basis:'',disagreements:'',uncertainties:'',approvalsNeeded:'',measures:'',approval:{status:'Onay bekliyor',by:'',title:'',date:'',note:'',snap:null}},
+ s8:{documents:[],actions:[],communication:'',outcome:'',deviations:'',learning:'',closedAt:''},
+ done:{},upd:{}}}
+function log(c,what){c.history.unshift({at:now(),what});if(c.history.length>400)c.history.length=400}
+
+/* ============ Depolama ============ */
+const LS='kasm.vakalar.v1';
+const store={mode:'yerel',col:null,
+ async list(){if(this.col){const q=await this.col.get();return q.docs.map(d=>clone(d.data()))}
+  try{return Object.values(JSON.parse(localStorage.getItem(LS)||'{}'))}catch{return[]}},
+ async put(c){const body=clone(c);const size=JSON.stringify(body).length;if(size>250000)throw{code:'too_big'};
+  if(this.col)return this.col.doc(c.id).set(body);
+  try{const m=JSON.parse(localStorage.getItem(LS)||'{}');m[c.id]=body;localStorage.setItem(LS,JSON.stringify(m))}catch(e){throw{code:'local'}}},
+ async del(id){if(this.col)return this.col.doc(id).delete();
+  try{const m=JSON.parse(localStorage.getItem(LS)||'{}');delete m[id];localStorage.setItem(LS,JSON.stringify(m))}catch{}}};
+let saveT=null,saving=false;const dirty=new Set();
+function setSave(t,err){const e=$('#save');e.textContent=t;e.className=err?'err':''}
+function touch(c=cur(),o={}){if(!c)return;c.updatedAt=now();dirty.add(c.id);
+ if(!o.noUpd&&st.view==='topic'){const t=topicOf(c,st.tid);if(t)t.upd[st.step]=now()}
+ clearTimeout(saveT);setSave('Kaydedilmemiş değişiklik');saveT=setTimeout(flush,700)}
+async function flush(){if(saving){clearTimeout(saveT);saveT=setTimeout(flush,500);return}
+ saving=true;const ids=[...dirty];dirty.clear();let err=null;
+ if(ids.length)setSave('Kaydediliyor…');
+ for(const id of ids){const c=cases.find(x=>x.id===id);if(!c)continue;
+  if(!c.title.trim()){setSave('Kaydetmek için vaka başlığı gerekli',true);continue}
+  try{await store.put(c)}catch(e){err=e;dirty.add(id)}}
+ saving=false;
+ if(err){setSave(err.code==='too_big'?'Kaydedilemedi: vaka çok büyüdü (eski tartışma turlarını silin)':err.code==='quota_exceeded'?'Kaydedilemedi: depolama sınırı doldu':'Kaydedilemedi – değişiklikleri kaybetmemek için sayfayı kapatmayın',true);
+  if(err.code==='unavailable'){clearTimeout(saveT);saveT=setTimeout(flush,5000)}}
+ else if(ids.length&&!$('#save').classList.contains('err'))setSave('Kaydedildi · '+new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}))}
+window.addEventListener('beforeunload',e=>{if(dirty.size){e.preventDefault()}});
+
+/* ============ Bağlama (form) kayıt defteri ============ */
+let B=[],A=[];
+const act=fn=>(A.push(fn),A.length-1);
+function originTag(o){if(!o||o._o==null)return '';return o._o==='yz'?'<span class="tag ai">Yapay zekâ taslağı</span>':o._o==='yzd'?'<span class="tag ai">YZ taslağı · kullanıcı düzenledi</span>':'<span class="tag">Kullanıcı girdisi</span>'}
+function fld(o,k,label,opt={}){B.push({o,k});const i=B.length-1,id='f'+i,v=o[k]??'',dis=opt.dis?'disabled':'';let inp;
+ if(opt.sel)inp=`<select id="${id}" data-b="${i}" ${opt.rr?'data-rr="1"':''} ${dis}>${opt.sel.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('')}</select>`;
+ else if(opt.rows)inp=`<textarea id="${id}" data-b="${i}" rows="${opt.rows}" placeholder="${esc(opt.ph||'')}" ${dis}>${esc(v)}</textarea>`;
+ else inp=`<input id="${id}" data-b="${i}" type="${opt.type||'text'}" value="${esc(v)}" placeholder="${esc(opt.ph||'')}" ${dis}>`;
+ const miss=opt.miss&&!String(v).trim()?' <span class="tag miss">Eksik</span>':'';
+ return `<label class="fld ${opt.cls||''}" for="${id}"><span>${esc(label)}${opt.req?' <i class="req">*</i>':''}${miss}</span>${inp}${opt.hint?`<small>${esc(opt.hint)}</small>`:''}</label>`}
+document.addEventListener('input',e=>{const el=e.target;
+ if(el.id==='q'){st.q=el.value;render();const q=$('#q');q.focus();q.setSelectionRange(q.value.length,q.value.length);return}
+ if(el.id==='dictBuf'){dict.buf=el.value;return}
+ if(el.id==='rep'){st.repHtml=el.innerHTML;return}
+ if(el.dataset.n!=null){const r=B[el.dataset.n];r.o[r.k]=el.value;return}
+ const b=el.dataset.b;if(b==null)return;const r=B[b];r.o[r.k]=el.type==='checkbox'?el.checked:el.value;if(r.o._o==='yz')r.o._o='yzd';touch()});
+document.addEventListener('change',e=>{const el=e.target;if(el.tagName==='SELECT'&&el.dataset.b!=null&&el.dataset.rr!=null)render();
+ if(el.id==='impf'&&el.files[0])importJSON(el.files[0])});
+document.addEventListener('click',async e=>{const el=e.target.closest('[data-a]');if(!el||el.disabled)return;e.preventDefault();
+ const fn=A[el.dataset.a];if(!fn)return;const y=scrollY;const r=fn(el,e);const res=r instanceof Promise?await r:r;if(res!==false){render();scrollTo(0,y)}});
+$('#home').onclick=()=>go({view:'list',cid:null});
+
+/* ============ Yönlendirme ============ */
+function go(p){Object.assign(st,p);if(st.view==='list')st.cid=null;
+ const c=cur();if(c&&st.view==='topic'){c.last={tid:st.tid,step:st.step};touch(c,{noUpd:true})}
+ const h=st.cid?'v-'+st.cid:'vakalar';if(location.hash.slice(1)!==h)history.replaceState(null,'','#'+h);
+ render();scrollTo(0,0)}
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h.startsWith('v-')){const c=cases.find(x=>x.id===h.slice(2));if(c)go({view:'case',cid:c.id,tab:'konular'})}else go({view:'list'})});
+
+/* ============ Hesaplamalar ============ */
+function stale(t,k){const i=STEPS.findIndex(s=>s.k===k);if(!t.done[k])return false;return STEPS.slice(0,i).some(s=>t.upd[s.k]&&t.upd[s.k]>t.done[k])}
+const prog=t=>STEPS.filter(s=>t.done[s.k]).length;
+const approved=t=>t.s7.approval.status==='Onaylandı';
+const overdue=a=>a.due&&a.due<today()&&!['Tamamlandı','İptal'].includes(a.status);
+function caseStatus(c){if(!c.topics.length)return 'Taslak';
+ if(c.topics.every(t=>t.s8.closedAt))return 'Kapandı';
+ if(c.topics.some(t=>t.s7.optionId&&!approved(t)))return 'Onay bekliyor';
+ if(c.topics.every(approved))return 'Uygulamada';
+ return 'Analizde'}
+const allActions=c=>c.topics.flatMap(t=>t.s8.actions.map(a=>({a,t})));
+const expired=c=>c.retainUntil&&c.retainUntil<today();
+const rn=(t,id)=>t.roles.find(r=>r.id===id)?.name||'(silinmiş rol)';
+const optT=(t,id)=>t.options.find(o=>o.id===id)?.title||'';
+function maskT(c,s){let out=String(s);for(const m of c.masks){if(m.real&&m.real.trim().length>1)out=out.split(m.real.trim()).join(m.mask||'[maskelendi]')}return out}
+
+/* ============ Yapay zekâ ============ */
+const SYS=`Sen KASM (Karar Anı Simülasyon Modeli) karar destek uygulamasının taslak üretme motorusun. Kullanıcı Türkiye'de kurumsal bir yapıda çalışıyor.
+KURALLAR:
+- Türkçe, açık, kurumsal ve kısa yaz.
+- Bilgi uydurma. Bağlamda bulunmayan olay, kişi, tarih, sayı, belge, mevzuat maddesi, karar veya kaynak ekleme. Eksik olanı "eksik", doğrulanmamış olanı "doğrulanmadı", tahmin edileni "varsayım" diye açıkça yaz.
+- Mevzuat maddesi numarası veya içtihat atfı yazma; gerekiyorsa "ilgili mevzuat yetkili uzman tarafından teyit edilmeli" de.
+- Hukuki, iş ve sosyal güvenlik, İSG, çocuk güvenliği veya KVKK konularında kesin hüküm verme.
+- Rol görüşleri SİMÜLASYONDUR: gerçek kişiler adına söz verme, taahhütte bulunma; kamu kurumu rolü resmî görüş veya karar bildiremez.
+- Yapay uzlaşma üretme; görüş ayrılıklarını olduğu gibi göster.
+- Kararı sen vermezsin; yalnızca gerekçeli öneri ve seçenek sunarsın. Nihai kararı yetkili kişi verir.
+- Kişisel veri isteme ve yeni kişisel veri üretme; maskelenmiş ifadeleri olduğu gibi kullan.`;
+async function runAI(label,task,schema,c,t,extra=''){
+ if(!S||aiDenied){toast('Yapay zekâ bu görünümde kullanılamıyor. Alanları elle doldurabilirsiniz.');return null}
+ const ac=new AbortController();busy={label,ac};renderOvl();
+ try{const input=`${SYS}\n\nGÖREV:\n${task}\n${extra?'\nKULLANICININ EK YÖNLENDİRMESİ:\n'+extra+'\n':''}\nYANIT BİÇİMİ: Yalnızca aşağıdaki yapıya uyan geçerli JSON döndür; açıklama ekleme.\n${schema}\n\nBAĞLAM (kişisel bilgiler maskelenmiş olabilir):\n${c.maskAI?maskT(c,JSON.stringify(ctx(c,t))):JSON.stringify(ctx(c,t))}`;
+  const v=await S.json(input,{signal:ac.signal,modelTier:'default',cache:false});log(c,'Yapay zekâ taslağı üretildi: '+label);return v}
+ catch(e){if(ac.signal.aborted)toast('İşlem iptal edildi.');else if(e?.code==='not_granted'){aiDenied=true;toast('Yapay zekâ kullanımına izin verilmedi. Uygulama elle kullanılmaya devam eder.')}
+  else if(e?.code==='rate_limited')toast('Kısa sürede çok istek gönderildi. Bir süre sonra tekrar deneyin.');else toast('Yapay zekâ yanıtı alınamadı. Tekrar deneyebilir veya elle doldurabilirsiniz.');return null}
+ finally{busy=null;renderOvl()}}
+function strip(o){if(Array.isArray(o))return o.map(strip);if(o&&typeof o==='object'){const r={};for(const[k,v]of Object.entries(o)){if(k.startsWith('_')||k==='id'||k==='roleId'||k==='snap'||v===''||v==null||(Array.isArray(v)&&!v.length))continue;r[k]=strip(v)}return r}return o}
+function ctx(c,t){const o={vaka:strip({baslik:c.title,kurum:c.inst,birim:c.unit,donem:c.date,anlatim:c.narrative,verilecekKarar:c.decision,yetkiliKisiVeyaKurul:c.authority,ilgiliKisilerVeGruplar:c.people,surelerVeAciliyet:[c.deadlines,c.urgency!=='Belirtilmedi'?'Aciliyet: '+c.urgency:''].filter(Boolean).join(' / '),mevcutBelgeler:c.docs}),digerKonular:c.topics.filter(x=>x!==t).map(x=>x.title)};
+ if(t)o.konu=strip({baslik:t.title,aciklama:t.description,roller:t.roles.map(r=>({ad:r.name,baglam:r.context})),senaryo:t.s1,yonetimBeklentisi:t.s2,dayanaklar:t.evidence,eksikDayanaklar:t.evNeeds,
+  simuleRolGorusleri:t.positions.map(p=>({rol:rn(t,p.roleId),...strip(p)})),tartismaTurlari:t.rounds.map(r=>({tur:r.n,odak:r.focus,kayitlar:r.entries.map(e=>({konusan:e.speaker,tur:e.type,metin:e.text,kanitKontrolu:e.check}))})),
+  moderatorOzeti:t.debSum,secenekler:t.options,secenekAnalizleri:Object.entries(t.analyses).map(([id,a])=>({secenek:optT(t,id),...strip(a)})),analitikDegerlendirme:t.s6,
+  kararOnerisi:t.s7.optionId?{secenek:optT(t,t.s7.optionId),...strip(t.s7)}:undefined});
+ return o}
+
+/* ============ Arayüz parçaları ============ */
+function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.append(d);setTimeout(()=>d.remove(),4200)}
+function renderOvl(){const o=$('#ovl');let h='';
+ if(busy)h+=`<div class="busy" role="status"><span class="pulse"></span><span>${esc(busy.label)} hazırlanıyor… Taslak, siz kaydedip düzenleyene kadar yalnızca öneridir.</span><span class="sp"></span><button class="sm" id="cancelAI">İptal</button></div>`;
+ if(st.confirm)h+=`<div class="modal" role="dialog" aria-modal="true"><div class="card"><h3>${esc(st.confirm.title||'Onaylıyor musunuz?')}</h3><p>${esc(st.confirm.msg)}</p><div class="row" style="margin-top:14px"><span class="sp"></span><button id="cNo">Vazgeç</button><button class="pri" id="cYes">${esc(st.confirm.yes||'Evet')}</button></div></div></div>`;
+ o.innerHTML=h;
+ if(busy)$('#cancelAI').onclick=()=>busy?.ac.abort();
+ if(st.confirm){$('#cNo').onclick=()=>{st.confirm=null;renderOvl()};$('#cYes').onclick=async()=>{const f=st.confirm.fn;st.confirm=null;renderOvl();await f();render()};$('#cYes').focus()}}
+function ask(msg,fn,yes='Evet',title){st.confirm={msg,fn,yes,title};renderOvl();return false}
+const aiBtn=(label,fn,extraCls='')=>S&&!aiDenied?`<button class="ai ${extraCls}" data-a="${act(fn)}" ${busy?'disabled':''}>${esc(label)}</button>`:'';
+const aiOff=()=>!S||aiDenied?'<p class="note small">Yapay zekâ taslakları bu görünümde kullanılamıyor; tüm alanlar elle doldurulabilir.</p>':'';
+function delBtn(list,item,c,what='Bu kayıt'){return `<button class="sm warn" data-a="${act(()=>ask(what+' silinecek.',()=>{list.splice(list.indexOf(item),1);log(c,what+' silindi');touch(c)},'Sil'))}">Sil</button>`}
+function setO(o,src){o._o=src;return o}
+
+/* ============ Görünümler ============ */
+function render(){B=[];A=[];const v=st.view;let h='';
+ if(st.loading)h=`<section class="band"><div class="wrap"><p class="muted">Vakalar yükleniyor…</p></div></section>`;
+ else if(st.loadErr)h=`<section class="band"><div class="wrap"><div class="note red">${esc(st.loadErr)}</div><button class="pri" data-a="${act(()=>{load();return false})}">Yeniden dene</button></div></section>`;
+ else if(v==='list')h=vList();else if(v==='wiz')h=vWiz();else if(v==='case')h=vCase();else if(v==='topic')h=vTopic();else if(v==='settings')h=vSettings();
+ $('#app').innerHTML=h;renderOvl()}
+
+function vList(){const fs=['Tümü','Taslak','Analizde','Onay bekliyor','Uygulamada','Kapandı'];
+ const q=st.q.toLocaleLowerCase('tr');
+ const list=cases.filter(c=>(st.fs==='Tümü'||caseStatus(c)===st.fs)&&(!q||(c.title+' '+c.inst+' '+c.unit).toLocaleLowerCase('tr').includes(q))).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
+ const acts=cases.flatMap(allActions);
+ const k=[['Toplam vaka',cases.length],['Onay bekleyen',cases.filter(c=>caseStatus(c)==='Onay bekliyor').length],['Açık eylem',acts.filter(x=>!['Tamamlandı','İptal'].includes(x.a.status)).length],['Geciken eylem',acts.filter(x=>overdue(x.a)).length,1],['Saklama süresi dolan',cases.filter(expired).length,1]];
+ const resume=cases.filter(c=>c.last).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt))[0];
+ return `<section class="band"><div class="wrap">
+ <div class="row"><h1>Vakalar</h1><span class="sp"></span><button data-a="${act(()=>go({view:'settings'}))}">Veri ve gizlilik</button><button class="pri" data-a="${act(()=>{const c=newCase();cases.push(c);go({view:'wiz',cid:c.id,wiz:0})})}">Yeni vaka</button></div>
+ <p class="muted">Her vaka sekiz aşamada ve konu bazlı rol tartışmasıyla incelenir. Uygulama karar vermez; yetkili kişinin kararını destekler.</p>
+ <div class="kpis">${k.map(([l,n,r])=>`<div class="kpi ${r&&n?'red':''}"><b>${n}</b><span class="small">${l}</span></div>`).join('')}</div>
+ ${resume?`<div class="note">Kaldığınız yer: <b>${esc(resume.title)}</b> — ${esc(topicOf(resume,resume.last.tid)?.title||'')} <button class="sm" data-a="${act(()=>{const t=topicOf(resume,resume.last.tid);t?go({view:'topic',cid:resume.id,tid:t.id,step:resume.last.step}):go({view:'case',cid:resume.id,tab:'konular'})})}">Devam et</button></div>`:''}
+ <div class="row" style="margin:14px 0"><input id="q" type="search" placeholder="Başlık, kurum veya birim ara" value="${esc(st.q)}" style="max-width:360px" aria-label="Vaka ara">
+ <div class="chips">${fs.map(f=>`<button class="chip sm ${st.fs===f?'on':''}" data-a="${act(()=>{st.fs=f})}">${f}</button>`).join('')}</div></div>
+ ${list.length?`<div class="grid">${list.map(c=>{const p=c.topics.length?Math.round(c.topics.reduce((s,t)=>s+prog(t),0)/(c.topics.length*9)*100):0;const s=caseStatus(c);
+  return `<button class="card caseCard" data-a="${act(()=>go({view:c.topics.length||c.narrative?'case':'wiz',cid:c.id,tab:'konular',wiz:0}))}">
+  <div class="row"><span class="tag ${s==='Onay bekliyor'?'miss':s==='Uygulamada'||s==='Kapandı'?'ok':'dark'}">${s}</span>${expired(c)?'<span class="tag miss">Saklama süresi doldu</span>':''}</div>
+  <h3>${esc(c.title||'Başlıksız vaka')}</h3><span class="small muted">${esc([c.inst,c.unit].filter(Boolean).join(' · ')||'Kurum belirtilmedi')}</span>
+  <span class="small">${c.topics.length} konu · ilerleme %${p}</span><div class="bar"><i style="width:${p}%"></i></div>
+  <span class="small muted">Son güncelleme: ${fmt(c.updatedAt)}</span></button>`}).join('')}</div>`
+ :`<div class="panel"><h2>${cases.length?'Filtreye uyan vaka yok':'Henüz vaka yok'}</h2><p>Yeni vaka açarak olayı yazarak veya sesle anlatın. Uygulama konu başlıkları önerir; her konu için ilgili rolleri seçip yapılandırılmış tartışma yürütürsünüz.</p></div>`}
+ </div></section>`}
+
+function vSettings(){return `<section class="band"><div class="wrap" style="max-width:820px">
+ <button class="sm" data-a="${act(()=>go({view:'list'}))}">← Vakalar</button>
+ <h1 style="margin-top:12px">Veri ve gizlilik</h1>
+ <div class="panel" style="margin-top:16px"><h3>Kayıt yeri</h3><p>${store.col?'Vakalarınız bu uygulamanın veri deposunda, <b>yalnızca sizin hesabınıza özel</b> bir alanda saklanır. Uygulamanın sahibi dahil başka kullanıcılar bu alanı okuyamaz.':'Vakalarınız şu an <b>yalnızca bu tarayıcıda</b> saklanıyor (oturum açılmadığı veya kalıcı depo kullanılamadığı için). Tarayıcı verisi silinirse vakalar da silinir; düzenli yedek alın.'}</p></div>
+ <div class="panel" style="margin-top:12px"><h3>Yapay zekâ ve ses</h3><p>Yapay zekâ taslakları yalnızca siz düğmeye bastığınızda üretilir. Gönderilen metinde vaka bilgilerinde tanımladığınız maskeler uygulanır. Sesli girişte uygulama ses dosyası saklamaz; konuşmanız metne çevrilir, metin dökümünü siz onaylamadan vakaya eklenmez.</p></div>
+ <div class="panel" style="margin-top:12px"><h3>Saklama ve silme</h3><p>Her vaka için saklama bitiş tarihi tanımlayabilirsiniz (Vaka bilgileri sekmesi). Süresi dolan vakalar listede işaretlenir.</p>
+ <div class="row" style="margin-top:10px"><button data-a="${act(()=>{const n=cases.filter(expired);if(!n.length){toast('Saklama süresi dolan vaka yok.');return false}return ask(n.length+' vaka kalıcı olarak silinecek.',async()=>{for(const c of n){await store.del(c.id)}cases=cases.filter(c=>!expired(c));toast('Süresi dolan vakalar silindi.')},'Sil')})}">Süresi dolanları sil</button>
+ <button class="warn" data-a="${act(()=>ask('Tüm vakalar ve geçmişleri kalıcı olarak silinecek. Bu işlem geri alınamaz.',async()=>{for(const c of cases)await store.del(c.id);cases=[];toast('Tüm vakalar silindi.')},'Tümünü sil','Tüm verileri sil'))}">Tüm verileri sil</button></div></div>
+ <div class="panel" style="margin-top:12px"><h3>Yedekleme</h3><p class="small muted">Yedek dosyası kişisel veri içerebilir; güvenli bir yerde saklayın.</p>
+ <div class="row"><button data-a="${act(()=>{saveFile('kasm-yedek-'+today()+'.json',JSON.stringify({surum:1,tarih:now(),vakalar:cases},null,1));return false})}" ${DL?'':'disabled'}>Yedeği indir (.json)</button>
+ <label class="btn" for="impf">Yedekten geri yükle</label><input id="impf" type="file" accept=".json,application/json" hidden></div>
+ ${DL?'':'<p class="small muted">Dosya indirme bu görünümde kullanılamıyor.</p>'}</div>
+ </div></section>`}
+async function importJSON(f){try{const d=JSON.parse(await f.text());const v=arr(d.vakalar);let n=0;for(const c of v){if(!c?.id||!Array.isArray(c.topics))continue;const i=cases.findIndex(x=>x.id===c.id);if(i>=0)cases[i]=c;else cases.push(c);dirty.add(c.id);n++}await flush();toast(n+' vaka geri yüklendi.');render()}catch{toast('Yedek dosyası okunamadı.')}}
+
+/* ---- Yeni vaka sihirbazı ---- */
+function voiceBox(c){if(!DICT)return `<p class="small muted">Sesli giriş bu tarayıcıda veya görünümde desteklenmiyor. Metin girişiyle tüm işlevler kullanılabilir.</p>`;
+ const mine=dict.cid===c.id;
+ if(dict.state==='listening'&&mine)return `<div class="panel"><div class="row"><span class="pulse"></span><b>Dinleniyor…</b><span class="sp"></span><button class="pri" data-a="${act(async()=>{try{await DICT.stop()}catch{}})}">Kaydı durdur</button></div><div class="live" id="dictLive" aria-live="polite">${esc(dict.buf+(dict.partial?' '+dict.partial:''))}</div></div>`;
+ if(dict.buf&&mine)return `<div class="panel"><h3>Metin dökümünü kontrol edin</h3><p class="small">Döküm aşağıdadır. Düzeltip onaylamadan vaka anlatımına eklenmez ve analizde kullanılmaz.</p>
+  <textarea id="dictBuf" rows="6">${esc(dict.buf)}</textarea><div class="row" style="margin-top:8px"><button class="pri" data-a="${act(()=>{c.narrative=(c.narrative?c.narrative.trim()+'\n\n':'')+dict.buf.trim();dict.buf='';c.voiceUsed=true;log(c,'Sesli döküm kullanıcı tarafından onaylanıp anlatıma eklendi');touch(c)})}">Dökümü onayla ve anlatıma ekle</button><button data-a="${act(()=>startDict(c))}">Kayda devam et</button><button class="warn" data-a="${act(()=>{dict.buf=''})}">Dökümü sil</button></div></div>`;
+ if(st.voiceAsk===c.id)return `<div class="panel"><h3>Mikrofon kullanımı</h3><p class="small">Kayda başladığınızda tarayıcı veya uygulama mikrofon izni ister. Konuşmanız metne dönüştürülür; bu uygulama ses dosyası saklamaz. Oluşan metni önce siz görür, düzeltir ve onaylarsınız. Kişi adları yerine rol kullanmanız önerilir.</p><div class="row"><button class="pri" data-a="${act(()=>{dict.consent=true;st.voiceAsk=null;startDict(c)})}">İzin ver ve kaydı başlat</button><button data-a="${act(()=>{st.voiceAsk=null})}">Vazgeç</button></div></div>`;
+ return `<div class="row"><button data-a="${act(()=>{if(dict.consent)startDict(c);else st.voiceAsk=c.id})}">● Sesle anlat</button>${dict.reason==='denied'?'<span class="small muted">Mikrofon izni verilmedi; metin girişiyle devam edebilirsiniz.</span>':''}</div>`}
+function startDict(c){dict.cid=c.id;dict.partial='';dict.reason='';try{DICT.start().catch(e=>{dict.state='idle';dict.reason=e?.code==='not_granted'?'denied':'';render()});dict.state='listening'}catch{dict.state='idle'}}
+
+function vWiz(){const c=cur();if(!c)return vList();const w=st.wiz;
+ const parts=['Temel bilgiler','Olay ve karar','Taraflar, kaynaklar, gizlilik'];
+ let body='';
+ if(w===0)body=`${fld(c,'title','Vaka başlığı',{req:1,ph:'Örn. Temizlik personelinin iş kazası bildirimi'})}<div class="g2">${fld(c,'inst','Kurum')}${fld(c,'unit','İlgili birim')}</div><div class="g2">${fld(c,'date','Olay tarihi veya değerlendirme dönemi',{ph:'Örn. 12.11.2026 veya 2026 güz dönemi'})}${fld(c,'authority','Kararı vermeye yetkili kişi veya kurul',{miss:1})}</div>`;
+ if(w===1)body=`${fld(c,'narrative','Olayın anlatımı',{rows:9,req:1,ph:'Ne oldu, ne zaman, kimler ilgili, şu an durum ne? Bilmediğiniz noktaları da yazın.',hint:'Kişi adları yerine rol kullanabilirsiniz (ör. “Çalışan A”).'})}${voiceBox(c)}<div style="height:12px"></div>${fld(c,'decision','Verilecek karar',{rows:3,ph:'Yönetimin karar vermesi gereken soru nedir?',miss:1})}`;
+ if(w===2)body=`${fld(c,'people','İlgili kişiler ve etkilenen gruplar',{rows:3,hint:'Rol veya grup adıyla yazmanız yeterli.'})}<div class="g2">${fld(c,'deadlines','Bilinen süreler',{rows:2,ph:'Bildirim, itiraz, yanıt süreleri vb.'})}${fld(c,'urgency','Aciliyet',{sel:URG})}</div>${fld(c,'docs','Mevcut belgeler, kaynaklar ve kanıtlar',{rows:3,hint:'Ayrıntılı dayanak kaydı 3. adımda yapılır.'})}
+ <fieldset class="fld" style="border:0;padding:0"><span style="font-weight:600;font-size:14px">İstenen çıktı türü</span><div class="chips" style="margin-top:6px">${OUTPUTS.map(o=>`<button class="chip sm ${c.outputs.includes(o)?'on':''}" aria-pressed="${c.outputs.includes(o)}" data-a="${act(()=>{const i=c.outputs.indexOf(o);i>=0?c.outputs.splice(i,1):c.outputs.push(o);touch(c)})}">${esc(o)}</button>`).join('')}</div></fieldset>
+ ${maskEditor(c)}${fld(c,'retainUntil','Saklama bitiş tarihi (isteğe bağlı)',{type:'date',hint:'Bu tarihten sonra vaka “saklama süresi doldu” olarak işaretlenir.'})}`;
+
+ return `<section class="band"><div class="wrap" style="max-width:820px">
+ <button class="sm" data-a="${act(()=>{if(!c.title.trim()&&!c.narrative.trim())cases=cases.filter(x=>x!==c);go({view:'list'})})}">← Vakalar</button>
+ <h1 style="margin-top:12px">${c.topics.length||c.createdAt!==c.updatedAt&&c.title?'Vaka bilgileri':'Yeni vaka'}</h1>
+ <div class="wiz">${parts.map((p,i)=>`<span class="${i<=w?'on':''}" title="${p}"></span>`).join('')}</div>
+ <p class="muted">Bölüm ${w+1}/3 · ${parts[w]}. Bilgiler siz yazdıkça kaydedilir.</p>${body}
+ <div class="foot">${w?`<button data-a="${act(()=>{st.wiz--})}">Geri</button>`:''}<span class="sp"></span>
+ ${w<2?`<button class="pri" data-a="${act(()=>{if(w===0?!c.title.trim():!c.narrative.trim()){toast(w===0?'Devam etmek için vaka başlığı girin.':'Devam etmek için olay anlatımı girin veya sesli dökümü onaylayın.');return false}st.wiz++;touch(c,{noUpd:1})})}">İleri</button>`:`<button class="pri" data-a="${act(()=>{if(!c.history.length)log(c,'Vaka oluşturuldu');touch(c);go({view:'case',tab:'konular'})})}">Kaydet ve konulara geç</button>`}</div>
+ 
+ </div></section>`}
+function maskEditor(c){return `<div class="panel" style="margin:6px 0 14px"><h3>Kişi bilgisi maskeleme</h3><p class="small muted">Metinlerde geçen gerçek adları bir rol etiketiyle değiştirin. Maskeler yapay zekâya giden her metne uygulanır; istenirse raporlara da uygulanır.</p>
+ ${c.masks.map(m=>`<div class="g2" style="align-items:end">${fld(m,'real','Metindeki ifade')}<div class="row" style="align-items:end;margin-bottom:12px">${fld(m,'mask','Yerine',{cls:'sp'})}${delBtn(c.masks,m,c,'Maske')}</div></div>`).join('')}
+ <div class="row"><button class="sm" data-a="${act(()=>{c.masks.push({real:'',mask:'Kişi '+String.fromCharCode(65+c.masks.length)});touch(c)})}">Maske ekle</button>
+ <label class="row small"><input type="checkbox" data-b="${B.push({o:c,k:'maskAI'})-1}" ${c.maskAI?'checked':''}> Yapay zekâya gönderirken uygula</label>
+ <label class="row small"><input type="checkbox" data-b="${B.push({o:c,k:'maskReport'})-1}" ${c.maskReport?'checked':''}> Raporlarda uygula</label></div></div>`}
+
+/* ---- Vaka görünümü ---- */
+function vCase(){const c=cur();if(!c)return vList();const tabs=[['konular','Konu başlıkları'],['eylemler','Eylem takibi'],['rapor','Rapor ve dışa aktarma'],['bilgi','Vaka bilgileri'],['gecmis','İşlem geçmişi']];
+ let b='';if(st.tab==='konular')b=tTopics(c);if(st.tab==='eylemler')b=tActions(c);if(st.tab==='rapor')b=tReport(c);if(st.tab==='bilgi')b=tInfo(c);if(st.tab==='gecmis')b=tHist(c);
+ return `<section class="band"><div class="wrap"><button class="sm" data-a="${act(()=>go({view:'list'}))}">← Vakalar</button>
+ <div class="row" style="margin-top:12px"><h1>${esc(c.title)}</h1><span class="tag dark">${caseStatus(c)}</span></div>
+ <p class="muted">${esc([c.inst,c.unit,c.date].filter(Boolean).join(' · '))}${c.authority?' · Yetkili: '+esc(c.authority):' · <span class="tag miss">Karar yetkilisi belirtilmedi</span>'}</p>
+ <nav class="tabs">${tabs.map(([k,l])=>`<button class="${st.tab===k?'on':''}" data-a="${act(()=>{st.tab=k})}">${l}</button>`).join('')}</nav>${b}</div></section>`}
+
+function tTopics(c){
+ const sugg=st.suggest&&st.suggest.cid===c.id?`<div class="panel" style="margin-bottom:16px"><div class="row"><h3>Önerilen konu başlıkları</h3><span class="tag ai">Yapay zekâ önerisi</span></div><p class="small muted">İstediğinizi seçin, başlıkları düzeltin ve ekleyin.</p>
+  <div class="list">${st.suggest.items.map(s=>`<div class="item"><label class="row"><input type="checkbox" data-a="${act(()=>{s.sel=!s.sel})}" ${s.sel?'checked':''}><b>Ekle</b></label>${(B.push({o:s,k:'title'}),`<input data-n="${B.length-1}" value="${esc(s.title)}" style="margin:8px 0" aria-label="Konu başlığı">`)}<p class="small">${esc(s.description)}</p>${s.why?`<p class="small muted">Gerekçe: ${esc(s.why)}</p>`:''}</div>`).join('')}</div>
+  <div class="row" style="margin-top:12px"><button class="pri" data-a="${act(()=>{const add=st.suggest.items.filter(s=>s.sel&&s.title.trim());add.forEach(s=>c.topics.push(newTopic(s.title.trim(),s.description,'yz')));log(c,add.length+' önerilen konu eklendi');st.suggest=null;touch(c,{noUpd:1})})}">Seçilenleri ekle</button><button data-a="${act(()=>{st.suggest=null})}">Kapat</button></div></div>`:'';
+ const sel=[...st.sel].filter(id=>topicOf(c,id));
+ return `${!c.narrative.trim()?`<div class="note red">Olay anlatımı boş. Konu önerisi için önce <b>Vaka bilgileri</b> sekmesinden anlatımı girin.</div>`:''}
+ ${dict.buf&&dict.cid===c.id?'<div class="note red">Onay bekleyen bir sesli döküm var. Vaka bilgileri sekmesinde kontrol edip onaylayın.</div>':''}
+ <div class="row" style="margin-bottom:14px">${aiBtn('Anlatımdan konu öner',async()=>{if(!c.narrative.trim()){toast('Önce olay anlatımını girin.');return false}
+  const v=await runAI('Konu başlıkları','Vaka anlatımını incele ve ayrı ayrı karar veya inceleme gerektiren alt konu başlıklarını öner (genellikle 1–5). Mevcut konuları tekrar etme. Her başlık kısa ve somut olsun.','{"konular":[{"baslik":"","aciklama":"bir-iki cümle","gerekce":"neden ayrı konu"}]}',c,null);
+  if(v)st.suggest={cid:c.id,items:arr(v.konular).map(k=>({title:str(k.baslik),description:str(k.aciklama),why:str(k.gerekce),sel:true}))}})}
+ <button class="pri" data-a="${act(()=>{const t=newTopic('Yeni konu');c.topics.push(t);st.editT=t.id;log(c,'Konu eklendi');touch(c,{noUpd:1})})}">Konu ekle</button>
+ ${sel.length>1?`<button data-a="${act(()=>mergeTopics(c,sel))}">Seçilen ${sel.length} konuyu birleştir</button>`:''}</div>
+ ${aiOff()}${sugg}
+ ${c.topics.length?`<div class="grid">${c.topics.map(t=>topicCard(c,t)).join('')}</div>`:`<div class="panel"><h3>Henüz konu yok</h3><p>Bir vaka birden fazla konu içerebilir; her konunun rolleri, dayanakları, tartışması ve sonucu ayrı tutulur.</p></div>`}`}
+function topicCard(c,t){const p=prog(t);
+ if(st.editT===t.id)return `<div class="card">${fld(t,'title','Konu başlığı',{req:1})}${fld(t,'description','Açıklama',{rows:3})}<div class="row"><button class="pri sm" data-a="${act(()=>{st.editT=null;log(c,'Konu düzenlendi: '+t.title)})}">Tamam</button></div></div>`;
+ if(st.split?.tid===t.id)return `<div class="card"><h3>Konuyu böl</h3><p class="small muted">Mevcut senaryo, roller ve dayanaklar iki konuya kopyalanır; tartışma ve seçenekler ilk konuda kalır.</p>${fld(st.split,'a','1. konu başlığı')}${fld(st.split,'b','2. konu başlığı')}
+  <div class="row"><button class="pri sm" data-a="${act(()=>{const s=st.split;if(!s.a.trim()||!s.b.trim()){toast('İki başlığı da girin.');return false}const n=newTopic(s.b.trim(),t.description,'k');n.roles=clone(t.roles);n.s1=clone(t.s1);n.s2=clone(t.s2);n.evidence=clone(t.evidence);t.title=s.a.trim();c.topics.splice(c.topics.indexOf(t)+1,0,n);log(c,'Konu ikiye bölündü: '+t.title+' / '+n.title);st.split=null;touch(c,{noUpd:1})})}">Böl</button><button class="sm" data-a="${act(()=>{st.split=null})}">Vazgeç</button></div></div>`;
+ return `<div class="card"><div class="row"><label class="row small"><input type="checkbox" aria-label="Birleştirmek için seç" data-a="${act(()=>{st.sel.has(t.id)?st.sel.delete(t.id):st.sel.add(t.id)})}" ${st.sel.has(t.id)?'checked':''}></label>${originTag(t)}${approved(t)?'<span class="tag ok">Karar onaylandı</span>':t.s7.optionId?'<span class="tag miss">Onay bekliyor</span>':''}${t.s8.closedAt?'<span class="tag ok">Kapandı</span>':''}</div>
+ <h3 style="margin:8px 0 4px">${esc(t.title||'Başlıksız konu')}</h3><p class="small muted">${esc(t.description)}</p>
+ <p class="small">${t.roles.length} rol · ${t.evidence.length} dayanak · ${t.options.length} seçenek · ${p}/9 adım</p><div class="bar"><i style="width:${p/9*100}%"></i></div>
+ <div class="row" style="margin-top:12px"><button class="pri sm" data-a="${act(()=>go({view:'topic',tid:t.id,step:STEPS.find(s=>!t.done[s.k])?.k||'s8'}))}">Çalışma alanını aç</button>
+ <button class="sm" data-a="${act(()=>{st.editT=t.id})}">Düzenle</button><button class="sm" data-a="${act(()=>{st.split={tid:t.id,a:t.title+' (1)',b:t.title+' (2)'}})}">Böl</button>${delBtn(c.topics,t,c,'“'+t.title+'” konusu')}</div></div>`}
+function mergeTopics(c,ids){const ts=ids.map(id=>topicOf(c,id));const base=ts[0];
+ return ask(ts.length+' konu “'+base.title+'” altında birleştirilecek. Roller, olgular, dayanaklar, seçenekler ve tartışmalar aktarılır.',()=>{
+ for(const o of ts.slice(1)){base.title+=' + '+o.title;base.description=[base.description,o.description].filter(Boolean).join('\n');
+  for(const r of o.roles){const ex=base.roles.find(x=>x.name===r.name);if(!ex)base.roles.push(r);else{o.positions.forEach(p=>{if(p.roleId===r.id)p.roleId=ex.id})}}
+  base.positions.push(...o.positions.filter(p=>!base.positions.some(b=>b.roleId===p.roleId)));
+  base.s1.facts.push(...o.s1.facts);base.evidence.push(...o.evidence);base.evNeeds.push(...o.evNeeds);base.options.push(...o.options);Object.assign(base.analyses,o.analyses);base.s6.risks.push(...o.s6.risks);base.s8.actions.push(...o.s8.actions);base.s8.documents.push(...o.s8.documents);
+  o.rounds.forEach(r=>{r.n=base.rounds.length+1;base.rounds.push(r)});c.topics.splice(c.topics.indexOf(o),1)}
+ base.done={};st.sel.clear();log(c,'Konular birleştirildi: '+base.title);touch(c,{noUpd:1})},'Birleştir')}
+
+function tInfo(c){return `<div style="max-width:820px">${fld(c,'title','Vaka başlığı',{req:1})}<div class="g2">${fld(c,'inst','Kurum')}${fld(c,'unit','İlgili birim')}</div><div class="g2">${fld(c,'date','Olay tarihi veya değerlendirme dönemi')}${fld(c,'authority','Kararı vermeye yetkili kişi veya kurul',{miss:1})}</div>
+ ${fld(c,'narrative','Olayın anlatımı',{rows:9,req:1})}${voiceBox(c)}<div style="height:12px"></div>${fld(c,'decision','Verilecek karar',{rows:3,miss:1})}${fld(c,'people','İlgili kişiler ve etkilenen gruplar',{rows:3})}
+ <div class="g2">${fld(c,'deadlines','Bilinen süreler',{rows:2})}${fld(c,'urgency','Aciliyet',{sel:URG})}</div>${fld(c,'docs','Mevcut belgeler, kaynaklar ve kanıtlar',{rows:3})}${maskEditor(c)}${fld(c,'retainUntil','Saklama bitiş tarihi',{type:'date'})}
+ <div class="foot"><button class="warn" data-a="${act(()=>ask('“'+c.title+'” vakası ve tüm içeriği kalıcı olarak silinecek.',async()=>{await store.del(c.id);cases=cases.filter(x=>x!==c);dirty.delete(c.id);go({view:'list'})},'Vakayı sil'))}">Vakayı sil</button></div></div>`}
+function tHist(c){return c.history.length?`<div class="scroll"><table class="stack"><thead><tr><th>Zaman</th><th>İşlem</th></tr></thead><tbody>${c.history.map(h=>`<tr><td style="white-space:nowrap">${fmt(h.at)}</td><td>${esc(h.what)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">Henüz işlem kaydı yok.</p>'}
+function tActions(c){const fs=['Açık','Geciken','Tamamlandı','Tümü'];let l=allActions(c);
+ if(st.actF==='Açık')l=l.filter(x=>!['Tamamlandı','İptal'].includes(x.a.status));if(st.actF==='Geciken')l=l.filter(x=>overdue(x.a));if(st.actF==='Tamamlandı')l=l.filter(x=>x.a.status==='Tamamlandı');
+ return `<div class="chips" style="margin-bottom:14px">${fs.map(f=>`<button class="chip sm ${st.actF===f?'on':''}" data-a="${act(()=>{st.actF=f})}">${f}</button>`).join('')}</div>
+ ${l.length?`<div class="scroll"><table class="stack"><thead><tr><th>Eylem</th><th>Konu</th><th>Sorumlu</th><th>Hedef tarih</th><th>Durum</th><th>Tamamlanma kanıtı</th></tr></thead><tbody>${l.map(({a,t})=>`<tr><td>${esc(a.task)}${originTag(a)}</td><td>${esc(t.title)}</td><td>${a.owner?esc(a.owner):'<span class="tag miss">Eksik</span>'}</td><td style="white-space:nowrap">${a.due?fmtD(a.due):'<span class="tag miss">Eksik</span>'}${overdue(a)?' <span class="tag miss">Gecikti</span>':''}</td><td>${(B.push({o:a,k:'status'}),`<select data-b="${B.length-1}" aria-label="Durum">${ACT_ST.map(s=>`<option${s===a.status?' selected':''}>${s}</option>`).join('')}</select>`)}</td><td>${esc(a.evidence)||'<span class="muted small">—</span>'}</td></tr>`).join('')}</tbody></table></div><p class="small muted">Ayrıntılı düzenleme her konunun 8. adımındadır.</p>`:'<p class="muted">Bu filtrede eylem yok. Eylemler her konunun 8. adımında oluşturulur.</p>'}`}
+
+/* ---- Konu çalışma alanı ---- */
+function vTopic(){const c=cur(),t=topicOf(c,st.tid);if(!t)return vCase();const i=STEPS.findIndex(s=>s.k===st.step),s=STEPS[i];
+ const fns={s1:st1,s2:st2,s3:st3,deb:stDeb,s4:st4,s5:st5,s6:st6,s7:st7,s8:st8};
+ return `<section class="band"><div class="wrap"><div class="row"><button class="sm" data-a="${act(()=>go({view:'case',tab:'konular'}))}">← ${esc(c.title)}</button>
+ <span class="sp"></span><select aria-label="Konu değiştir" id="tsel" style="max-width:320px">${c.topics.map(x=>`<option value="${x.id}"${x===t?' selected':''}>${esc(x.title)}</option>`).join('')}</select></div>
+ <h1 style="margin:12px 0 4px">${esc(t.title)}</h1><p class="muted small">${prog(t)}/9 adım tamamlandı · Değişiklikler otomatik kaydedilir</p>
+ <div class="ws" style="margin-top:16px"><nav class="steps" aria-label="KASM adımları">${STEPS.map(x=>`<button class="${x.k===st.step?'on':''} ${t.done[x.k]?'done':''} ${stale(t,x.k)?'stale':''}" data-a="${act(()=>go({step:x.k}))}"><span class="n">${t.done[x.k]?'✓':x.n}</span><span class="lbl">${x.t}</span></button>`).join('')}</nav>
+ <div>${stale(t,s.k)?'<div class="note red">Önceki adımlarda bu adım tamamlandıktan sonra değişiklik yapıldı. İçeriği gözden geçirip gerekirse güncelleyin.</div>':''}${fns[s.k](c,t)}
+ <div class="foot">${i?`<button data-a="${act(()=>go({step:STEPS[i-1].k}))}">← ${STEPS[i-1].t}</button>`:''}<span class="sp"></span>
+ <button class="${t.done[s.k]?'':'pri'}" data-a="${act(()=>{if(t.done[s.k]){delete t.done[s.k];log(c,t.title+' · '+s.t+' adımı yeniden açıldı')}else{t.done[s.k]=now();log(c,t.title+' · '+s.t+' adımı tamamlandı')}touch(c,{noUpd:1})})}">${t.done[s.k]?'✓ Tamamlandı · yeniden aç':'Adımı tamamlandı işaretle'}</button>
+ ${i<8?`<button data-a="${act(()=>go({step:STEPS[i+1].k}))}">${STEPS[i+1].t} →</button>`:''}</div></div></div></div></section>`}
+document.addEventListener('change',e=>{if(e.target.id==='tsel')go({tid:e.target.value,step:'s1'})});
+const head=(t,d,ai='')=>`<div class="row" style="margin-bottom:6px"><h2>${t}</h2><span class="sp"></span>${ai}</div><p class="muted" style="margin-bottom:14px">${d}</p>${aiOff()}`;
+
+function applyObj(target,src,map){const was=target._o;let user=false,ai=false;for(const[k,sk]of Object.entries(map)){const v=str(src[sk]);if(!v)continue;if(!target[k]||was==='yz'){target[k]=v;ai=true}else user=true}if(ai)target._o=(!was||was==='yz')&&!user?'yz':'yzd'}
+function st1(c,t){const s=t.s1;const counts=FACT_KINDS.map(k=>[k,s.facts.filter(f=>f.kind===k).length]);
+ return head('1. Senaryoyu tanımla','Olayı, bağlamı, tarafları ve zaman çizelgesini yapılandırın. Somut bilgi, iddia, yorum, varsayım ve bilinmeyen bilgiyi ayırın.',aiBtn('Taslak üret',async()=>{
+  const v=await runAI('Senaryo','Bu konu için olayı yapılandır: kısa özet, karar sorusu, zaman çizelgesi ve olgu ayrıştırması. Her ifadeyi türüne göre sınıflandır: "Somut bilgi", "İddia", "Yorum", "Varsayım", "Bilinmeyen". Anlatımda olmayan olgu ekleme; bilinmeyenleri ayrıca listele.','{"ozet":"","kararSorusu":"","zamanCizelgesi":"satır satır","olgular":[{"metin":"","tur":"Somut bilgi|İddia|Yorum|Varsayım|Bilinmeyen"}],"bilinmeyenler":["..."]}',c,t);
+  if(!v)return;applyObj(s,v,{summary:'ozet',decisionQuestion:'kararSorusu',timeline:'zamanCizelgesi',missing:'bilinmeyenler'});
+  arr(v.olgular).forEach(f=>{const text=str(f.metin);if(text&&!s.facts.some(x=>x.text===text))s.facts.push({id:uid(),text,kind:FACT_KINDS.includes(f.tur)?f.tur:'Bilinmeyen',_o:'yz'})});touch(c)}))+
+ `<div class="row" style="margin-bottom:8px">${originTag(s)}</div>${fld(s,'summary','Kısa olay özeti',{rows:4,miss:1})}${fld(s,'decisionQuestion','Karar sorusu',{rows:2,miss:1})}${fld(s,'timeline','Zaman çizelgesi',{rows:4})}
+ <h3 style="margin:18px 0 6px">Olgu ayrıştırması</h3><div class="chips" style="margin-bottom:10px">${counts.map(([k,n])=>`<span class="tag ${k==='Bilinmeyen'&&n?'miss':''}">${k}: ${n}</span>`).join('')}</div>
+ <div class="list">${s.facts.map(f=>`<div class="item"><div class="ihead">${originTag(f)}<span class="sp"></span>${delBtn(s.facts,f,c,'Olgu')}</div><div class="g2">${fld(f,'text','İfade',{rows:2})}${fld(f,'kind','Tür',{sel:FACT_KINDS})}</div></div>`).join('')}</div>
+ <button class="sm" style="margin-top:10px" data-a="${act(()=>{s.facts.push({id:uid(),text:'',kind:'Somut bilgi',_o:'k'});touch(c)})}">İfade ekle</button>
+ <div style="height:14px"></div>${fld(s,'missing','Bilinmeyen / eksik bilgiler',{rows:3,hint:'Kararı etkileyebilecek ama henüz bilinmeyen noktalar.'})}`}
+
+function st2(c,t){const s=t.s2;return head('2. Yönetim ne bekliyor?','Yönetimin çözmek istediği meseleyi, karar yetkisini, hedefini ve sınırlarını kaydedin. Bu beklenti doğrulanmış olgulardan ayrı tutulur.',aiBtn('Taslak üret',async()=>{
+  const v=await runAI('Yönetim beklentisi','Yönetimin bu konuda çözmek istediği meseleyi, karar yetkisini, hedefi ve sınırları; ayrıca ilgili tarafların ihtiyaç ve kaygılarını çıkar. Bağlamda belirtilmeyen yetki veya hedef için "eksik – yönetimden teyit edilmeli" yaz.','{"mesele":"","kararYetkisi":"","hedef":"","sinirlar":"","taraflarinIhtiyaclari":""}',c,t);
+  if(!v)return;applyObj(s,v,{mgmtIssue:'mesele',authority:'kararYetkisi',goal:'hedef',limits:'sinirlar',stakeholderNeeds:'taraflarinIhtiyaclari'});touch(c)}))+
+ `<div class="note small">Bu bölüm bir beklenti kaydıdır; olayın doğrulanmış olgusu değildir.</div><div class="row" style="margin-bottom:8px">${originTag(s)}</div>
+ ${fld(s,'mgmtIssue','Yönetimin çözmek istediği mesele',{rows:3,miss:1})}${fld(s,'authority','Karar yetkisi',{rows:2,miss:1,ph:c.authority?'Vaka bilgisi: '+c.authority:''})}<div class="g2">${fld(s,'goal','Hedef',{rows:3})}${fld(s,'limits','Sınırlar ve kısıtlar',{rows:3})}</div>${fld(s,'stakeholderNeeds','İlgili tarafların ihtiyaç ve kaygıları',{rows:3})}`}
+
+function st3(c,t){const ev=t.evidence;const cnt=EV_STATUS.map(k=>[k,ev.filter(e=>e.status===k).length]);
+ return head('3. Karar dayanaklarını topla','Belge ve bilgileri kaynak, tarih, konu, güvenilirlik durumu ve desteklediği iddiayla kaydedin. Mevzuat ve dış kaynaklarda bağlantı ve kontrol tarihi gösterilir.',aiBtn('Eksik dayanakları belirle',async()=>{
+  const v=await runAI('Eksik dayanaklar','Bu konuda karar verebilmek için hangi belge, kayıt, beyan veya bilgilere ihtiyaç olduğunu listele. Var olan dayanakları tekrar etme. Belge içeriği uydurma; yalnızca ne gerektiğini ve neden gerektiğini yaz. Mevzuat gerekiyorsa yalnızca konu alanını belirt, madde numarası yazma.','{"ihtiyaclar":[{"baslik":"","neden":"","destekleyecegiIddia":""}]}',c,t);
+  if(!v)return;arr(v.ihtiyaclar).forEach(n=>{const title=str(n.baslik);if(title&&!t.evNeeds.some(x=>x.title===title))t.evNeeds.push({id:uid(),title,why:str(n.neden),supports:str(n.destekleyecegiIddia),_o:'yz'})});touch(c)}))+
+ `<div class="chips" style="margin-bottom:12px">${cnt.map(([k,n])=>`<span class="tag ${['Teyit bekliyor','Bilinmiyor','Varsayım'].includes(k)&&n?'miss':''}">${k}: ${n}</span>`).join('')}</div>
+ <div class="list">${ev.map(e=>{const ext=['Mevzuat','Dış kaynak'].includes(e.kind);return `<div class="item"><div class="ihead"><span class="tag ${e.kind==='Gerçek beyan'?'dark':''}">${esc(e.kind)}</span>${originTag(e)}${ext&&(!e.url||!e.checkedAt)?'<span class="tag miss">Bağlantı veya kontrol tarihi eksik</span>':''}<span class="sp"></span>${delBtn(ev,e,c,'Dayanak')}</div>
+ <div class="g2">${fld(e,'title','Dayanak adı',{miss:1})}${fld(e,'kind','Tür',{sel:EV_KINDS})}${fld(e,'source','Kaynak',{miss:1})}${fld(e,'date','Tarih',{type:'date'})}${fld(e,'status','Güvenilirlik durumu',{sel:EV_STATUS})}${fld(e,'subject','Konu')}</div>
+ ${fld(e,'supports','Hangi iddiayı destekliyor / çürütüyor?',{rows:2})}${fld(e,'excerpt','Özet veya ilgili bölüm',{rows:2})}
+ ${ext?`<div class="g2">${fld(e,'url','Bağlantı',{type:'url',ph:'https://'})}${fld(e,'checkedAt','Kontrol tarihi',{type:'date'})}</div>`:''}</div>`}).join('')}</div>
+ <button class="sm" style="margin-top:10px" data-a="${act(()=>{ev.push({id:uid(),title:'',kind:'Belge',source:'',date:'',subject:'',status:'Kullanıcı beyanı',supports:'',excerpt:'',url:'',checkedAt:'',_o:'k'});touch(c)})}">Dayanak ekle</button>
+ ${t.evNeeds.length?`<h3 style="margin:22px 0 8px">Eksik dayanaklar</h3><p class="small muted">Henüz elde olmayan, karar için gerekli bilgi ve belgeler. Temin ettiğinizde dayanak olarak kaydedin.</p><div class="list">${t.evNeeds.map(n=>`<div class="item"><div class="ihead"><span class="tag miss">Eksik</span>${originTag(n)}<span class="sp"></span><button class="sm" data-a="${act(()=>{ev.push({id:uid(),title:n.title,kind:'Belge',source:'',date:'',subject:'',status:'Teyit bekliyor',supports:n.supports,excerpt:'',url:'',checkedAt:'',_o:'k'});t.evNeeds.splice(t.evNeeds.indexOf(n),1);log(c,'Eksik dayanak kayda alındı: '+n.title);touch(c)})}">Temin edildi, kaydet</button>${delBtn(t.evNeeds,n,c,'Eksik dayanak')}</div>${fld(n,'title','Gerekli dayanak')}${fld(n,'why','Neden gerekli',{rows:2})}</div>`).join('')}</div>`:''}`}
+
+/* ---- Rol tartışması ---- */
+function stDeb(c,t){const tabs=[['roller','Roller'],['gorus','Rol görüşleri'],['tartisma','Tartışma turları'],['matris','Taraflar matrisi'],['ozet','Moderatör özeti']];
+ const fn={roller:debRoles,gorus:debPos,tartisma:debRounds,matris:debMatrix,ozet:debSum}[st.debTab];
+ const real=t.evidence.filter(e=>e.kind==='Gerçek beyan');
+ return head('Konu bazlı rol tartışması','Her rolün bakışı ayrı oluşturulur, moderatörlü turlarla tartışılır ve kanıtlarla karşılaştırılır. Yapay uzlaşma üretilmez.')+
+ `<div class="note">Bu bölümdeki rol görüşleri <b>simüle edilmiş rol bakışıdır</b>; gerçek kişilerin beyanı değildir. Kamu kurumu rolü resmî görüş veya karar bildirmez.</div>
+ ${real.length?`<details class="panel" style="margin-bottom:12px"><summary>Kullanıcının sağladığı gerçek beyanlar (${real.length})<span class="tag dark">Gerçek beyan</span></summary>${real.map(e=>`<p><b>${esc(e.title)}</b> — ${esc(e.source)} ${e.date?'('+fmtD(e.date)+')':''}<br><span class="small">${nl(e.excerpt||e.supports)}</span></p>`).join('')}</details>`:''}
+ <nav class="tabs">${tabs.map(([k,l])=>`<button class="${st.debTab===k?'on':''}" data-a="${act(()=>{st.debTab=k})}">${l}</button>`).join('')}</nav>${fn(c,t)}`}
+function debRoles(c,t){const names=[...DEFAULT_ROLES.map(r=>r[0]),...OPTIONAL_ROLES];const has=n=>t.roles.some(r=>r.name===n);
+ const toggle=(n,ctxs)=>{if(has(n)){const r=t.roles.find(x=>x.name===n);t.roles.splice(t.roles.indexOf(r),1);t.positions=t.positions.filter(p=>p.roleId!==r.id);log(c,t.title+' · rol çıkarıldı: '+n)}else{t.roles.push({id:uid(),name:n,context:ctxs||DEFAULT_ROLES.find(r=>r[0]===n)?.[1]||''});log(c,t.title+' · rol eklendi: '+n)}touch(c)};
+ const sug=st.roleSug&&st.roleSug.tid===t.id?`<div class="panel" style="margin:12px 0"><div class="row"><h3>Rol önerisi</h3><span class="tag ai">Yapay zekâ önerisi</span></div><div class="list">${st.roleSug.items.map(r=>`<div class="item"><label class="row"><input type="checkbox" data-a="${act(()=>{r.sel=!r.sel})}" ${r.sel?'checked':''}><b>${esc(r.name)}</b></label><p class="small">${esc(r.context)}</p><p class="small muted">${esc(r.why)}</p></div>`).join('')}</div>
+  <div class="row" style="margin-top:10px"><button class="pri" data-a="${act(()=>{st.roleSug.items.filter(r=>r.sel&&!has(r.name)).forEach(r=>t.roles.push({id:uid(),name:r.name,context:r.context}));log(c,t.title+' · rol önerisi onaylandı');st.roleSug=null;touch(c)})}">Seçilenleri onayla</button><button data-a="${act(()=>{st.roleSug=null})}">Kapat</button></div></div>`:'';
+ return `<div class="row" style="margin-bottom:10px"><p class="muted" style="flex:1 1 300px">Yalnızca bu konuyla gerçekten ilgili rolleri seçin. Çocuk, öğrenci, veli gibi roller yalnızca konuyla ilgiliyse eklenmelidir.</p>${aiBtn('Rol öner',async()=>{
+  const v=await runAI('Rol önerisi','Bu konu için tartışmaya katılması gereken rolleri öner. Başlangıç listesi: '+names.join(', ')+'. Yalnızca konuyla doğrudan ilgili rolleri seç; çocuk, öğrenci, veli, ziyaretçi, alt işveren çalışanı gibi rolleri yalnızca bağlamda ilgileri açıksa ekle. Gerekirse kuruma özgü yeni rol önerebilirsin.','{"roller":[{"ad":"","kurumsalBaglam":"","gerekce":""}]}',c,t);
+  if(v)st.roleSug={tid:t.id,items:arr(v.roller).map(r=>({name:str(r.ad),context:str(r.kurumsalBaglam),why:str(r.gerekce),sel:!has(str(r.ad))}))}})}</div>
+ <div class="chips">${names.map(n=>`<button class="chip ${has(n)?'on':''}" aria-pressed="${has(n)}" data-a="${act(()=>toggle(n))}">${esc(n)}</button>`).join('')}${t.roles.filter(r=>!names.includes(r.name)).map(r=>`<button class="chip on" data-a="${act(()=>toggle(r.name))}">${esc(r.name)}</button>`).join('')}</div>${sug}
+ <div class="panel" style="margin:14px 0"><h3>Özel rol ekle</h3><div class="g2">${fld(st.newRole,'name','Rol adı')}${fld(st.newRole,'context','Kurumsal bağlam')}</div><button class="sm" data-a="${act(()=>{const n=st.newRole.name.trim();if(!n||has(n)){toast(n?'Bu rol zaten ekli.':'Rol adı girin.');return false}toggle(n,st.newRole.context.trim());st.newRole={name:'',context:''}})}">Rolü ekle</button></div>
+ ${t.roles.length?`<h3>Seçili rollerin bağlamı</h3><div class="list" style="margin-top:8px">${t.roles.map(r=>`<div class="item">${fld(r,'name','Rol')}${fld(r,'context','Bu rolün kurumsal bağlamı',{rows:2})}</div>`).join('')}</div>`:'<p class="note red">Henüz rol seçilmedi.</p>'}`}
+const POSF=[['purpose','Amaç ve sorumluluk'],['facts','Bildiği olgular'],['concerns','Kaygılar ve riskler'],['infoNeeds','Bilgi veya belge ihtiyacı'],['approach','Olası yaklaşım'],['limits','Sınırlar ve yetki alanı'],['initialView','Başlangıç görüşü'],['rationale','Gerekçe']];
+function debPos(c,t){if(!t.roles.length)return '<p class="note red">Önce “Roller” sekmesinden rol seçin.</p>';
+ return `<div class="row" style="margin-bottom:12px"><p class="muted" style="flex:1 1 300px">Her rolün başlangıç görüşü ve gerekçesi ayrı gösterilir. Yeniden üretimde yalnızca düzenlenmemiş taslaklar değişir.</p>${aiBtn('Başlangıç görüşlerini üret',async()=>{
+  const v=await runAI('Rol görüşleri','Seçili her rol için ayrı ayrı simüle edilmiş başlangıç bakışı oluştur. Her rol yalnızca kendi yetki ve bilgi sınırı içinde konuşsun; bilmediği olguyu biliyormuş gibi davranmasın. Kamu kurumu rolü resmî görüş bildirmesin, yalnızca denetim perspektifinden olası soru ve kaygıları ifade etsin. Rol adlarını aynen kullan: '+t.roles.map(r=>r.name).join(' | '),'{"gorusler":[{"rol":"","amacVeSorumluluk":"","bilinenOlgular":"","kaygilarVeRiskler":"","bilgiIhtiyaci":"","olasiYaklasim":"","sinirlar":"","baslangicGorusu":"","gerekce":""}]}',c,t);
+  if(!v)return;for(const g of arr(v.gorusler)){const r=t.roles.find(x=>x.name===str(g.rol))||t.roles.find(x=>str(g.rol).includes(x.name));if(!r)continue;let p=t.positions.find(x=>x.roleId===r.id);
+   if(p&&p._o!=='yz')continue;const np={id:p?.id||uid(),roleId:r.id,purpose:str(g.amacVeSorumluluk),facts:str(g.bilinenOlgular),concerns:str(g.kaygilarVeRiskler),infoNeeds:str(g.bilgiIhtiyaci),approach:str(g.olasiYaklasim),limits:str(g.sinirlar),initialView:str(g.baslangicGorusu),rationale:str(g.gerekce),_o:'yz'};
+   if(p)Object.assign(p,np);else t.positions.push(np)}touch(c)})}</div>
+ <div class="list">${t.roles.map(r=>{const p=t.positions.find(x=>x.roleId===r.id);
+  if(!p)return `<div class="item sim"><div class="ihead"><b>${esc(r.name)}</b><span class="tag miss">Görüş yok</span><span class="sp"></span><button class="sm" data-a="${act(()=>{t.positions.push({id:uid(),roleId:r.id,purpose:'',facts:'',concerns:'',infoNeeds:'',approach:'',limits:'',initialView:'',rationale:'',_o:'k'});touch(c)})}">Elle doldur</button></div></div>`;
+  return `<details class="item sim" ${t.positions.length<4?'open':''}><summary>${esc(r.name)} <span class="tag sim">Simüle edilmiş rol bakışı</span>${originTag(p)}</summary><div style="margin-top:10px">${p.initialView?`<p class="note"><b>Başlangıç görüşü:</b> ${nl(p.initialView)}</p>`:''}<div class="g2">${POSF.map(([k,l])=>fld(p,k,l,{rows:3})).join('')}</div>${delBtn(t.positions,p,c,r.name+' görüşü')}</div></details>`}).join('')}</div>`}
+function debRounds(c,t){if(!t.positions.length)return '<p class="note red">Tartışma için önce rol görüşlerini oluşturun.</p>';
+ return `<div class="panel" style="margin-bottom:14px"><h3>Yeni tur</h3><p class="small muted">Moderatör bir soru açar; roller itiraz, destek, yanıt ve bilgi ihtiyacı belirtir. Her görüş mevcut dayanaklarla karşılaştırılır.</p>${fld(st,'roundFocus','Bu turun odağı (isteğe bağlı)',{ph:'Örn. Bildirim süresi içinde hangi belgeler tamamlanabilir?'})}
+ <div class="row">${aiBtn('Moderatörlü turu yürüt',async()=>{const n=t.rounds.length+1;
+  const v=await runAI('Tartışma turu '+n,`Rol görüşlerine ve önceki turlara dayanarak ${n}. moderatörlü tartışma turunu yürüt. Moderatör bir soru açsın; roller sırayla soru, itiraz, destek gerekçesi, yanıt, yeni bilgi ihtiyacı veya uzlaşma önerisi ile katılsın (6–12 kayıt). Önceki turları tekrar etme, ilerlet. Her kaydı mevcut dayanaklarla karşılaştır ve kanitKontrolu alanına "Dayanaklı", "Kısmen dayanaklı", "Dayanaksız" veya "Yetki sınırını aşıyor" yaz; kısa gerekçeyi kanitNotu alanına yaz. Gerçek kişiler adına söz verme, uzlaşma yoksa zorlama. Konuşmacı adları: Moderatör | ${t.roles.map(r=>r.name).join(' | ')}`,'{"kayitlar":[{"konusan":"","tur":"Soru|İtiraz|Destek gerekçesi|Yanıt|Yeni bilgi ihtiyacı|Uzlaşma önerisi","metin":"","kanitKontrolu":"","kanitNotu":""}],"yeniBilgiIhtiyaclari":[""]}',c,t,st.roundFocus);
+  if(!v)return;const r={id:uid(),n,focus:st.roundFocus,at:now(),entries:arr(v.kayitlar).map(e=>({id:uid(),speaker:str(e.konusan)||'Moderatör',type:ENTRY_T.includes(e.tur)?e.tur:'Yanıt',text:str(e.metin),check:CHECK.includes(e.kanitKontrolu)?e.kanitKontrolu:'Değerlendirilmedi',checkNote:str(e.kanitNotu),_o:'yz'})),needs:str(v.yeniBilgiIhtiyaclari)};
+  t.rounds.push(r);st.roundFocus='';touch(c)})}
+ <button data-a="${act(()=>{t.rounds.push({id:uid(),n:t.rounds.length+1,focus:st.roundFocus,at:now(),entries:[],needs:''});st.roundFocus='';log(c,t.title+' · elle tartışma turu açıldı');touch(c)})}">Boş tur aç (elle)</button></div></div>
+ ${t.rounds.slice().reverse().map(r=>`<details class="item sim" ${r.n===t.rounds.length?'open':''} style="margin-bottom:12px"><summary>Tur ${r.n}${r.focus?' · '+esc(r.focus):''} <span class="tag sim">Simüle edilmiş rol bakışı</span><span class="small muted">${fmt(r.at)}</span></summary>
+ ${r.entries.map(e=>`<div class="entry ${e.speaker==='Moderatör'?'mod':''}"><div class="row"><span class="who">${esc(e.speaker)}</span><span class="tag">${esc(e.type)}</span><span class="tag ${['Dayanaksız','Yetki sınırını aşıyor'].includes(e.check)?'miss':''}">Kanıt: ${esc(e.check)}</span>${originTag(e)}</div>
+  ${st.editE===e.id?`<div style="margin-top:8px"><div class="g2">${fld(e,'speaker','Konuşan',{sel:['Moderatör',...t.roles.map(x=>x.name)].includes(e.speaker)?['Moderatör',...t.roles.map(x=>x.name)]:[e.speaker,'Moderatör',...t.roles.map(x=>x.name)]})}${fld(e,'type','Tür',{sel:ENTRY_T})}${fld(e,'check','Kanıt kontrolü',{sel:CHECK})}</div>${fld(e,'text','Metin',{rows:3})}${fld(e,'checkNote','Kanıt notu',{rows:2})}<div class="row"><button class="sm pri" data-a="${act(()=>{st.editE=null})}">Tamam</button>${delBtn(r.entries,e,c,'Tartışma kaydı')}</div></div>`
+  :`<p>${nl(e.text)}</p>${e.checkNote?`<p class="small muted">${nl(e.checkNote)}</p>`:''}<button class="sm" data-a="${act(()=>{st.editE=e.id})}">Düzenle</button>`}</div>`).join('')||'<p class="muted small">Bu turda kayıt yok.</p>'}
+ ${r.needs?`<p class="note small"><b>Yeni bilgi ihtiyaçları:</b><br>${nl(r.needs)}</p>`:''}
+ <div class="row" style="margin-top:8px"><button class="sm" data-a="${act(()=>{const e={id:uid(),speaker:'Moderatör',type:'Soru',text:'',check:'Değerlendirilmedi',checkNote:'',_o:'k'};r.entries.push(e);st.editE=e.id;touch(c)})}">Kayıt ekle</button>${delBtn(t.rounds,r,c,'Tur '+r.n)}</div></details>`).join('')}`}
+function debMatrix(c,t){if(!t.roles.length)return '<p class="muted">Rol seçilmedi.</p>';const last=n=>{for(let i=t.rounds.length-1;i>=0;i--){const e=t.rounds[i].entries.filter(x=>x.speaker===n).pop();if(e)return e}return null};
+ return `<p class="small muted">Tüm rollerin görüşlerini yan yana gösterir. Simüle edilmiş rol bakışıdır.</p><div class="scroll"><table class="stack"><thead><tr><th>Rol</th><th>Başlangıç görüşü</th><th>Temel kaygı</th><th>Bilgi ihtiyacı</th><th>Son turdaki tutum</th></tr></thead><tbody>${t.roles.map(r=>{const p=t.positions.find(x=>x.roleId===r.id)||{};const l=last(r.name);
+ return `<tr><td><b>${esc(r.name)}</b></td><td>${nl(p.initialView)||'<span class="tag miss">Eksik</span>'}</td><td>${nl(p.concerns)}</td><td>${nl(p.infoNeeds)}</td><td>${l?`<span class="tag">${esc(l.type)}</span> ${nl(l.text)}${['Dayanaksız','Yetki sınırını aşıyor'].includes(l.check)?` <span class="tag miss">${esc(l.check)}</span>`:''}`:'<span class="muted">—</span>'}</td></tr>`}).join('')}</tbody></table></div>`}
+function debSum(c,t){const s=t.debSum;return `<div class="row" style="margin-bottom:10px"><p class="muted" style="flex:1 1 300px">Ortaklaşılan noktalar, görüş ayrılıkları, çözülemeyen sorular ve alınması gereken ek bilgiler.</p>${aiBtn('Moderatör özeti üret',async()=>{
+ if(!t.rounds.length&&!t.positions.length){toast('Özet için önce görüş veya tartışma turu gerekli.');return false}
+ const v=await runAI('Moderatör özeti','Rol görüşleri ve tüm tartışma turlarını özetle. Ortaklaşılan noktalar yalnızca gerçekten ortak olanlar olsun; ortak nokta yoksa "Ortaklaşılan nokta oluşmadı" yaz. Görüş ayrılıklarını taraflarıyla belirt. Dayanaksız veya yetki aşan iddiaları ayrıca işaretle.','{"ortakNoktalar":"","gorusAyriliklari":"","cozulemeyenSorular":"","ekBilgiIhtiyaci":""}',c,t);
+ if(!v)return;applyObj(s,v,{common:'ortakNoktalar',disagreements:'gorusAyriliklari',openQuestions:'cozulemeyenSorular',extraInfo:'ekBilgiIhtiyaci'});touch(c)})}</div>
+ <div class="row" style="margin-bottom:8px"><span class="tag sim">Simüle edilmiş tartışmanın özeti</span>${originTag(s)}</div>
+ ${fld(s,'common','Ortaklaşılan noktalar',{rows:3})}${fld(s,'disagreements','Görüş ayrılıkları',{rows:3})}${fld(s,'openQuestions','Çözülemeyen sorular',{rows:3})}${fld(s,'extraInfo','Alınması gereken ek bilgiler',{rows:3})}`}
+
+/* ---- 4-8 ---- */
+function st4(c,t){return head('4. Karar seçeneklerini üret','Dayanaklar ve rol tartışmasından hareketle uygulanabilir seçenekler. Her seçenek için ön koşullar, sorumlular, süre ve kararı etkileyebilecek bilgi eksikleri.',aiBtn('Seçenek öner',async()=>{
+  const v=await runAI('Karar seçenekleri','Mevcut dayanaklar, yönetim beklentisi ve rol tartışmasından hareketle bu konu için uygulanabilir karar seçenekleri üret (genellikle 2–4). Olayla ilgisiz seçenek ekleme. Sorumlu veya süre bağlamda yoksa "belirlenecek" yaz. Mevcut seçenekleri tekrar etme.','{"secenekler":[{"baslik":"","aciklama":"","onKosullar":"","sorumlular":"","sure":"","kararaEtkiEdebilecekBilgiEksikleri":""}]}',c,t);
+  if(!v)return;arr(v.secenekler).forEach(o=>{const title=str(o.baslik);if(title&&!t.options.some(x=>x.title===title))t.options.push({id:uid(),title,description:str(o.aciklama),preconditions:str(o.onKosullar),owners:str(o.sorumlular),duration:str(o.sure),infoGaps:str(o.kararaEtkiEdebilecekBilgiEksikleri),_o:'yz'})});touch(c)}))+
+ `${!t.done.deb&&!t.rounds.length?'<div class="note">Rol tartışması henüz yapılmadı. Seçenekler tartışmadan girdi alırsa daha dengeli olur.</div>':''}
+ <div class="list">${t.options.map((o,i)=>`<div class="item"><div class="ihead"><b>Seçenek ${String.fromCharCode(65+i)}</b>${originTag(o)}<span class="sp"></span>${delBtn(t.options,o,c,'Seçenek')}</div>${fld(o,'title','Başlık',{miss:1})}${fld(o,'description','Açıklama',{rows:3})}<div class="g2">${fld(o,'preconditions','Ön koşullar',{rows:2})}${fld(o,'owners','Sorumlular',{rows:2,miss:1})}${fld(o,'duration','Süre',{miss:1})}${fld(o,'infoGaps','Kararı etkileyebilecek bilgi eksikleri',{rows:2})}</div></div>`).join('')}</div>
+ <button class="sm" style="margin-top:10px" data-a="${act(()=>{t.options.push({id:uid(),title:'',description:'',preconditions:'',owners:'',duration:'',infoGaps:'',_o:'k'});touch(c)})}">Seçenek ekle</button>`}
+const AF=a=>a||{};
+function st5(c,t){if(!t.options.length)return head('5. Seçenekleri analiz et','')+'<p class="note red">Önce 4. adımda seçenek oluşturun.</p>';
+ t.options.forEach(o=>{if(!t.analyses[o.id])t.analyses[o.id]={pros:'',cons:'',feasibility:'Belirsiz',measures:'',dims:'',impacts:{},_o:'k'}});
+ return head('5. Seçenekleri analiz et','Her seçeneği ilgili roller üzerindeki etkisiyle karşılaştırın. Hukuki/idari uygunluk, insan etkisi, çocuk güvenliği, operasyon, maliyet, süre, iletişim, belge ve uygulama riski yalnızca vakayla ilgili olduğu ölçüde ele alınır.',aiBtn('Analiz taslağı üret',async()=>{
+  const v=await runAI('Seçenek analizi','Her seçeneği ayrı analiz et: olumlu ve olumsuz sonuçlar, uygulanabilirlik (Yüksek/Orta/Düşük/Belirsiz), gerekli tedbirler, yalnızca vakayla ilgili boyutlar (hukuki ve idari uygunluk, insan etkisi, çocuk güvenliği, operasyon, maliyet, süre, iletişim, belge, uygulama riski) ve her rol üzerindeki etki. Kesin hukuki hüküm verme. Seçenek ve rol adlarını aynen kullan. Seçenekler: '+t.options.map(o=>o.title).join(' | ')+' · Roller: '+t.roles.map(r=>r.name).join(' | '),'{"analizler":[{"secenek":"","olumlu":"","olumsuz":"","uygulanabilirlik":"","tedbirler":"","ilgiliBoyutlar":"","rolEtkileri":[{"rol":"","etki":""}]}]}',c,t);
+  if(!v)return;for(const a of arr(v.analizler)){const o=t.options.find(x=>x.title===str(a.secenek));if(!o)continue;const x=t.analyses[o.id];if(x._o!=='yz'&&(x.pros||x.cons))continue;
+   Object.assign(x,{pros:str(a.olumlu),cons:str(a.olumsuz),feasibility:LVL.includes(a.uygulanabilirlik)?a.uygulanabilirlik:'Belirsiz',measures:str(a.tedbirler),dims:str(a.ilgiliBoyutlar),_o:'yz'});x.impacts={};arr(a.rolEtkileri).forEach(r=>{const ro=t.roles.find(y=>y.name===str(r.rol));if(ro)x.impacts[ro.id]=str(r.etki)})}touch(c)}))+
+ `<h3>Karşılaştırma</h3><div class="scroll" style="margin:8px 0 18px"><table class="stack"><thead><tr><th>Seçenek</th><th>Uygulanabilirlik</th><th>Olumlu</th><th>Olumsuz</th><th>Gerekli tedbirler</th></tr></thead><tbody>${t.options.map(o=>{const a=t.analyses[o.id];return `<tr><td><b>${esc(o.title)}</b></td><td>${esc(a.feasibility)}</td><td>${nl(a.pros)||'<span class="tag miss">Eksik</span>'}</td><td>${nl(a.cons)||'<span class="tag miss">Eksik</span>'}</td><td>${nl(a.measures)}</td></tr>`}).join('')}</tbody></table></div>
+ ${t.roles.length?`<h3>Rollere etkisi</h3><div class="scroll" style="margin:8px 0 18px"><table><thead><tr><th>Rol</th>${t.options.map(o=>`<th>${esc(o.title)}</th>`).join('')}</tr></thead><tbody>${t.roles.map(r=>`<tr><td><b>${esc(r.name)}</b></td>${t.options.map(o=>`<td>${nl(t.analyses[o.id].impacts[r.id])||'<span class="muted">—</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:''}
+ <h3>Ayrıntılı analiz</h3><div class="list" style="margin-top:8px">${t.options.map(o=>{const a=t.analyses[o.id];return `<details class="item"><summary>${esc(o.title)} ${originTag(a)}</summary><div style="margin-top:10px"><div class="g2">${fld(a,'pros','Olumlu sonuçlar',{rows:3})}${fld(a,'cons','Olumsuz sonuçlar',{rows:3})}${fld(a,'feasibility','Uygulanabilirlik',{sel:LVL})}${fld(a,'measures','Gerekli tedbirler',{rows:3})}</div>${fld(a,'dims','İlgili boyutlar',{rows:3,hint:'Yalnızca vakayla ilgili boyutları yazın.'})}
+ ${t.roles.map(r=>{a.impacts[r.id]=a.impacts[r.id]||'';return fld(a.impacts,r.id,'Etki: '+r.name,{rows:2})}).join('')}</div></details>`}).join('')}</div>`}
+function st6(c,t){const s=t.s6;const idx=v=>({Düşük:0,Orta:1,Yüksek:2})[v];const unk=s.risks.filter(r=>idx(r.likelihood)==null||idx(r.impact)==null);
+ const cell=(l,i)=>s.risks.filter(r=>idx(r.likelihood)===l&&idx(r.impact)===i);
+ return head('6. Analitik değerlendirme','Temel riskler, varsayımlar, belirsizlikler ve senaryolar. Risk sınıflandırması nitel yapılır; veri yokken sayısal risk puanı üretilmez.',aiBtn('Değerlendirme taslağı üret',async()=>{
+  const v=await runAI('Analitik değerlendirme','Temel riskleri, varsayımları, belirsizlikleri ve olası sonuçları değerlendir. Her risk için olasılık ve etki düzeyini yalnızca "Düşük", "Orta", "Yüksek" veya veri yoksa "Belirsiz" olarak ver; sayısal puan üretme. Geri döndürülebilirliği belirt. En iyi, beklenen ve olumsuz senaryoyu her biri hangi varsayıma dayandığıyla yaz. Aciliyet, etkilenme düzeyi ve ek bilgi ihtiyacını görünür kıl.','{"riskler":[{"risk":"","olasilik":"","etki":"","geriDondurulebilirlik":"Geri döndürülebilir|Kısmen geri döndürülebilir|Geri döndürülemez|Belirsiz","azaltma":"","dayanak":"dayanak veya varsayım"}],"varsayimlar":"","belirsizlikler":"","enIyi":{"senaryo":"","varsayim":""},"beklenen":{"senaryo":"","varsayim":""},"olumsuz":{"senaryo":"","varsayim":""},"aciliyet":"","etkilenmeDuzeyi":"","geriDondurulebilirlik":"","ekBilgiIhtiyaci":""}',c,t);
+  if(!v)return;arr(v.riskler).forEach(r=>{const text=str(r.risk);if(text&&!s.risks.some(x=>x.text===text))s.risks.push({id:uid(),text,likelihood:LVL.includes(r.olasilik)?r.olasilik:'Belirsiz',impact:LVL.includes(r.etki)?r.etki:'Belirsiz',reversibility:REV.includes(r.geriDondurulebilirlik)?r.geriDondurulebilirlik:'Belirsiz',mitigation:str(r.azaltma),basis:str(r.dayanak),_o:'yz'})});
+  applyObj(s,{...v,b:v.enIyi?.senaryo,ba:v.enIyi?.varsayim,e:v.beklenen?.senaryo,ea:v.beklenen?.varsayim,w:v.olumsuz?.senaryo,wa:v.olumsuz?.varsayim},{assumptions:'varsayimlar',uncertainties:'belirsizlikler',best:'b',bestA:'ba',exp:'e',expA:'ea',worst:'w',worstA:'wa',urgency:'aciliyet',affected:'etkilenmeDuzeyi',reversibility:'geriDondurulebilirlik',infoNeeds:'ekBilgiIhtiyaci'});touch(c)}))+
+ `<h3>Nitel risk görünümü</h3><p class="small muted">Satır: olasılık · Sütun: etki. Hücreler risk sayısını gösterir; bu bir puanlama değil, sınıflandırmadır.</p>
+ <div class="rmx" style="margin:8px 0 6px"><div class="h"></div><div class="h">Etki düşük</div><div class="h">Etki orta</div><div class="h">Etki yüksek</div>${[2,1,0].map(l=>`<div class="h">Olasılık ${['düşük','orta','yüksek'][l]}</div>${[0,1,2].map(i=>{const x=cell(l,i);return `<div class="${l+i>=3&&x.length?'hot':''}"><b>${x.length||''}</b> ${x.map(r=>esc(r.text.slice(0,40))).join('; ')}</div>`}).join('')}`).join('')}</div>
+ ${unk.length?`<p class="note red small">${unk.length} risk için olasılık veya etki “Belirsiz”: veri eksik olduğundan sınıflandırılmadı.</p>`:''}
+ <div class="list" style="margin-top:12px">${s.risks.map(r=>`<div class="item"><div class="ihead">${originTag(r)}<span class="sp"></span>${delBtn(s.risks,r,c,'Risk')}</div>${fld(r,'text','Risk',{rows:2})}<div class="g2">${fld(r,'likelihood','Olasılık',{sel:LVL,rr:1})}${fld(r,'impact','Etki',{sel:LVL,rr:1})}${fld(r,'reversibility','Geri döndürülebilirlik',{sel:REV})}${fld(r,'basis','Dayanak / varsayım')}</div>${fld(r,'mitigation','Azaltma tedbiri',{rows:2})}</div>`).join('')}</div>
+ <button class="sm" style="margin-top:10px" data-a="${act(()=>{s.risks.push({id:uid(),text:'',likelihood:'Belirsiz',impact:'Belirsiz',reversibility:'Belirsiz',mitigation:'',basis:'',_o:'k'});touch(c)})}">Risk ekle</button>
+ <div class="row" style="margin:20px 0 8px"><h3>Varsayımlar, belirsizlikler, senaryolar</h3>${originTag(s)}</div>
+ <div class="g2">${fld(s,'assumptions','Varsayımlar',{rows:3})}${fld(s,'uncertainties','Belirsizlikler',{rows:3})}</div>
+ <div class="g2">${fld(s,'best','En iyi olasılık',{rows:3})}${fld(s,'bestA','… dayandığı varsayım',{rows:3})}${fld(s,'exp','Beklenen olasılık',{rows:3})}${fld(s,'expA','… dayandığı varsayım',{rows:3})}${fld(s,'worst','Olumsuz senaryo',{rows:3})}${fld(s,'worstA','… dayandığı varsayım',{rows:3})}</div>
+ <div class="g2">${fld(s,'urgency','Aciliyet',{rows:2})}${fld(s,'affected','Etkilenme düzeyi',{rows:2})}${fld(s,'reversibility','Geri döndürülebilirlik',{rows:2})}${fld(s,'infoNeeds','Ek bilgi ihtiyacı',{rows:2})}</div>`}
+function st7(c,t){const s=t.s7,ap=s.approval,lock=ap.status==='Onaylandı';const opts=['',...t.options.map(o=>o.title)];
+ const sel={v:optT(t,s.optionId)};
+ const ex=`<div class="exec" style="margin-bottom:18px"><div class="row"><h3>Yönetici karar özeti</h3><span class="sp"></span>${lock?`<span class="tag ok">Onaylanmış karar</span>`:s.optionId?'<span class="tag miss">Onay bekleyen öneri – karar değildir</span>':'<span class="tag">Öneri yok</span>'}</div>
+ <p style="margin-top:8px"><b>Karar sorusu:</b> ${nl(t.s1.decisionQuestion)||'<span class="tag miss">Eksik</span>'}</p><p><b>Önerilen seçenek:</b> ${esc(sel.v)||'<span class="tag miss">Seçilmedi</span>'}</p>
+ <p><b>Gerekçe:</b> ${nl(s.rationale)||'<span class="tag miss">Eksik</span>'}</p>${s.disagreements?`<p><b>Önemli görüş ayrılıkları:</b> ${nl(s.disagreements)}</p>`:''}${s.uncertainties?`<p><b>Belirsizlikler:</b> ${nl(s.uncertainties)}</p>`:''}
+ <p class="small muted">${t.s6.risks.length} risk · ${t.evNeeds.length} eksik dayanak · ${t.evidence.filter(e=>e.status!=='Doğrulanmış').length} doğrulanmamış dayanak</p></div>`;
+ return head('7. En uygun kararı belirle','Gerekçeli karar önerisi. Öneri, yetkili kişi onaylayana kadar karar olarak kaydedilmez.',lock?'':aiBtn('Karar önerisi taslağı',async()=>{
+  if(!t.options.length){toast('Önce seçenek oluşturun.');return false}
+  const v=await runAI('Karar önerisi','Seçenekleri, analizleri, riskleri ve rol tartışmasını karşılaştırarak gerekçeli bir karar ÖNERİSİ sun. Seçeneği aynen şu adlardan biriyle belirt: '+t.options.map(o=>o.title).join(' | ')+'. Dayanakları, tartışmadaki önemli görüş ayrılıklarını, belirsizlikleri, gerekli onayları ve uygulanacak tedbirleri yaz. Yetkili uzman incelemesi gerekiyorsa belirt. Bunun bir karar değil öneri olduğunu unutma.','{"secenek":"","gerekce":"","dayanaklar":"","gorusAyriliklari":"","belirsizlikler":"","gerekliOnaylar":"","tedbirler":""}',c,t);
+  if(!v)return;const o=t.options.find(x=>x.title===str(v.secenek));if(o&&(!s.optionId||s._o==='yz'))s.optionId=o.id;
+  applyObj(s,v,{rationale:'gerekce',basis:'dayanaklar',disagreements:'gorusAyriliklari',uncertainties:'belirsizlikler',approvalsNeeded:'gerekliOnaylar',measures:'tedbirler'});ap.status='Onay bekliyor';touch(c)}))+ex+
+ (lock?`<div class="locked"><b>Onaylanmış karar</b><br>Onaylayan: ${esc(ap.by)}${ap.title?' ('+esc(ap.title)+')':''} · ${fmt(ap.date)}${ap.note?'<br>Not: '+nl(ap.note):''}</div><p class="small muted" style="margin-top:8px">Onay kaydı kullanıcı beyanına dayanır; elektronik imza yerine geçmez.</p>
+ <button class="warn" style="margin-top:8px" data-a="${act(()=>ask('Onay geri alınacak ve öneri yeniden “onay bekliyor” durumuna geçecek. İşlem geçmişine kaydedilir.',()=>{ap.status='Onay bekliyor';log(c,t.title+' · onay geri alındı (revizyon)');touch(c)},'Onayı geri al'))}">Onayı geri al ve revize et</button>`:'')+
+ `<div style="margin-top:16px"><div class="row" style="margin-bottom:8px">${originTag(s)}</div>
+ <label class="fld"><span>Önerilen seçenek</span>${(B.push({o:sel,k:'v'}),`<select data-b="${B.length-1}" id="optSel" ${lock?'disabled':''}>${opts.map(x=>`<option${x===sel.v?' selected':''}>${esc(x||'— seçin —')}</option>`).join('')}</select>`)}</label>
+ ${fld(s,'rationale','Gerekçe',{rows:4,dis:lock,miss:1})}${fld(s,'basis','Dayanaklar',{rows:3,dis:lock})}<div class="g2">${fld(s,'disagreements','Önemli görüş ayrılıkları',{rows:3,dis:lock})}${fld(s,'uncertainties','Belirsizlikler',{rows:3,dis:lock})}${fld(s,'approvalsNeeded','Gerekli onaylar',{rows:2,dis:lock})}${fld(s,'measures','Uygulanacak tedbirler',{rows:3,dis:lock})}</div></div>
+ ${lock?'':`<div class="panel" style="margin-top:16px"><h3>Yetkili onayı</h3><p class="small muted">Onay, öneriyi karar olarak kaydeder. Revizyon veya ret seçilirse öneri karar sayılmaz.</p><div class="g2">${fld(ap,'by','Onaylayan (ad veya unvan)',{miss:1})}${fld(ap,'title','Görev / yetki')}</div>${fld(ap,'note','Onay notu veya revizyon gerekçesi',{rows:2})}
+ <p>Durum: <span class="tag ${ap.status==='Onay bekliyor'?'miss':''}">${esc(ap.status)}</span></p>
+ <div class="row"><button class="pri" data-a="${act(()=>{if(!s.optionId||!s.rationale.trim()||!ap.by.trim()){toast('Onay için seçenek, gerekçe ve onaylayan bilgisi gerekli.');return false}ap.status='Onaylandı';ap.date=now();ap.snap={option:optT(t,s.optionId),rationale:s.rationale};log(c,t.title+' · karar onaylandı: '+optT(t,s.optionId)+' — '+ap.by);touch(c)})}">Kararı onayla</button>
+ <button data-a="${act(()=>{ap.status='Revizyon istendi';ap.date=now();log(c,t.title+' · revizyon istendi'+(ap.by?' — '+ap.by:''));touch(c)})}">Revizyon iste</button><button class="warn" data-a="${act(()=>{ap.status='Reddedildi';ap.date=now();log(c,t.title+' · öneri reddedildi'+(ap.by?' — '+ap.by:''));touch(c)})}">Reddet</button></div></div>`}`}
+document.addEventListener('change',e=>{if(e.target.id!=='optSel')return;const c=cur(),t=topicOf(c,st.tid);const o=t.options.find(x=>x.title===e.target.value);t.s7.optionId=o?o.id:'';if(t.s7._o==='yz')t.s7._o='yzd';touch(c);render()});
+function st8(c,t){const s=t.s8;
+ return head('8. Belgele, iletişimi kur, kurumsal hafızaya aktar','Belge taslakları, görev listesi ve iletişim adımları. Her eylemde sorumlu, hedef tarih, durum ve tamamlanma kanıtı bulunur.',aiBtn('Belge ve eylem taslakları',async()=>{
+  const v=await runAI('Belge ve eylem taslakları','Karar önerisine'+(approved(t)?' (yetkili tarafından onaylandı)':' (HENÜZ ONAYLANMADI; belgeleri "TASLAK – onay bekliyor" ibaresiyle hazırla)')+' göre uygulama için gerekli belge taslaklarını (ör. tutanak, bilgilendirme yazısı, iç yazışma), görev listesini ve iletişim adımlarını hazırla. Kişi adı uydurma; sorumluyu rol olarak yaz veya "belirlenecek" de. Tarih bilinmiyorsa boş bırak. Belge metinlerinde bilinmeyen bilgiler için [EKSİK: ...] yer tutucusu kullan.','{"belgeler":[{"baslik":"","metin":""}],"eylemler":[{"gorev":"","sorumlu":"","hedefTarih":"YYYY-AA-GG veya boş"}],"iletisim":""}',c,t);
+  if(!v)return;arr(v.belgeler).forEach(d=>{if(str(d.baslik))s.documents.push({id:uid(),title:str(d.baslik),body:str(d.metin),_o:'yz'})});
+  arr(v.eylemler).forEach(a=>{if(str(a.gorev))s.actions.push({id:uid(),task:str(a.gorev),owner:str(a.sorumlu).toLowerCase()==='belirlenecek'?'':str(a.sorumlu),due:/^\d{4}-\d{2}-\d{2}$/.test(a.hedefTarih)?a.hedefTarih:'',status:'Planlandı',evidence:'',_o:'yz'})});
+  if(!s.communication||s._o==='yz'){s.communication=str(v.iletisim);s._o='yz'}touch(c)}))+
+ `${approved(t)?'':'<div class="note red">Karar henüz onaylanmadı. Buradaki belgeler taslak niteliğindedir.</div>'}
+ <h3>Eylem takibi</h3><div class="list" style="margin-top:8px">${s.actions.map(a=>`<div class="item"><div class="ihead">${originTag(a)}${overdue(a)?'<span class="tag miss">Gecikti</span>':''}${a.status==='Tamamlandı'&&!a.evidence?'<span class="tag miss">Tamamlanma kanıtı eksik</span>':''}<span class="sp"></span>${delBtn(s.actions,a,c,'Eylem')}</div>${fld(a,'task','Görev',{rows:2})}<div class="g2">${fld(a,'owner','Sorumlu',{miss:1})}${fld(a,'due','Hedef tarih',{type:'date',miss:1})}${fld(a,'status','Durum',{sel:ACT_ST})}${fld(a,'evidence','Tamamlanma kanıtı')}</div></div>`).join('')}</div>
+ <button class="sm" style="margin-top:10px" data-a="${act(()=>{s.actions.push({id:uid(),task:'',owner:'',due:'',status:'Planlandı',evidence:'',_o:'k'});touch(c)})}">Eylem ekle</button>
+ <h3 style="margin-top:22px">Belge taslakları</h3><div class="list" style="margin-top:8px">${s.documents.map(d=>`<details class="item"><summary>${esc(d.title||'Başlıksız belge')} ${originTag(d)}${approved(t)?'':'<span class="tag miss">Taslak</span>'}</summary><div style="margin-top:10px">${fld(d,'title','Belge başlığı')}${fld(d,'body','Metin',{rows:10})}<div class="row"><button class="sm" data-a="${act(()=>{navigator.clipboard?.writeText(d.title+'\n\n'+d.body).then(()=>toast('Kopyalandı.'),()=>toast('Kopyalanamadı.'));return false})}">Kopyala</button>${delBtn(s.documents,d,c,'Belge')}</div></div></details>`).join('')}</div>
+ <button class="sm" style="margin-top:10px" data-a="${act(()=>{s.documents.push({id:uid(),title:'',body:'',_o:'k'});touch(c)})}">Belge ekle</button>
+ <div class="row" style="margin:22px 0 6px"><h3>İletişim adımları</h3>${originTag(s)}</div>${fld(s,'communication','Kime, ne zaman, hangi kanalla, hangi mesaj',{rows:4})}
+ <div class="panel" style="margin-top:18px"><div class="row"><h3>Kapanış ve öğrenme notu</h3>${s.closedAt?`<span class="tag ok">Kapandı · ${fmtD(s.closedAt)}</span>`:''}</div>
+ ${fld(s,'outcome','Gerçekleşen sonuç',{rows:3,dis:!!s.closedAt})}${fld(s,'deviations','Plandan sapmalar',{rows:2,dis:!!s.closedAt})}${fld(s,'learning','Gelecekte yararlanılacak öğrenme notu',{rows:3,dis:!!s.closedAt})}
+ ${s.closedAt?`<button data-a="${act(()=>{s.closedAt='';log(c,t.title+' · kapanış geri alındı');touch(c)})}">Kapanışı geri al</button>`:`<button class="pri" data-a="${act(()=>{if(!s.outcome.trim()||!s.learning.trim()){toast('Kapanış için gerçekleşen sonuç ve öğrenme notu gerekli.');return false}s.closedAt=now();t.done.s8=now();log(c,t.title+' · konu kapatıldı');touch(c,{noUpd:1})})}">Konuyu kapat</button>`}</div>`}
+
+/* ============ Rapor ============ */
+const SECS=[['exec','Yönetici özeti'],['steps','Sekiz adımın tamamı'],['debate','Konu bazlı rol görüşleri ve tartışma özeti'],['options','Seçenek karşılaştırma tablosu'],['risks','Risk ve belirsizlik listesi'],['decision','Karar önerisi'],['actions','Eylem takip çizelgesi'],['closure','Kapanış ve öğrenme notu']];
+function tReport(c){if(!st.rep||st.rep.cid!==c.id){const m={'Yönetici özeti':'exec','Sekiz adımın tamamı':'steps','Rol görüşleri ve tartışma özeti':'debate','Seçenek karşılaştırma tablosu':'options','Risk ve belirsizlik listesi':'risks','Karar önerisi':'decision','Eylem takip çizelgesi':'actions','Kapanış ve öğrenme notu':'closure'};
+  const secs={};SECS.forEach(([k])=>secs[k]=c.outputs.some(o=>m[o]===k));if(!Object.values(secs).some(Boolean))SECS.forEach(([k])=>secs[k]=true);st.rep={cid:c.id,secs,topics:new Set(c.topics.map(t=>t.id))};st.repHtml=''}
+ const r=st.rep;
+ return `<div class="panel"><h3>Rapor içeriği</h3><div class="chips" style="margin:8px 0">${SECS.map(([k,l])=>`<button class="chip sm ${r.secs[k]?'on':''}" aria-pressed="${!!r.secs[k]}" data-a="${act(()=>{r.secs[k]=!r.secs[k]})}">${l}</button>`).join('')}</div>
+ ${c.topics.length?`<p class="small" style="margin-top:10px"><b>Konular</b></p><div class="chips">${c.topics.map(t=>`<button class="chip sm ${r.topics.has(t.id)?'on':''}" data-a="${act(()=>{r.topics.has(t.id)?r.topics.delete(t.id):r.topics.add(t.id)})}">${esc(t.title)}</button>`).join('')}</div>`:''}
+ <div class="row" style="margin-top:12px"><button class="pri" data-a="${act(()=>{st.repHtml=buildReport(c);log(c,'Rapor oluşturuldu')})}">${st.repHtml?'Raporu yeniden oluştur':'Raporu oluştur'}</button>${c.maskReport?'<span class="tag">Maskeleme uygulanıyor</span>':''}</div>
+ ${st.repHtml?'<p class="small muted" style="margin-top:6px">Yeniden oluşturmak, önizlemede yaptığınız düzenlemeleri siler.</p>':''}</div>
+ ${st.repHtml?`<div class="row" style="margin:16px 0">${DL?`<button data-a="${act(()=>exportDocx(c))}">Word (.docx)</button><button data-a="${act(()=>exportPdf(c))}">PDF</button><button data-a="${act(()=>{saveFile(fname(c,'md'),toMd($('#rep')));return false})}">Markdown</button>`:'<span class="small muted">Dosya indirme bu görünümde kullanılamıyor; metni kopyalayabilirsiniz.</span>'}<button data-a="${act(()=>{navigator.clipboard?.writeText($('#rep').innerText).then(()=>toast('Rapor metni kopyalandı.'),()=>toast('Kopyalanamadı.'));return false})}">Metni kopyala</button></div>
+ <p class="small muted">Önizleme düzenlenebilir: metne tıklayıp değiştirin; dışa aktarımlar düzenlenmiş hali kullanır.</p><div class="scroll"><div id="rep" class="rep" contenteditable="true" spellcheck="true">${st.repHtml}</div></div>`:''}`}
+const fname=(c,ext)=>('KASM-'+(c.title||'vaka').replace(/[^\p{L}\p{N}]+/gu,'-').slice(0,60)+'-'+today()+'.'+ext);
+function buildReport(c){const r=st.rep,M=s=>c.maskReport?maskT(c,s):s,E=s=>nl(M(str(s))),ts=c.topics.filter(t=>r.topics.has(t.id));
+ const lbl=t=>`<p class="lbl">${t}</p>`,SIM=lbl('[Simüle edilmiş rol bakışı – gerçek kişi beyanı değildir]');
+ const oLbl=o=>o?._o==='yz'?lbl('[Yapay zekâ taslağı]'):o?._o==='yzd'?lbl('[Yapay zekâ taslağı – kullanıcı tarafından düzenlendi]'):'';
+ const kv=(k,v)=>str(v).trim()?`<p><strong>${k}:</strong><br>${E(v)}</p>`:`<p><strong>${k}:</strong> eksik</p>`;
+ const anyAp=ts.some(approved);
+ let h=`<h1>${E(c.title)} – KASM Vaka Raporu</h1><p>${E([c.inst,c.unit].filter(Boolean).join(' / '))}${c.date?'<br>Olay / dönem: '+E(c.date):''}<br>Rapor tarihi: ${fmt(now())}${c.authority?'<br>Karar yetkilisi: '+E(c.authority):''}</p>
+ ${lbl(anyAp?'Bu rapor onaylanmış karar(lar) içerir; onaylanmış kararlar açıkça işaretlenmiştir. Diğer tüm bölümler TASLAK niteliğindedir.':'RAPOR DURUMU: TASLAK – onaylanmış karar içermez.')}
+ <p>Etiketler: “Simüle edilmiş rol bakışı” gerçek kişi beyanı değildir. “Yapay zekâ taslağı” kullanıcı tarafından doğrulanmalıdır. “Onaylanmış karar” yalnızca yetkili onayı kaydedilmiş öneriler için kullanılır. Bu rapor hukuki görüş yerine geçmez.</p>`;
+ if(r.secs.exec){h+=`<h2>Yönetici özeti</h2>`;h+=`<table><thead><tr><th>Konu</th><th>Karar sorusu</th><th>Önerilen seçenek</th><th>Durum</th><th>Açık eylem</th></tr></thead><tbody>${ts.map(t=>`<tr><td>${E(t.title)}</td><td>${E(t.s1.decisionQuestion)||'eksik'}</td><td>${E(optT(t,t.s7.optionId))||'—'}</td><td>${approved(t)?'Onaylanmış karar ('+E(t.s7.approval.by)+', '+fmtD(t.s7.approval.date)+')':t.s7.optionId?'Onay bekleyen öneri':'Öneri yok'}</td><td>${t.s8.actions.filter(a=>!['Tamamlandı','İptal'].includes(a.status)).length}</td></tr>`).join('')}</tbody></table>`;
+  h+=kv('Olayın anlatımı',c.narrative)+kv('Verilecek karar',c.decision)}
+ for(const t of ts){h+=`<h2>Konu: ${E(t.title)}</h2>${t.description?`<p>${E(t.description)}</p>`:''}`;
+  if(r.secs.steps){h+=`<h3>1. Senaryo</h3>${oLbl(t.s1)}${kv('Kısa özet',t.s1.summary)}${kv('Karar sorusu',t.s1.decisionQuestion)}${t.s1.timeline?kv('Zaman çizelgesi',t.s1.timeline):''}
+   ${t.s1.facts.length?`<table><thead><tr><th>İfade</th><th>Tür</th></tr></thead><tbody>${t.s1.facts.map(f=>`<tr><td>${E(f.text)}</td><td>${E(f.kind)}</td></tr>`).join('')}</tbody></table>`:''}${t.s1.missing?kv('Bilinmeyen / eksik bilgiler',t.s1.missing):''}
+   <h3>2. Yönetim beklentisi</h3>${oLbl(t.s2)}${lbl('[Beklenti kaydı – doğrulanmış olgu değildir]')}${kv('Mesele',t.s2.mgmtIssue)}${kv('Karar yetkisi',t.s2.authority)}${t.s2.goal?kv('Hedef',t.s2.goal):''}${t.s2.limits?kv('Sınırlar',t.s2.limits):''}${t.s2.stakeholderNeeds?kv('Tarafların ihtiyaçları',t.s2.stakeholderNeeds):''}
+   <h3>3. Karar dayanakları</h3>${t.evidence.length?`<table><thead><tr><th>Dayanak</th><th>Tür</th><th>Kaynak / tarih</th><th>Durum</th><th>Desteklediği iddia</th></tr></thead><tbody>${t.evidence.map(e=>`<tr><td>${E(e.title)||'eksik'}</td><td>${E(e.kind)}</td><td>${E(e.source)||'eksik'}${e.date?' / '+fmtD(e.date):''}${e.url?'<br>'+E(e.url):''}${e.checkedAt?'<br>Kontrol: '+fmtD(e.checkedAt):''}</td><td>${E(e.status)}</td><td>${E(e.supports)}</td></tr>`).join('')}</tbody></table>`:'<p>Kayıtlı dayanak yok.</p>'}
+   ${t.evNeeds.length?`<p><strong>Eksik dayanaklar:</strong></p><ul>${t.evNeeds.map(n=>`<li>${E(n.title)}${n.why?' – '+E(n.why):''}</li>`).join('')}</ul>`:''}`}
+  if(r.secs.debate){h+=`<h3>Rol görüşleri ve tartışma</h3>${SIM}<p><strong>Roller:</strong> ${t.roles.map(x=>E(x.name)).join(', ')||'seçilmedi'}</p>`;
+   t.positions.forEach(p=>{h+=`<p><strong>${E(rn(t,p.roleId))}</strong> – başlangıç görüşü:<br>${E(p.initialView)||'eksik'}${p.rationale?'<br>Gerekçe: '+E(p.rationale):''}${p.concerns?'<br>Kaygılar: '+E(p.concerns):''}</p>`});
+   t.rounds.forEach(rd=>{h+=`<p><strong>Tur ${rd.n}${rd.focus?' – '+E(rd.focus):''}</strong></p><ul>${rd.entries.map(e=>`<li>${E(e.speaker)} (${E(e.type)}; kanıt: ${E(e.check)}): ${E(e.text)}</li>`).join('')}</ul>`});
+   const d=t.debSum;h+=`<p><strong>Moderatör özeti</strong></p>${oLbl(d)}${kv('Ortaklaşılan noktalar',d.common)}${kv('Görüş ayrılıkları',d.disagreements)}${kv('Çözülemeyen sorular',d.openQuestions)}${kv('Ek bilgi ihtiyacı',d.extraInfo)}`}
+  if(r.secs.options){h+=`<h3>Seçenek karşılaştırması</h3>${t.options.length?`<table><thead><tr><th>Seçenek</th><th>Ön koşul / sorumlu / süre</th><th>Uygulanabilirlik</th><th>Olumlu</th><th>Olumsuz</th><th>Tedbirler</th></tr></thead><tbody>${t.options.map(o=>{const a=AF(t.analyses[o.id]);return `<tr><td>${E(o.title)}<br>${E(o.description)}</td><td>${E(o.preconditions)}<br>Sorumlu: ${E(o.owners)||'eksik'}<br>Süre: ${E(o.duration)||'eksik'}</td><td>${E(a.feasibility||'Belirsiz')}</td><td>${E(a.pros)}</td><td>${E(a.cons)}</td><td>${E(a.measures)}</td></tr>`}).join('')}</tbody></table>`:'<p>Seçenek yok.</p>'}`}
+  if(r.secs.risks){const s=t.s6;h+=`<h3>Risk ve belirsizlik listesi</h3>${oLbl(s)}<p>Risk sınıflandırması niteldir; sayısal puan içermez.</p>${s.risks.length?`<table><thead><tr><th>Risk</th><th>Olasılık</th><th>Etki</th><th>Geri döndürülebilirlik</th><th>Azaltma</th></tr></thead><tbody>${s.risks.map(x=>`<tr><td>${E(x.text)}${x.basis?'<br>Dayanak/varsayım: '+E(x.basis):''}</td><td>${E(x.likelihood)}</td><td>${E(x.impact)}</td><td>${E(x.reversibility)}</td><td>${E(x.mitigation)}</td></tr>`).join('')}</tbody></table>`:'<p>Risk kaydı yok.</p>'}
+   ${s.assumptions?kv('Varsayımlar',s.assumptions):''}${s.uncertainties?kv('Belirsizlikler',s.uncertainties):''}${s.best?kv('En iyi olasılık',s.best+(s.bestA?'\nVarsayım: '+s.bestA:'')):''}${s.exp?kv('Beklenen olasılık',s.exp+(s.expA?'\nVarsayım: '+s.expA:'')):''}${s.worst?kv('Olumsuz senaryo',s.worst+(s.worstA?'\nVarsayım: '+s.worstA:'')):''}`}
+  if(r.secs.decision){const s=t.s7,ap=s.approval;h+=`<h3>Karar önerisi</h3>${approved(t)?lbl(`[ONAYLANMIŞ KARAR – Onaylayan: ${E(ap.by)}${ap.title?' ('+E(ap.title)+')':''}, ${fmt(ap.date)}]`):lbl(`[ONAY BEKLEYEN KARAR ÖNERİSİ – karar değildir · Durum: ${E(ap.status)}]`)}${oLbl(s)}
+   ${kv('Önerilen seçenek',optT(t,s.optionId))}${kv('Gerekçe',s.rationale)}${s.basis?kv('Dayanaklar',s.basis):''}${s.disagreements?kv('Görüş ayrılıkları',s.disagreements):''}${s.uncertainties?kv('Belirsizlikler',s.uncertainties):''}${s.approvalsNeeded?kv('Gerekli onaylar',s.approvalsNeeded):''}${s.measures?kv('Tedbirler',s.measures):''}${ap.note?kv('Onay notu',ap.note):''}`}
+  if(r.secs.actions){const a=t.s8.actions;h+=`<h3>Eylem takip çizelgesi</h3>${a.length?`<table><thead><tr><th>Görev</th><th>Sorumlu</th><th>Hedef tarih</th><th>Durum</th><th>Tamamlanma kanıtı</th></tr></thead><tbody>${a.map(x=>`<tr><td>${E(x.task)}</td><td>${E(x.owner)||'eksik'}</td><td>${x.due?fmtD(x.due):'eksik'}${overdue(x)?' (gecikti)':''}</td><td>${E(x.status)}</td><td>${E(x.evidence)}</td></tr>`).join('')}</tbody></table>`:'<p>Eylem yok.</p>'}${t.s8.communication?kv('İletişim adımları',t.s8.communication):''}`}
+  if(r.secs.closure){const s=t.s8;h+=`<h3>Kapanış ve öğrenme notu</h3>${s.closedAt?`<p>Kapanış tarihi: ${fmtD(s.closedAt)}</p>`:'<p>Konu henüz kapatılmadı.</p>'}${s.outcome?kv('Gerçekleşen sonuç',s.outcome):''}${s.deviations?kv('Sapmalar',s.deviations):''}${s.learning?kv('Öğrenme notu',s.learning):''}`}}
+ return h}
+async function saveFile(name,data){if(!DL){toast('Dosya indirme bu görünümde kullanılamıyor.');return}try{await DL.save({filename:name,data});toast('Dosya hazırlandı: '+name)}catch(e){if(e?.code!=='declined')toast(e?.code==='host_unavailable'?'Bu uygulama dosya kaydedemiyor; tarayıcıda açmayı deneyin.':'Dosya kaydedilemedi.')}}
+function loadScript(src){return new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)})}
+const xe=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function runs(el,b={}){let out='';for(const n of el.childNodes){if(n.nodeType===3){if(n.textContent)out+=run(n.textContent,b)}else if(n.nodeName==='BR')out+='<w:r><w:br/></w:r>';else if(['STRONG','B'].includes(n.nodeName))out+=runs(n,{...b,bold:1});else if(['EM','I'].includes(n.nodeName))out+=runs(n,{...b,it:1});else out+=runs(n,b)}return out}
+function run(t,b){const rp=`<w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/>${b.bold?'<w:b/>':''}${b.it?'<w:i/>':''}${b.color?`<w:color w:val="${b.color}"/>`:''}<w:sz w:val="${b.sz||22}"/></w:rPr>`;return `<w:r>${rp}<w:t xml:space="preserve">${xe(t)}</w:t></w:r>`}
+function para(inner,o={}){return `<w:p><w:pPr><w:spacing w:before="${o.before||0}" w:after="${o.after??120}"/>${o.ind?'<w:ind w:left="360" w:hanging="240"/>':''}</w:pPr>${inner}</w:p>`}
+function docxBody(root){let x='';for(const el of root.children){const tn=el.nodeName;
+ if(tn==='H1')x+=para(runs(el,{bold:1,sz:34}),{after:200});else if(tn==='H2')x+=para(runs(el,{bold:1,sz:28}),{before:280,after:120});else if(tn==='H3')x+=para(runs(el,{bold:1,sz:24}),{before:200,after:80});
+ else if(tn==='P')x+=para(el.classList.contains('lbl')?runs(el,{bold:1,sz:18,color:'8A1C14'}):runs(el));
+ else if(tn==='UL'||tn==='OL')for(const li of el.children)x+=para(run('• ',{})+runs(li),{ind:1,after:60});
+ else if(tn==='TABLE'){const rows=[...el.querySelectorAll('tr')];const n=Math.max(1,...rows.map(r=>r.cells.length));const w=Math.floor(9638/n);
+  x+=`<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${['top','left','bottom','right','insideH','insideV'].map(s=>`<w:${s} w:val="single" w:sz="4" w:space="0" w:color="999999"/>`).join('')}</w:tblBorders><w:tblCellMar><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${'<w:gridCol w:w="'+w+'"/>'.repeat(n)}</w:tblGrid>${rows.map(r=>`<w:tr>${[...r.cells].map(c=>`<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${c.nodeName==='TH'?'<w:shd w:val="clear" w:color="auto" w:fill="E8EBEE"/>':''}</w:tcPr>${para(runs(c,{bold:c.nodeName==='TH',sz:18}),{after:40})}</w:tc>`).join('')}${'<w:tc><w:p/></w:tc>'.repeat(n-r.cells.length)}</w:tr>`).join('')}</w:tbl>`+para('',{after:120})}
+ else if(el.textContent.trim())x+=para(runs(el))}return x}
+async function exportDocx(c){try{await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');const z=new JSZip();
+ z.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+ z.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+ z.file('word/document.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${docxBody($('#rep'))}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`);
+ const blob=await z.generateAsync({type:'blob'});await saveFile(fname(c,'docx'),blob);log(c,'Rapor Word olarak dışa aktarıldı');touch(c,{noUpd:1})}catch{toast('Word dosyası oluşturulamadı.')}return false}
+async function exportPdf(c){try{toast('PDF hazırlanıyor…');await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js');
+ const blob=await html2pdf().set({margin:[12,12,14,12],image:{type:'jpeg',quality:.95},html2canvas:{scale:2,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:'a4'},pagebreak:{mode:['css','legacy'],avoid:['tr','p','h2','h3']}}).from($('#rep')).outputPdf('blob');
+ await saveFile(fname(c,'pdf'),blob);log(c,'Rapor PDF olarak dışa aktarıldı');touch(c,{noUpd:1})}catch{toast('PDF oluşturulamadı.')}return false}
+function toMd(root){const tx=el=>{let s='';for(const n of el.childNodes){if(n.nodeType===3)s+=n.textContent;else if(n.nodeName==='BR')s+='  \n';else if(['STRONG','B'].includes(n.nodeName))s+='**'+tx(n)+'**';else s+=tx(n)}return s};let m='';
+ for(const el of root.children){const t=el.nodeName;if(t==='H1')m+='# '+tx(el)+'\n\n';else if(t==='H2')m+='## '+tx(el)+'\n\n';else if(t==='H3')m+='### '+tx(el)+'\n\n';else if(t==='UL')m+=[...el.children].map(li=>'- '+tx(li)).join('\n')+'\n\n';
+ else if(t==='TABLE'){const rows=[...el.querySelectorAll('tr')].map(r=>[...r.cells].map(c=>tx(c).replace(/\s*\n\s*/g,' ').replace(/\|/g,'\\|')));if(rows.length){m+='| '+rows[0].join(' | ')+' |\n|'+rows[0].map(()=>' --- ').join('|')+'|\n'+rows.slice(1).map(r=>'| '+r.join(' | ')+' |').join('\n')+'\n\n'}}
+ else if(el.classList?.contains('lbl'))m+='*'+tx(el)+'*\n\n';else m+=tx(el)+'\n\n'}return m}
+
+/* ============ Başlatma ============ */
+async function load(){st.loading=true;st.loadErr='';render();
+ try{if(store.col){let timer;const res=await Promise.race([store.list(),new Promise((_,no)=>timer=setTimeout(()=>no({code:'timeout'}),10000))]);clearTimeout(timer);cases=res}else cases=await store.list();
+  cases.forEach(c=>{c.topics=arr(c.topics);c.history=arr(c.history);c.masks=arr(c.masks);c.outputs=arr(c.outputs)});st.loading=false}
+ catch(e){st.loading=false;st.loadErr=e?.code==='timeout'?'Vakalar henüz alınamadı. Bağlantınızı kontrol edip yeniden deneyin.':'Vakalar yüklenemedi.'}
+ const h=location.hash.slice(1);if(h.startsWith('v-')&&cases.some(c=>c.id===h.slice(2))){st.view='case';st.cid=h.slice(2)}render()}
+(async()=>{const use=n=>typeof claude!=='undefined'&&claude.use?claude.use(n).catch(()=>null):Promise.resolve(null);
+ const [db,user,sample,dictation,downloads]=await Promise.all(['db','user','sample','dictation','downloads'].map(use));
+ S=sample;DL=downloads;DICT=dictation;
+ let id=null;if(db&&user){try{id=await user.id()}catch{}}
+ if(db&&id){store.col=db.collection('data/users/'+id);store.mode='hesap';$('#mode').textContent='Hesabınıza özel depolama'}
+ else $('#mode').textContent='Yalnızca bu tarayıcıda saklanıyor';
+ if(DICT){DICT.onPartial(({text})=>{dict.partial=text;const l=$('#dictLive');if(l)l.textContent=dict.buf+(text?' '+text:'')});
+  DICT.onFinal(({text})=>{dict.buf=(dict.buf?dict.buf+' ':'')+text;dict.partial='';const l=$('#dictLive');if(l)l.textContent=dict.buf});
+  DICT.onState(({state,reason})=>{const was=dict.state;dict.state=state==='listening'?'listening':'idle';if(was!==dict.state)render()})}
+ await load()})();
+}
+</script>
+</body>
+</html>

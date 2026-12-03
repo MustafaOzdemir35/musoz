@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Süreç ve YZ Fırsat Analizi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: analistin çalışma masası — sakin, kesin, kanıta bağlı.
+   IDEA: bir işletme dosyası; belgeler girer, süreç kartları ve YZ fırsatları çıkar.
+   PICTURE: adım adım dosya (profil → belge → süreç → YZ → rapor) ve 3×3 öncelik matrisi.
+   COLOUR and TYPE: beyaz zemin, mürekkep #0b0b10, sinyal yeşili #00a862, sis #eafaf2; Space Grotesk + Inter.
+   LAYOUT: üstte yeşil bant ve dosya seçici, altında adım sekmeleri, tek sütun çalışma alanı. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#07130d);--ink:light-dark(#0b0b10,#e8f3ec);--mute:light-dark(#5b6470,#9db3a6);--line:light-dark(#e3e7ea,#1f3328);--card:light-dark(#ffffff,#0c1d14);--mist:light-dark(#eafaf2,#0f2a1c);--g:#00a862;--gd:light-dark(#007a47,#3fd18f);--warn:light-dark(#9a5b00,#f0b45a);--warnbg:light-dark(#fff4e0,#2a1e08);--bad:light-dark(#b42318,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}
+h1{font-size:clamp(24px,3.4vw,34px)}h2{font-size:22px;margin-bottom:6px}h3{font-size:17px}
+.top{background:var(--g);color:#fff;padding:18px max(4vw,16px) 0}
+.top p{margin:4px 0 14px;opacity:.92;max-width:70ch}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.bar select{flex:1 1 220px;max-width:420px}
+.tabs{display:flex;gap:2px;overflow-x:auto}
+.tabs button{flex:none;border:0;background:transparent;color:#fff;opacity:.85;padding:12px 14px;border-radius:10px 10px 0 0;font:600 15px Inter,sans-serif;cursor:pointer;min-height:44px}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
+.tabs button:disabled{opacity:.45;cursor:default}
+main{max-width:1240px;margin:0 auto;padding:24px max(4vw,16px) 64px}
+.lead{color:var(--mute);margin:0 0 18px;max-width:75ch}
+button,.btn{font:600 15px Inter,sans-serif;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 16px;min-height:44px;cursor:pointer}
+button.pri{background:var(--g);border-color:var(--g);color:#fff}
+button.ghost{background:transparent}
+.top button{background:#fff;color:#0b0b10;border-color:#fff}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[contenteditable]:focus-visible{outline:3px solid var(--gd);outline-offset:2px}
+input,select,textarea{font:16px Inter,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-height:44px}
+textarea{min-height:120px;resize:vertical}
+label{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px 18px}
+.full{grid-column:1/-1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.note{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:12px 14px;margin:0 0 16px;font-size:15px}
+.ok{background:var(--mist);color:var(--gd);border-radius:12px;padding:12px 14px;margin:0 0 16px;font-size:15px}
+.drop{border:2px dashed var(--line);border-radius:16px;padding:28px 16px;text-align:center;background:var(--mist);margin-bottom:16px}
+.drop.on{border-color:var(--g)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sp{flex:1}
+.muted{color:var(--mute);font-size:14px}
+.chip{display:inline-block;font-size:13px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--mist);color:var(--gd);white-space:nowrap}
+.chip.w{background:var(--warnbg);color:var(--warn)}
+.lv{display:inline-block;font:600 13px "Space Grotesk",sans-serif;padding:4px 10px;border-radius:8px;color:#fff;white-space:nowrap}
+.L0{background:#6b7280}.L1{background:#4b8a6c}.L2{background:#1d9a63}.L3{background:#00a862}.L4{background:#00733f}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--mute);white-space:nowrap}
+td[contenteditable]{min-width:110px;border-radius:6px}
+td[contenteditable]:hover{background:var(--mist)}
+.ed{border-radius:6px;padding:2px 4px}
+.ed:hover{background:var(--mist)}
+.opps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
+.opp dl{margin:10px 0;display:grid;grid-template-columns:8.5em 1fr;gap:4px 10px;font-size:14px}
+.opp dt{color:var(--mute)}.opp dd{margin:0}
+.opp.acc{border-color:var(--g);box-shadow:inset 4px 0 0 var(--g)}
+.opp.rej{opacity:.55}
+.mx{display:grid;grid-template-columns:5.5em repeat(3,minmax(0,1fr));gap:6px;margin:10px 0 6px}
+.mx .h{font-size:13px;color:var(--mute);display:flex;align-items:center;justify-content:center;text-align:center}
+.cell{min-height:110px;border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.q1{background:light-dark(#d9f5e7,#103a25)}.q2{background:light-dark(#eef3ff,#16233a)}.q3{background:light-dark(#f5f6f7,#151c19)}.q4{background:light-dark(#fbf1f0,#2b1715)}
+.cell span{font-size:12.5px;background:var(--card);border-radius:8px;padding:4px 7px;border:1px solid var(--line)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.rep{border:1px solid var(--line);border-radius:14px;padding:clamp(16px,3vw,32px);background:var(--card)}
+.rep h2{margin-top:22px}.rep table{margin:8px 0 16px}
+.st{font-size:13px;opacity:.9}
+.hidden{display:none!important}
+details summary{cursor:pointer;font-weight:600;font-size:14px;min-height:32px}
+@media(max-width:600px){.opp dl{grid-template-columns:1fr}.mx{grid-template-columns:3.6em repeat(3,minmax(0,1fr))}.cell{min-height:80px}}
+@media(prefers-reduced-motion:no-preference){.card,.opp{transition:box-shadow .2s,border-color .2s}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Süreç ve YZ Fırsat Analizi</h1>
+  <p>İşletmenin form ve belgelerinden süreçleri çıkarın, analist onayından geçirin, her adım için yapay zekâ ile neyin hangi düzeyde yapılabileceğini belirleyin.</p>
+  <div class="bar">
+    <select id="firmSel" aria-label="İşletme dosyası"><option value="">İşletme dosyası seçin</option></select>
+    <button id="newFirm">Yeni dosya</button>
+    <span class="st" id="saveSt"></span>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-t="profil">1 · Profil</button>
+    <button role="tab" data-t="belgeler">2 · Belgeler</button>
+    <button role="tab" data-t="surecler">3 · Süreç envanteri</button>
+    <button role="tab" data-t="firsatlar">4 · YZ fırsatları</button>
+    <button role="tab" data-t="rapor">5 · Öncelik ve rapor</button>
+  </nav>
+</header>
+<main id="app"><p class="lead">Yükleniyor…</p></main>
+<input type="file" id="fileIn" multiple class="hidden" accept=".pdf,.docx,.xlsx,.xls,.csv,.txt,.md,.png,.jpg,.jpeg,.webp">
+<script>
+{
+const $=s=>document.querySelector(s), app=$('#app');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid8=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const SECTORS=['Bilinmiyor','Üretim','Ticaret / perakende','Hizmet / proje','Lojistik','Sağlık','Eğitim','Gıda','İnşaat','Bilişim','Turizm','Finans','Diğer'];
+const DOCT=['Prosedür','Form','Görev tanımı','Organizasyon şeması','Rapor','Örnek kayıt','İş akışı','Diğer'];
+const LEVELS={D0:'İnsan yapar',D1:'YZ yardımcı',D2:'YZ taslak, insan onaylar',D3:'YZ yapar, insan denetler',D4:'Tam otomasyon'};
+const CAPS=['Belge okuma ve veri çıkarma','Sınıflandırma ve yönlendirme','Metin üretimi ve taslak','Özetleme ve kurum içi bilgi arama','Eşleştirme ve mutabakat','Tahmin ve anomali tespiti','Konuşma asistanı','Ajan ve iş akışı otomasyonu','Kural tabanlı otomasyon (YZ değil)','YZ uygun değil','Önce süreci netleştir'];
+const REFMAP='Y1.1 Strateji ve iş planı; Y1.2 Bütçe; Y1.3 Performans ve raporlama; Y1.4 Risk ve iç kontrol; Y1.5 Doküman ve kalite; A1.1 Pazarlama; A1.2 Tekliften siparişe; A1.3 Siparişin karşılanması (üretim/stok/hizmet); A1.4 Faturalama ve tahsilat; A1.5 Müşteri hizmetleri, iade, şikâyet; D1.1 İşe alım; D1.2 Bordro ve özlük; D1.3 Talepten ödemeye satın alma; D1.4 Muhasebe ve dönem kapanışı; D1.5 Vergi ve yasal bildirimler; D1.6 BT ve erişim; D1.7 Sözleşme ve hukuki uyum; D1.8 İSG; D1.9 Varlık ve bakım';
+const RULES='Çalışma ilkeleri: Yalnızca verilen belgelere dayan. Belgede olmayan görev, rol, süre, sistem, yetki veya mevzuat UYDURMA; bilinmeyen alana "Bilinmiyor" yaz. Kişi adı kullanma, rol/birim yaz. Süreç sahibi atama. Yazılı kural ile fiilî uygulama farkını belirtilmişse ayır. Mevzuat konusunda kesin hüküm kurma.';
+
+let db=null,sample=null,dl=null,uid=null,firms=[],F=null,texts={},tab='profil',busy=null,saveQ=Promise.resolve(),saveT=null;
+
+/* ---------- kalıcı kayıt ---------- */
+const col=()=>db.collection('data/users/'+uid);
+function setSt(t){$('#saveSt').textContent=t}
+function save(){ if(!F) return; F.updatedAt=Date.now(); setSt('Kaydediliyor…'); clearTimeout(saveT);
+  saveT=setTimeout(()=>{ if(!db||!uid){setSt('Kaydedilmiyor (yalnızca bu oturum)');return}
+    const body=JSON.parse(JSON.stringify(F));
+    saveQ=saveQ.then(()=>col().doc('f_'+F.id).set(body)).then(()=>setSt('Kaydedildi')).catch(e=>setSt(e.code==='quota_exceeded'?'Depolama dolu: eski dosyaları silin':'Kaydedilemedi'));
+  },700);}
+function saveText(did){ if(!db||!uid) return Promise.resolve();
+  return saveQ=saveQ.then(()=>col().doc('t_'+F.id+'_'+did).set({kind:'text',firm:F.id,text:texts[did]||''})).catch(()=>setSt('Metin kaydedilemedi'));}
+async function loadFirms(){ if(!db||!uid){firms=[];return}
+  const t=setTimeout(()=>setSt('Kayıtlara ulaşılamıyor'),10000);
+  try{const s=await col().where('kind','==','firm').get(); firms=s.docs.map(d=>d.data()).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));setSt('')}catch(e){setSt('Kayıtlar okunamadı')} clearTimeout(t);}
+async function openFirm(id){ F=firms.find(f=>f.id===id)||null; texts={};
+  if(F&&db&&uid){try{const s=await col().where('firm','==',F.id).get(); s.docs.forEach(d=>{const x=d.data();texts[d.id.split('_').pop()]=x.text||''})}catch(e){}}
+  tab=F?(F.processes?.length?'surecler':'profil'):'profil'; render();}
+function fillSel(){ $('#firmSel').innerHTML='<option value="">İşletme dosyası seçin</option>'+firms.map(f=>`<option value="${esc(f.id)}"${F&&F.id===f.id?' selected':''}>${esc(f.name||'Adsız dosya')}</option>`).join('');}
+function newFirm(){ F={kind:'firm',id:uid8(),name:'Yeni işletme',profile:{sector:'Bilinmiyor',sub:'',size:'',units:'',purpose:'',scope:''},docs:[],processes:[],questions:[],unmapped:[],conflicts:[],summary:'',opps:[],execSummary:'',updatedAt:Date.now()};
+  texts={}; firms.unshift(F); tab='profil'; save(); render();}
+
+/* ---------- belge okuma ---------- */
+const libs={};
+function loadLib(k,url){ return libs[k]||(libs[k]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=url;s.onload=ok;s.onerror=()=>no(new Error('Kütüphane yüklenemedi'));document.head.append(s)}));}
+const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+function mask(t){ let n=0; const r=(re,lab)=>{t=t.replace(re,()=>{n++;return lab})};
+  r(/[\w.+-]+@[\w-]+\.[\w.-]+/g,'[E-POSTA]'); r(/\bTR\s?\d{2}(?:\s?\d{4}){5}\s?\d{2}\b/gi,'[IBAN]');
+  r(/\b[1-9]\d{10}\b/g,'[TCKN]'); r(/(?:\+90|0)?\s?\(?5\d{2}\)?[\s-]?\d{3}[\s-]?\d{2}[\s-]?\d{2}\b/g,'[TELEFON]');
+  r(/\b0?\(?[2-4]\d{2}\)?[\s-]\d{3}[\s-]?\d{2}[\s-]?\d{2}\b/g,'[TELEFON]'); return {t,n};}
+async function imgText(blobs,name){ if(!sample) throw new Error('Claude bu görünümde kullanılamıyor');
+  const lim=await sample.limits().catch(()=>null); if(!lim?.images) throw new Error('Bu görünümde görsel gönderilemiyor');
+  const r=await sample(`Aşağıdaki görsel(ler) "${name}" adlı bir işletme belgesinin sayfalarıdır. Belgedeki metni olduğu gibi Türkçe yaz; tabloları satır satır, hücreleri " | " ile ayırarak yaz. Kişi adlarını [AD], T.C. kimlik no, telefon, e-posta ve IBAN'ı [MASKE] ile değiştir. Yalnızca belge metnini ver, yorum ekleme.`,{images:blobs.slice(0,lim.images.maxCount),cache:false});
+  return r.text;}
+async function extract(file){ const n=file.name.toLowerCase();
+  if(/\.(txt|md|csv)$/.test(n)) return file.text();
+  if(/\.docx$/.test(n)){await loadLib('m','https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js'); return (await mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()})).value}
+  if(/\.xlsx?$/.test(n)){await loadLib('x','https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'); const wb=XLSX.read(await file.arrayBuffer());
+    return wb.SheetNames.map(s=>'## Sayfa: '+s+'\n'+XLSX.utils.sheet_to_csv(wb.Sheets[s])).join('\n\n')}
+  if(/\.pdf$/.test(n)){await loadLib('p',PDFJS+'pdf.min.js'); pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';
+    const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise; let out='';
+    for(let i=1;i<=pdf.numPages;i++){const c=await (await pdf.getPage(i)).getTextContent(); out+=c.items.map(x=>x.str+(x.hasEOL?'\n':' ')).join('')+'\n\n'}
+    if(out.replace(/\s/g,'').length>40*pdf.numPages) return out;
+    const blobs=[]; for(let i=1;i<=Math.min(pdf.numPages,10);i++){const p=await pdf.getPage(i),v=p.getViewport({scale:1.6}),cv=document.createElement('canvas');cv.width=v.width;cv.height=v.height;
+      await p.render({canvasContext:cv.getContext('2d'),viewport:v}).promise; blobs.push(await new Promise(r=>cv.toBlob(r,'image/png')))}
+    return '[Taranmış PDF — görselden okundu]\n'+await imgText(blobs,file.name)}
+  if(/\.(png|jpe?g|webp)$/.test(n)) return '[Görselden okundu]\n'+await imgText([file],file.name);
+  throw new Error('Desteklenmeyen dosya türü');}
+async function addFiles(list){ if(!F) return; for(const file of list){ const d={id:uid8(),name:file.name,type:guessType(file.name),chars:0,masked:0,status:'Okunuyor…'};
+    F.docs.push(d); render();
+    try{const raw=await extract(file); const m=mask(raw); texts[d.id]=m.t.slice(0,120000); d.chars=texts[d.id].length; d.masked=m.n; d.status=raw.length>120000?'İlk 120.000 karakter alındı':'Okundu'; await saveText(d.id)}
+    catch(e){d.status='Okunamadı: '+(e.message||e.code||'hata')}
+    save(); render();}}
+function guessType(n){n=n.toLowerCase(); return /prosed|talimat/.test(n)?'Prosedür':/form/.test(n)?'Form':/görev|gorev|tanım/.test(n)?'Görev tanımı':/organ|şema|sema/.test(n)?'Organizasyon şeması':/rapor/.test(n)?'Rapor':/akış|akis/.test(n)?'İş akışı':'Diğer'}
+
+/* ---------- YZ çağrıları ---------- */
+function errText(e){return ({not_granted:'Claude kullanımına izin verilmedi.',rate_limited:'Çok sık istek gönderildi; biraz sonra yeniden deneyin.',invalid_json:'Yanıt okunamadı. Daha az belgeyle veya yeniden deneyin.',prompt_too_large:'Belgeler çok uzun; bazılarını çıkarın veya kısaltın.',refused:'Claude bu isteği yanıtlamadı; içeriği gözden geçirin.',cancelled:'Durduruldu.'})[e?.code]||('Bir sorun oluştu: '+(e?.message||e?.code||'bilinmeyen hata'))}
+function docsBlock(){ const ds=F.docs.filter(d=>texts[d.id]); const cap=Math.floor(110000/Math.max(ds.length,1));
+  return ds.map(d=>`### BELGE: ${d.name} (tür: ${d.type})\n${texts[d.id].slice(0,cap)}`).join('\n\n');}
+function profBlock(){const p=F.profile;return `Sektör: ${p.sector||'Bilinmiyor'}; Alt sektör: ${p.sub||'Bilinmiyor'}; Büyüklük: ${p.size||'Bilinmiyor'}; Birimler: ${p.units||'Bilinmiyor'}; Analizin amacı: ${p.purpose||'Bilinmiyor'}; Kapsam: ${p.scope||'Bilinmiyor'}`}
+async function runAI(kind){ if(!sample){busy={kind,err:'Claude bu görünümde kullanılamıyor.'};render();return}
+  const ctl=new AbortController(); busy={kind,ctl,msg:'Claude düşünüyor… (belge sayısına göre 1–3 dakika sürebilir)'}; render();
+  try{ if(kind==='extract') await doExtract(ctl); else if(kind==='eval') await doEval(ctl); else await doExec(ctl); busy=null }
+  catch(e){busy={kind,err:errText(e)}} save(); render();}
+async function doExtract(ctl){
+  const p=`Sen deneyimli bir süreç analistisin. Aşağıdaki işletme profili ve belgelerden SÜREÇ KEŞFİ yap.\n${RULES}\nSüreç, alt süreç, tekil görev ve sürekli operasyon ayrımını koru; bir birim adı tek başına süreç değildir. Referans süreç haritası (eşleşirse kodunu kullan, eşleşmezse yeni kod ver, ör. X1): ${REFMAP}\n\nİŞLETME PROFİLİ: ${profBlock()}\n\nBELGELER:\n${docsBlock()}\n\nYalnızca şu biçimde tek bir JSON nesnesi döndür (en fazla 12 süreç, süreç başına en fazla 12 adım, her alan en fazla 160 karakter):\n{"summary":"kurum ve faaliyet özeti, 2-3 cümle","processes":[{"code":"D1.3","name":"","family":"Y|A|D","purpose":"","start":"","end":"","units":"","confidence":"güçlü kanıt|geçici|doğrulama gerekli","sources":[{"doc":"belge adı","quote":"kısa alıntı"}],"steps":[{"name":"","kind":"faaliyet|karar|kontrol|devir","detail":"","actor":"","approver":"","input":"","output":"","system":""}]}],"unmapped":[{"activity":"","reason":""}],"conflicts":[""],"questions":[""]}`;
+  const r=await sample.json(p,{signal:ctl.signal,modelTier:'complex'});
+  const keep=F.processes.filter(x=>x.status==='onaylı'), arr=Array.isArray(r?.processes)?r.processes:[];
+  F.processes=keep.concat(arr.filter(x=>!keep.some(k=>k.code===x.code)).map(x=>({code:String(x.code||'X'),name:String(x.name||''),family:String(x.family||''),purpose:String(x.purpose||''),start:String(x.start||''),end:String(x.end||''),units:String(x.units||''),confidence:String(x.confidence||'doğrulama gerekli'),sources:Array.isArray(x.sources)?x.sources.slice(0,6):[],steps:(Array.isArray(x.steps)?x.steps:[]).map(s=>({name:String(s.name||''),kind:String(s.kind||'faaliyet'),detail:String(s.detail||''),actor:String(s.actor||'Bilinmiyor'),approver:String(s.approver||''),input:String(s.input||''),output:String(s.output||''),system:String(s.system||'')})),status:'taslak'})));
+  F.summary=String(r?.summary||''); F.unmapped=Array.isArray(r?.unmapped)?r.unmapped:[]; F.conflicts=Array.isArray(r?.conflicts)?r.conflicts.map(String):[];
+  F.questions=(Array.isArray(r?.questions)?r.questions:[]).map(q=>({q:String(q),a:(F.questions.find(o=>o.q===String(q))||{}).a||''})); tab='surecler';}
+function guard(o,s){ const t=(s.name+' '+s.detail).toLocaleLowerCase('tr'); let max=4,rule='';
+  if(/işe alım|mülakat|aday|performans değerlendir|fesih|işten çıkar|disiplin|terfi/.test(t)){max=1;rule='Kişi hakkında karar: en fazla D1'}
+  else if(s.kind==='karar'||/onay/.test(t)||(s.approver&&!/^(—|-|bilinmiyor|yok)?$/i.test(s.approver.trim()))){max=2;rule='Onay/karar adımı: en fazla D2'}
+  else if(/beyan|bildirim|sgk|vergi|yasal/.test(t)){max=2;rule='Yasal bildirim: gönderim insan onayıyla'}
+  const lv=Math.min(4,Math.max(0,parseInt(String(o.level).replace(/\D/g,''))||0)); o.level='D'+Math.min(lv,max); if(lv>max) o.rule=rule; return o;}
+async function doEval(ctl){
+  const ap=F.processes.filter(p=>p.status==='onaylı'), done=F.opps.filter(o=>o.status!=='öneri');
+  const steps=ap.map(p=>`SÜREÇ ${p.code} ${p.name} (amaç: ${p.purpose||'Bilinmiyor'})\n`+p.steps.map((s,i)=>`  ${i+1}. ${s.name} [${s.kind}] — ${s.detail} | yapan: ${s.actor} | onaylayan: ${s.approver||'—'} | girdi: ${s.input} | çıktı: ${s.output} | sistem: ${s.system}`).join('\n')).join('\n\n');
+  const p=`Sen süreç ve yapay zekâ dönüşümü danışmanısın. Analistin ONAYLADIĞI süreç adımlarının her biri için yapay zekâ uygunluğunu değerlendir.\n${RULES}\nOtomasyon düzeyleri: D0 İnsan yapar; D1 YZ yardımcı (öneri/özet, işi insan yapar); D2 YZ taslak üretir, insan her çıktıyı onaylar; D3 YZ yapar, insan istisnaları ve örneklemi denetler; D4 Tam otomasyon (çoğu zaman kural tabanlı, YZ gerekmez).\nYetenek türleri (yalnızca bunlardan birini seç): ${CAPS.join('; ')}.\nÖlçütler: tekrar ve hacim, standartlaşma, verinin dijital olması, muhakeme ve yetki gereksinimi, hata etkisi, veri hassasiyeti, entegrasyon ihtiyacı, faydanın ölçülebilirliği.\nZORUNLU KURALLAR: Onay ve nihai karar adımları en fazla D2; onay yetkisi YZ'ye devredilmez. İşe alım, performans, fesih gibi kişi hakkında karar içeren adımlar en fazla D1 ve ayrımcılık riski belirtilir. Özel nitelikli kişisel veri varsa ön koşul olarak maskeleme ve hukuk birimi teyidi yaz. Yasal beyan ve bildirimlerde gönderim insan onayıyla. Akışı veya sahibi belirsiz adımda yetenek olarak "Önce süreci netleştir" seç. Birbirini kontrol etmesi gereken iki adımı YZ tek başına üstlenmez. Marka/ürün adı verme. Belgede dayanağı olmayan fayda rakamı uydurma.\nİşletme: ${profBlock()}\n\n${steps}\n\nYalnızca şu biçimde JSON döndür; her adım için bir öğe, alanlar en fazla 200 karakter:\n{"opps":[{"process":"D1.3","step":1,"capability":"","level":"D2","human":"insanın rolü ve kontrol noktası","pre":"ön koşullar","risks":"riskler","why":"gerekçe","impact":"Yüksek|Orta|Düşük","feas":"Yüksek|Orta|Düşük"}]}`;
+  const r=await sample.json(p,{signal:ctl.signal,modelTier:'complex'});
+  const fresh=(Array.isArray(r?.opps)?r.opps:[]).map(o=>{const pr=ap.find(p=>p.code===String(o.process)); const si=(parseInt(o.step)||1)-1; const s=pr?.steps[si]; if(!s) return null;
+    return guard({id:uid8(),process:pr.code,pname:pr.name,step:si+1,sname:s.name,capability:String(o.capability||''),level:String(o.level||'D0'),human:String(o.human||''),pre:String(o.pre||''),risks:String(o.risks||''),why:String(o.why||''),impact:['Yüksek','Orta','Düşük'].includes(o.impact)?o.impact:'Orta',feas:['Yüksek','Orta','Düşük'].includes(o.feas)?o.feas:'Orta',status:'öneri',note:'',rule:''},s)}).filter(Boolean)
+    .filter(o=>!done.some(d=>d.process===o.process&&d.step===o.step));
+  F.opps=done.concat(fresh); tab='firsatlar';}
+async function doExec(ctl){ const acc=F.opps.filter(o=>o.status==='kabul');
+  const p=`Aşağıdaki analist onaylı yapay zekâ fırsatlarından işletme yönetimi için Türkçe, 5-7 cümlelik bir yönetici özeti yaz. Yalnızca verilen bilgileri kullan, rakam uydurma, kesin fayda vaadi verme; en önemli 3 fırsatı, gerekli insan kontrolünü ve ön koşulları belirt; son cümlede ilk pilot önerisini söyle. Düz metin, başlık yok.\nİşletme: ${profBlock()}\n${acc.map(o=>`- ${o.process} ${o.pname} / adım ${o.step} ${o.sname}: ${o.capability}, ${o.level}; etki ${o.impact}, uygulanabilirlik ${o.feas}; insan: ${o.human}; ön koşul: ${o.pre}`).join('\n')}`;
+  const r=await sample(p,{signal:ctl.signal,cache:false}); F.execSummary=r.text.trim();}
+
+/* ---------- görünümler ---------- */
+const grp=o=>{const v={Yüksek:3,Orta:2,Düşük:1},i=v[o.impact]||2,f=v[o.feas]||2; return i>=2&&f>=2&&i+f>=5?'q1':i>=2?'q2':f>=2?'q3':'q4'};
+const GN={q1:'Hızlı kazanım',q2:'Stratejik / hazırlık gerekli',q3:'Kolay ama sınırlı',q4:'Ertelenecek'};
+function busyHtml(k){ if(!busy||busy.kind!==k) return ''; if(busy.err) return `<p class="note">${esc(busy.err)}</p>`;
+  return `<p class="ok row"><span class="sp">${esc(busy.msg)}</span><button class="ghost" data-a="stop">Durdur</button></p>`}
+function vProfil(){const p=F.profile; const f=(k,l,ph)=>`<div><label for="p_${k}">${l}</label><input id="p_${k}" data-pf="${k}" value="${esc(p[k])}" placeholder="${ph||'Bilinmiyor'}"></div>`;
+  return `<h2>İşletme profili ve kapsam</h2><p class="lead">Bilinmeyen alanları boş bırakın; analizde "Bilinmiyor" olarak geçer. Gerçek unvan yerine kod ad kullanabilirsiniz.</p>
+  <div class="card grid"><div><label for="p_name">Dosya adı (işletme veya kod ad)</label><input id="p_name" data-nm value="${esc(F.name)}"></div>
+  <div><label for="p_sector">Sektör</label><select id="p_sector" data-pf="sector">${SECTORS.map(s=>`<option${s===p.sector?' selected':''}>${s}</option>`).join('')}</select></div>
+  ${f('sub','Alt sektör / ana faaliyet','Ör. metal parça üretimi')}${f('size','Büyüklük','Ör. 45 çalışan, 1 tesis')}
+  <div class="full">${f('units','Birimler','Ör. satış, üretim, depo, muhasebe, İK')}</div>
+  <div class="full"><label for="p_purpose">Analizin amacı</label><textarea id="p_purpose" data-pf="purpose" placeholder="Ör. tekrar eden ofis işlerinde YZ ile zaman kazanımı">${esc(p.purpose)}</textarea></div>
+  <div class="full">${f('scope','Kapsam (birim, dönem, hariç tutulanlar)')}</div></div>
+  <div class="row"><span class="sp"></span><button data-a="del" class="ghost">Dosyayı sil</button><button class="pri" data-go="belgeler">Belgelere geç</button></div>`}
+function vBelgeler(){ return `<h2>Belgeler</h2><p class="lead">Prosedür, form, görev tanımı, organizasyon şeması, rapor ve anonimleştirilmiş örnek kayıtları yükleyin. PDF, Word, Excel, CSV, metin ve görsel desteklenir.</p>
+  <p class="note">Yüklemeden önce kişi adlarını, T.C. kimlik no, iletişim, sağlık ve ücret bilgilerini çıkarın. E-posta, telefon, T.C. kimlik no ve IBAN kalıpları otomatik maskelenir; adlar maskelenmez — metni açıp kontrol edin.</p>
+  <div class="drop" id="drop"><p><strong>Dosyaları buraya bırakın</strong> veya</p><button class="pri" data-a="pick">Dosya seçin</button><p class="muted">Taranmış PDF ve görseller Claude ile okunur (en fazla 10 sayfa).</p></div>
+  ${F.docs.length?F.docs.map(d=>`<div class="card"><div class="row"><strong class="sp">${esc(d.name)}</strong>
+    <select data-dt="${d.id}" aria-label="Belge türü" style="width:auto">${DOCT.map(t=>`<option${t===d.type?' selected':''}>${t}</option>`).join('')}</select>
+    <button class="ghost" data-a="rmdoc" data-id="${d.id}">Kaldır</button></div>
+    <p class="muted">${esc(d.status)} · ${d.chars.toLocaleString('tr-TR')} karakter · ${d.masked} maske</p>
+    ${texts[d.id]!=null?`<details><summary>Metni görüntüle ve düzenle</summary><textarea data-tx="${d.id}" rows="10">${esc(texts[d.id])}</textarea></details>`:''}</div>`).join(''):'<p class="muted">Henüz belge yok.</p>'}
+  ${busyHtml('extract')}
+  <div class="row"><span class="sp muted">${F.processes.length?'Yeniden çıkarım onaylı süreçleri korur, taslakları yeniler.':''}</span><button class="pri" data-a="extract" ${!F.docs.some(d=>texts[d.id])||busy?.ctl?'disabled':''}>Süreçleri çıkar</button></div>`}
+function stepRows(pi){ const p=F.processes[pi]; const c=(si,k)=>`<td contenteditable data-pi="${pi}" data-si="${si}" data-k="${k}">${esc(p.steps[si][k])}</td>`;
+  return `<div class="scroll"><table><thead><tr><th>#</th><th>Adım</th><th>Tür</th><th>Ayrıntı</th><th>Yapan</th><th>Onaylayan</th><th>Girdi</th><th>Çıktı</th><th>Sistem / kayıt</th><th></th></tr></thead><tbody>
+  ${p.steps.map((s,si)=>`<tr><td>${si+1}</td>${c(si,'name')}${c(si,'kind')}${c(si,'detail')}${c(si,'actor')}${c(si,'approver')}${c(si,'input')}${c(si,'output')}${c(si,'system')}<td><button class="ghost" data-a="rmstep" data-pi="${pi}" data-si="${si}" aria-label="Adımı sil">×</button></td></tr>`).join('')}
+  </tbody></table></div><button class="ghost" data-a="addstep" data-pi="${pi}">Adım ekle</button>`}
+function vSurecler(){ if(!F.processes.length) return `<h2>Süreç envanteri</h2><p class="lead">Henüz süreç yok. Belgeleri yükleyip "Süreçleri çıkar" düğmesine basın.</p><button class="pri" data-go="belgeler">Belgelere git</button>`;
+  const ap=F.processes.filter(p=>p.status==='onaylı').length;
+  return `<h2>Süreç envanteri</h2><p class="lead">${esc(F.summary)}</p>
+  <p class="note">Bu bir taslaktır. Her süreci belgeler ve işletmeyle doğrulayın; hücrelere tıklayarak düzeltin, sonra onaylayın. Yalnızca onaylı süreçler YZ değerlendirmesine girer. Onaylı: ${ap} / ${F.processes.length}</p>
+  ${F.processes.map((p,pi)=>`<div class="card"><div class="row"><span class="chip">${esc(p.code)}</span><h3 class="sp ed" contenteditable data-pi="${pi}" data-pk="name">${esc(p.name)}</h3>
+    <span class="chip${p.confidence==='güçlü kanıt'?'':' w'}">${esc(p.confidence)}</span>
+    <button class="${p.status==='onaylı'?'pri':''}" data-a="approve" data-pi="${pi}">${p.status==='onaylı'?'Onaylı ✓':'Onayla'}</button></div>
+    <p class="muted"><b>Amaç:</b> <span class="ed" contenteditable data-pi="${pi}" data-pk="purpose">${esc(p.purpose)}</span> · <b>Başlangıç:</b> <span class="ed" contenteditable data-pi="${pi}" data-pk="start">${esc(p.start)}</span> · <b>Bitiş:</b> <span class="ed" contenteditable data-pi="${pi}" data-pk="end">${esc(p.end)}</span> · <b>Birimler:</b> <span class="ed" contenteditable data-pi="${pi}" data-pk="units">${esc(p.units)}</span> · <b>Süreç sahibi:</b> kurum tarafından belirlenecek</p>
+    ${stepRows(pi)}
+    ${p.sources.length?`<details><summary>Kanıt (${p.sources.length})</summary><ul>${p.sources.map(s=>`<li><b>${esc(s.doc)}:</b> “${esc(s.quote)}”</li>`).join('')}</ul></details>`:''}
+    <div class="row"><span class="sp"></span><button class="ghost" data-a="rmproc" data-pi="${pi}">Süreci sil</button></div></div>`).join('')}
+  ${F.questions.length?`<div class="card"><h3>Doğrulama soruları</h3><p class="muted">İşletmeye sorun; yanıtı bilinmiyorsa boş bırakın.</p>${F.questions.map((q,qi)=>`<label for="q${qi}">${qi+1}. ${esc(q.q)}</label><input id="q${qi}" data-q="${qi}" value="${esc(q.a)}" placeholder="Bilinmiyor" style="margin-bottom:10px">`).join('')}</div>`:''}
+  ${F.unmapped.length||F.conflicts.length?`<div class="card"><h3>Sürece bağlanamayan işler ve çelişkiler</h3><ul>${F.unmapped.map(u=>`<li>${esc(u.activity)} — <span class="muted">${esc(u.reason)}</span></li>`).join('')}${F.conflicts.map(c=>`<li>${esc(c)}</li>`).join('')}</ul></div>`:''}
+  <div class="row"><span class="sp"></span><button class="pri" data-go="firsatlar" ${ap?'':'disabled'}>YZ fırsatlarına geç</button></div>`}
+function vFirsat(){ const ap=F.processes.filter(p=>p.status==='onaylı');
+  const head=`<h2>Yapay zekâ fırsatları</h2><p class="lead">Onaylı her adım için uygun yetenek türü, otomasyon düzeyi ve insan kontrolü önerilir. Onay, karar, kişi hakkında karar ve yasal bildirim adımlarında düzey kuralla sınırlanır.</p>
+  <div class="legend">${Object.entries(LEVELS).map(([k,v])=>`<span><span class="lv L${k[1]}">${k}</span> ${v}</span>`).join('')}</div><br>${busyHtml('eval')}
+  <div class="row"><span class="muted sp">${ap.length} onaylı süreç, ${ap.reduce((a,p)=>a+p.steps.length,0)} adım. Kabul/ret verdiğiniz öneriler yeniden değerlendirmede korunur.</span><button class="pri" data-a="eval" ${!ap.length||busy?.ctl?'disabled':''}>Onaylı süreçleri değerlendir</button></div><br>`;
+  if(!F.opps.length) return head+(ap.length?'':'<p class="note">Önce Süreç envanteri sekmesinde en az bir süreci onaylayın.</p>');
+  return head+`<div class="opps">${F.opps.map(o=>`<div class="card opp ${o.status==='kabul'?'acc':o.status==='ret'?'rej':''}"><div class="row"><span class="chip">${esc(o.process)} · ${o.step}</span><strong class="sp">${esc(o.sname)}</strong><span class="lv L${esc(o.level[1])}" title="${esc(LEVELS[o.level])}">${esc(o.level)}</span></div>
+    <dl><dt>Yetenek</dt><dd>${esc(o.capability)}</dd><dt>İnsan kontrolü</dt><dd>${esc(o.human)}</dd><dt>Ön koşullar</dt><dd>${esc(o.pre)}</dd><dt>Riskler</dt><dd>${esc(o.risks)}</dd><dt>Gerekçe</dt><dd>${esc(o.why)}</dd></dl>
+    ${o.rule?`<p class="chip w">Kural uygulandı: ${esc(o.rule)}</p>`:''}
+    <div class="row"><label class="sp" style="margin:0">Etki <select data-op="${o.id}" data-ok="impact">${['Yüksek','Orta','Düşük'].map(v=>`<option${v===o.impact?' selected':''}>${v}</option>`).join('')}</select></label>
+    <label class="sp" style="margin:0">Uygulanabilirlik <select data-op="${o.id}" data-ok="feas">${['Yüksek','Orta','Düşük'].map(v=>`<option${v===o.feas?' selected':''}>${v}</option>`).join('')}</select></label>
+    <label class="sp" style="margin:0">Düzey <select data-op="${o.id}" data-ok="level">${Object.keys(LEVELS).map(v=>`<option${v===o.level?' selected':''}>${v}</option>`).join('')}</select></label></div>
+    <input data-op="${o.id}" data-ok="note" value="${esc(o.note)}" placeholder="Analist notu" style="margin:8px 0">
+    <div class="row"><button class="${o.status==='kabul'?'pri':''}" data-a="acc" data-id="${o.id}">Kabul</button><button class="ghost" data-a="rej" data-id="${o.id}">${o.status==='ret'?'Reddedildi':'Ret'}</button></div></div>`).join('')}</div>`}
+function matrix(acc){ const v=['Yüksek','Orta','Düşük'], q=(i,f)=>grp({impact:i,feas:f});
+  return `<div class="mx" role="img" aria-label="Etki ve uygulanabilirlik matrisi"><div class="h">Etki ↓ / Uyg. →</div>${['Düşük','Orta','Yüksek'].map(f=>`<div class="h">${f}</div>`).join('')}
+  ${v.map(i=>`<div class="h">${i}</div>${['Düşük','Orta','Yüksek'].map(f=>`<div class="cell ${q(i,f)}">${acc.filter(o=>o.impact===i&&o.feas===f).map(o=>`<span>${esc(o.process)}·${o.step} ${esc(o.sname)}</span>`).join('')}</div>`).join('')}`).join('')}</div>
+  <div class="legend">${Object.entries(GN).map(([k,n])=>`<span><i class="${k}"></i>${n}</span>`).join('')}</div>`}
+function reportMd(){ const acc=F.opps.filter(o=>o.status==='kabul'), ap=F.processes.filter(p=>p.status==='onaylı'), p=F.profile, d=new Date().toLocaleDateString('tr-TR');
+  const t=(h,rows)=>`| ${h.join(' | ')} |\n|${h.map(()=>' --- ').join('|')}|\n`+rows.map(r=>`| ${r.map(x=>String(x??'').replace(/\|/g,'/').replace(/\n/g,' ')).join(' | ')} |`).join('\n');
+  return `# ${F.name} — Süreç ve Yapay Zekâ Fırsat Raporu\n\nTarih: ${d} · Durum: analist onaylı taslak\n\n## Yönetici özeti\n\n${F.execSummary||'Yönetici özeti henüz yazılmadı.'}\n\n## İşletme profili ve kapsam\n\n${t(['Alan','Bilgi'],[['Sektör',p.sector],['Alt sektör',p.sub||'Bilinmiyor'],['Büyüklük',p.size||'Bilinmiyor'],['Birimler',p.units||'Bilinmiyor'],['Amaç',p.purpose||'Bilinmiyor'],['Kapsam',p.scope||'Bilinmiyor'],['İncelenen belgeler',F.docs.map(x=>x.name+' ('+x.type+')').join('; ')]])}\n\n## Onaylı süreç envanteri\n\n${t(['Kod','Süreç','Başlangıç → bitiş','Birimler','Kanıt düzeyi'],ap.map(x=>[x.code,x.name,(x.start||'Bilinmiyor')+' → '+(x.end||'Bilinmiyor'),x.units||'Bilinmiyor',x.confidence]))}\n\nSüreç sahipleri kurum tarafından belirlenecek.\n\n`+
+  ap.map(x=>`### ${x.code} ${x.name}\n\n${t(['#','Adım','Tür','Yapan','Onaylayan','Girdi','Çıktı','Sistem'],x.steps.map((s,i)=>[i+1,s.name,s.kind,s.actor,s.approver||'—',s.input,s.output,s.system]))}`).join('\n\n')+
+  `\n\n## Kabul edilen yapay zekâ fırsatları\n\n${acc.length?t(['Süreç / adım','Yetenek','Düzey','İnsan kontrolü','Ön koşullar','Riskler','Etki','Uyg.','Öncelik grubu'],acc.map(o=>[o.process+'·'+o.step+' '+o.sname,o.capability,o.level+' '+LEVELS[o.level],o.human,o.pre,o.risks,o.impact,o.feas,GN[grp(o)]])):'Kabul edilen fırsat yok.'}\n\n## Öncelik grupları\n\n${Object.entries(GN).map(([k,n])=>`- **${n}:** ${acc.filter(o=>grp(o)===k).map(o=>o.process+'·'+o.step+' '+o.sname).join('; ')||'—'}`).join('\n')}\n\n## Açık konular\n\n${[...F.questions.filter(q=>!q.a).map(q=>'Yanıt bekliyor: '+q.q),...F.conflicts,...F.unmapped.map(u=>'Sürece bağlanamadı: '+u.activity)].map(x=>'- '+x).join('\n')||'- Yok'}\n- Kişisel veri, vergi ve iş hukuku konuları hukuk birimi veya mali müşavirce doğrulanmalı.\n- Bu rapordaki öneriler yapay zekâ destekli taslaklardan analist onayıyla hazırlanmıştır; fayda rakamları pilotta ölçülmelidir.\n`}
+function mdToHtml(md){ const L=md.split('\n'); let h='',i=0; const inl=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+  while(i<L.length){const l=L[i]; if(/^\|/.test(l)){const rows=[];while(i<L.length&&/^\|/.test(L[i]))rows.push(L[i++]);const c=r=>r.slice(1,-1).split(' | ').map(x=>x.trim());
+      h+=`<div class="scroll"><table><thead><tr>${c(rows[0]).map(x=>`<th>${inl(x)}</th>`).join('')}</tr></thead><tbody>${rows.slice(2).map(r=>`<tr>${c(r).map(x=>`<td>${inl(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;continue}
+    if(/^- /.test(l)){h+='<ul>';while(i<L.length&&/^- /.test(L[i]))h+=`<li>${inl(L[i++].slice(2))}</li>`;h+='</ul>';continue}
+    const m=l.match(/^(#{1,3}) (.*)/); if(m)h+=`<h${m[1].length+0}>${inl(m[2])}</h${m[1].length}>`; else if(l.trim())h+=`<p>${inl(l)}</p>`; i++} return h}
+function vRapor(){ const acc=F.opps.filter(o=>o.status==='kabul');
+  return `<h2>Öncelik ve rapor</h2><p class="lead">Kabul edilen fırsatlar etki ve uygulanabilirliğe göre yerleşir. Rapor yalnızca onaylı süreçleri ve kabul edilen fırsatları içerir.</p>
+  <div class="card"><h3>Öncelik matrisi (${acc.length} kabul edilen fırsat)</h3>${matrix(acc)}</div>
+  ${busyHtml('exec')}<div class="row"><button data-a="exec" ${!acc.length||busy?.ctl?'disabled':''}>Claude ile yönetici özeti yaz</button><span class="sp"></span>
+  <button data-a="copy">Markdown kopyala</button>${dl?'<button data-a="dlmd">.md indir</button><button class="pri" data-a="dlhtml">.html indir</button>':''}</div><br>
+  <div class="rep">${mdToHtml(reportMd())}</div>`}
+const VIEWS={profil:vProfil,belgeler:vBelgeler,surecler:vSurecler,firsatlar:vFirsat,rapor:vRapor};
+function render(){ fillSel(); document.querySelectorAll('.tabs button').forEach(b=>{b.setAttribute('aria-selected',b.dataset.t===tab);b.disabled=!F});
+  if(!F){app.innerHTML=`<h2>Başlamak için bir işletme dosyası açın</h2><p class="lead">Her işletme için ayrı bir dosya açılır: profil, belgeler, süreç envanteri, YZ fırsatları ve rapor bu dosyada saklanır${db?' ve yalnızca size görünür':''}.</p>${db?'':'<p class="note">Kalıcı kayıt bu görünümde kullanılamıyor; çalışmanız sayfa kapanınca kaybolur.</p>'}${sample?'':'<p class="note">Claude bu görünümde kullanılamıyor olabilir; çıkarım ve değerlendirme düğmeleri çalışmayabilir.</p>'}<button class="pri" data-a="new">Yeni işletme dosyası</button>`;return}
+  const y=scrollY; app.innerHTML=VIEWS[tab](); scrollTo(0,y); const dz=$('#drop'); if(dz){dz.ondragover=e=>{e.preventDefault();dz.classList.add('on')};dz.ondragleave=()=>dz.classList.remove('on');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('on');addFiles([...e.dataTransfer.files])}}}
+
+/* ---------- olaylar ---------- */
+const armed=new WeakMap();
+function twice(b,fn){ if(armed.get(b)){fn();return} armed.set(b,1); const t=b.textContent; b.textContent='Emin misiniz? Tekrar tıklayın'; setTimeout(()=>{armed.delete(b);if(b.isConnected)b.textContent=t},3000)}
+document.addEventListener('click',async e=>{ const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.t&&F){tab=b.dataset.t;render();return} if(b.dataset.go){tab=b.dataset.go;render();scrollTo(0,0);return}
+  const a=b.dataset.a, pi=+b.dataset.pi, si=+b.dataset.si;
+  if(a==='new'||b.id==='newFirm') return newFirm();
+  if(!F) return;
+  if(a==='pick') $('#fileIn').click();
+  if(a==='extract') runAI('extract'); if(a==='eval') runAI('eval'); if(a==='exec') runAI('exec');
+  if(a==='stop') busy?.ctl?.abort();
+  if(a==='rmdoc') twice(b,()=>{const id=b.dataset.id;F.docs=F.docs.filter(d=>d.id!==id);delete texts[id];if(db&&uid)col().doc('t_'+F.id+'_'+id).delete().catch(()=>{});save();render()});
+  if(a==='approve'){F.processes[pi].status=F.processes[pi].status==='onaylı'?'taslak':'onaylı';save();render()}
+  if(a==='rmproc') twice(b,()=>{const c=F.processes[pi].code;F.processes.splice(pi,1);F.opps=F.opps.filter(o=>o.process!==c);save();render()});
+  if(a==='addstep'){F.processes[pi].steps.push({name:'Yeni adım',kind:'faaliyet',detail:'',actor:'Bilinmiyor',approver:'',input:'',output:'',system:''});save();render()}
+  if(a==='rmstep'){F.processes[pi].steps.splice(si,1);save();render()}
+  if(a==='acc'||a==='rej'){const o=F.opps.find(x=>x.id===b.dataset.id);const s=a==='acc'?'kabul':'ret';o.status=o.status===s?'öneri':s;save();render()}
+  if(a==='del') twice(b,async()=>{const id=F.id;firms=firms.filter(f=>f.id!==id);if(db&&uid){await saveQ;await col().doc('f_'+id).delete().catch(()=>{});for(const d of F.docs)col().doc('t_'+id+'_'+d.id).delete().catch(()=>{})}F=null;render()});
+  if(a==='copy'){try{await navigator.clipboard.writeText(reportMd());b.textContent='Kopyalandı'}catch{b.textContent='Kopyalanamadı'}}
+  if(a==='dlmd'||a==='dlhtml'){const fn=(F.name||'rapor').replace(/[^\wçğıöşüÇĞİÖŞÜ -]/g,'').trim()||'rapor';
+    const data=a==='dlmd'?reportMd():`<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>${esc(F.name)} — YZ Fırsat Raporu</title><style>body{font:15px/1.5 system-ui,sans-serif;max-width:1000px;margin:32px auto;padding:0 16px;color:#0b0b10}table{border-collapse:collapse;width:100%;margin:8px 0 16px}th,td{border:1px solid #ddd;padding:6px;text-align:left;vertical-align:top}th{background:#eafaf2}h1,h2{color:#007a47}</style></head><body>${mdToHtml(reportMd())}</body></html>`;
+    try{await dl.save({filename:fn+(a==='dlmd'?'.md':'.html'),data})}catch(err){if(err.code!=='declined')b.textContent='İndirilemedi'}}
+});
+document.addEventListener('focusout',e=>{ const el=e.target; if(!F) return;
+  if(el.dataset.k!=null){const s=F.processes[+el.dataset.pi]?.steps[+el.dataset.si]; if(s&&s[el.dataset.k]!==el.textContent.trim()){s[el.dataset.k]=el.textContent.trim();save()}}
+  if(el.dataset.pk){const p=F.processes[+el.dataset.pi]; if(p&&p[el.dataset.pk]!==el.textContent.trim()){p[el.dataset.pk]=el.textContent.trim();save()}}
+  if(el.dataset.tx){const id=el.dataset.tx; if(texts[id]!==el.value){texts[id]=el.value;const d=F.docs.find(x=>x.id===id);if(d)d.chars=el.value.length;saveText(id);save()}}
+});
+document.addEventListener('change',e=>{ const el=e.target; if(!F) return;
+  if(el.dataset.pf!=null){F.profile[el.dataset.pf]=el.value;save()}
+  if(el.dataset.nm!=null){F.name=el.value.trim()||'Adsız dosya';save();fillSel()}
+  if(el.dataset.dt){const d=F.docs.find(x=>x.id===el.dataset.dt);if(d){d.type=el.value;save()}}
+  if(el.dataset.q!=null){F.questions[+el.dataset.q].a=el.value;save()}
+  if(el.dataset.op){const o=F.opps.find(x=>x.id===el.dataset.op);if(o){o[el.dataset.ok]=el.value;save();if(el.tagName==='SELECT')render()}}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('h3[contenteditable],span[contenteditable]')){e.preventDefault();e.target.blur()}});
+$('#firmSel').onchange=e=>{ if(e.target.value) openFirm(e.target.value); else {F=null;render()}};
+$('#fileIn').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};
+render();
+(async()=>{ const c=window.claude; if(c?.use){ [db,sample,dl]=await Promise.all([c.use('db'),c.use('sample'),c.use('downloads')]);
+    const u=await c.use('user'); uid=u?await u.id():null; if(!uid) db=null; }
+  await loadFirms(); if(firms[0]) await openFirm(firms[0].id); else render(); })();
+}
+</script>
+</body>
+</html>
