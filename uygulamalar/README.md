@@ -17,11 +17,14 @@ Claude'da tasarlanan tarayıcı uygulamalarının kaynak dosyaları. Her klasör
 | `ara-dinlenmesi-programi` | Ara Dinlenmesi Programı | https://claude.ai/artifact/XYHn48nWneWRy3CETQtct1 |
 | `prompt-uretim-programi` | Prompt Üretim Programı (PWA: manifest, service worker, simgeler) | https://claude.ai/artifact/VjeDU8pCQ4dmZEUAr2EjJT |
 | `surec-yz-firsat-analizi` | Süreç ve YZ Fırsat Analizi | https://claude.ai/artifact/FKtW1vHCNwnr3jdL7WSGEk |
+| `kvkk-psodonim` | KVKK Psödonimleştirme Aracı (Windows masaüstü programı, Python; kullanım: `BENIOKU.md`) | — |
 | `appsheet-kurulum-rehberi` | AppSheet Kurulum Rehberi (uygulama değil, rehber sayfası) | https://claude.ai/artifact/EtgVgvY3RC4Kyk52ofLwku |
 
 ## Çalıştırma notu
 
 Uygulamaların çoğu Claude'un sayfa özelliklerini (`window.claude`: kayıt veritabanı, yapay zekâ çağrısı, dosya indirme) kullanır. Bu nedenle tam işlevli olarak yalnızca Claude içindeki adreslerinde çalışırlar. Bu klasördeki dosyalar yedek ve sürüm takibi içindir.
+
+`kvkk-psodonim` bir tarayıcı sayfası değil, bilgisayarda çalışan bir programdır: klasörü indirip `KVKK_Psodonim_Baslat.bat` ile açın.
 
 Bu özellikleri kullanmayan, doğrudan tarayıcıda açılabilen sayfalar: `kidem-ihbar-izin-hesabi-v1`, `prompt-uretim-programi`, `appsheet-kurulum-rehberi`.
 
