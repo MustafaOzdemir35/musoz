@@ -6,3 +6,7 @@ __pycache__/
 *.db
 veri_klasoru/
 yedekler/
+# Belge asistanı: kurum belgeleri depoya girmez
+belge_asistani/belgeler/*
+!belge_asistani/belgeler/BENIOKU.txt
+.venv-asistan/

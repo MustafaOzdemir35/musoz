@@ -1,0 +1,3 @@
+Personelin sorularına dayanak olacak PDF (.pdf) ve Word (.docx) belgelerini bu klasöre koyun.
+Alt klasörler de okunur. Eski .doc dosyalarını .docx olarak kaydedin; taranmış PDF'lerin
+metin içeren (OCR'lı) sürümünü koyun. Bu klasördeki belgeler git deposuna eklenmez.
